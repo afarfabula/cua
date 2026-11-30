@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = "编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态"
 HIDDEN = re.compile(
-    r"\b(?:10:15|19:30|17\.2|19\.4|17\.4|19\.8|5\.5)(?![\d.])"
+    r"(?<![\w.])(?:09:45|10:00|13:15|19:15|20:30|16\.9|17\.6|15\.7|19\.5|18\.9|5\.5"
+    r"|(?:59|58|410|760)(?:\.00)?)(?![\w.])"
     r"|rival_aggression_delta|aggression_count_after"
     r"|(?:rival|对手盘).{0,12}(?:trigger threshold|触发阈值)",
     re.IGNORECASE,
@@ -104,6 +105,7 @@ class Compliance(unittest.TestCase):
         self.assertEqual(task["environment"]["network_mode"], "public")
         self.assertEqual(task["metadata"]["scenario"], "其他")
         self.assertEqual(task["schema_version"], "1.3")
+        self.assertEqual(task["task"]["version"], "0.2.0")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/grid-ops"])
         dockerfile = content("environment/Dockerfile")
         supervisor = content("environment/supervisord.conf")
@@ -120,6 +122,7 @@ class Compliance(unittest.TestCase):
         self.assertIn("COPY --from=engine-build /build/sim_engine", runtime)
         self.assertNotIn("grid_engine.c", runtime)
         rubric = json.loads(content("rubric.json"))
+        self.assertEqual(rubric["version"], task["task"]["version"])
         seed = ast.parse(content("environment/seed/init_db.py"))
         seed_anchors = {node.targets[0].id.lower().replace("c_", "C_"): node.value.value
                         for node in seed.body if isinstance(node, ast.Assign)
@@ -149,6 +152,10 @@ class Compliance(unittest.TestCase):
         plot = ast.unparse(definitions["render_telemetry"])
         self.assertIn("upper.grid(range(0, 25, 2), range(0, 31, 5))", plot)
         self.assertIn("efficiency.grid(range(0, 9, 2), range(0, 101, 20))", plot)
+        self.assertEqual(plot.count("upper.series("), 2)
+        self.assertIn("upper.dashed(14.5, red)", plot)
+        self.assertNotRegex(plot, r"dispatch|\bsoc\b|\.ellipse\(")
+        self.assertNotIn("dispatch_rows", ast.unparse(definitions["telemetry"]))
 
 
 if __name__ == "__main__":

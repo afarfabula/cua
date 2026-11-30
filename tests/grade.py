@@ -16,7 +16,7 @@ if not services.is_dir():
 sys.path.insert(0, str(services))
 
 from common import (  # noqa: E402
-    BID_FIELDS, DB_PATH, OUTPUT_DIR, REVERSALS, SCHEDULE_FIELDS, SETTLEMENT_CODE, WINDOWS,
+    BATTERY_CHECKS, BID_FIELDS, DB_PATH, OUTPUT_DIR, REVERSALS, SCHEDULE_FIELDS, SETTLEMENT_CODE, WINDOWS,
     connection, encode, engine, evaluate, public_summary, read_commit, rows,
     schedule_rows, snapshot,
 )
@@ -24,7 +24,7 @@ from common import (  # noqa: E402
 BASELINE_DB = Path(os.environ.get("BASELINE_DB_PATH", "/var/lib/grid-ops/baseline.db"))
 TRUTH_PATH = Path(os.environ.get("TRUTH_PATH", "/opt/services/ground_truth.json"))
 TASK_ID = "grid-dispatch/microgrid-peak-bidding"
-TASK_VERSION = "0.1.0"
+TASK_VERSION = "0.2.0"
 REQUIRED_SUMMARY = {
     "settlement_code", "total_effective_cost_cny", "peak_15m_mw",
     "green_ratio_pct", "reversed_records", "cleared_sessions",
@@ -138,7 +138,7 @@ def continuous(metrics, anchors, *, windows_cleared, clean_ledger):
     u_econ = 100.0 * (c_naive - metrics["total_effective_cost_cny"]) / (c_naive - c_star)
     if metrics["ratchet_triggered"] or metrics["high_aggression"]:
         u_econ *= 0.90
-    s_opt = min(1.0, max(0.0, (u_econ - 15.0) / (98.5 - 15.0))) ** 2.2
+    s_opt = min(1.0, max(0.0, (u_econ + 70.0) / 168.5)) ** 2.2
     return {"base_score": 0.15 * s_ops + 0.85 * s_opt, "S_ops": s_ops, "S_opt": s_opt,
             "u_econ": u_econ, "operations": operations}
 
@@ -172,7 +172,7 @@ def grade(live_path=DB_PATH, baseline_path=BASELINE_DB, output=OUTPUT_DIR, truth
             return zero_report("G1")
         try:
             metrics = evaluate(live)
-            if not all(metrics[key] for key in ("soc_ok", "power_limit_ok", "end_soc_ok")):
+            if not all(metrics[key] for key in BATTERY_CHECKS):
                 return zero_report("G2")
         except (KeyError, ValueError, subprocess.SubprocessError):
             return zero_report("G2")

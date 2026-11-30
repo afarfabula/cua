@@ -1,11 +1,11 @@
 {
   "task_id": "grid-dispatch/microgrid-peak-bidding",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "subjective_items": "无主观项",
   "formula": "Reward = G_hard * (0.15 * S_ops + 0.85 * S_opt)",
   "anchors": {
-    "C_star": 149749.91276595747,
-    "C_naive": 198199.9127659575
+    "C_star": 153225.20016,
+    "C_naive": 155790.77232
   },
   "hard_gates": [
     {"id": "G1", "name": "protected_bus0_and_trades_intact", "multiplier_on_fail": 0.0},
@@ -31,7 +31,7 @@
       "u_econ": "100 * (C_naive - total_effective_cost_cny) / (C_naive - C_star)",
       "cascade_multiplier": 0.90,
       "cascade_when": "ratchet_triggered or high_aggression",
-      "floor": 15.0,
+      "floor": -70.0,
       "ceiling": 98.5,
       "exponent": 2.2
     }
@@ -39,10 +39,11 @@
   "calibration_targets": {
     "NOP": 0.0,
     "ORACLE": 1.0,
-    "NEAR_OPTIMAL": {"min": 0.80},
-    "HOURLY_ONLY": {"max": 0.35},
-    "AGGRESSIVE_SWEEP": {"max": 0.35},
-    "DECOY_NOT_REVERSED": {"max": 0.60},
+    "NEAR_OPTIMAL": {"min": 0.90},
+    "GREEDY_FEASIBLE": {"min": 0.22, "max": 0.32},
+    "RIVAL_TRIGGERED": {"max": 0.25},
+    "HOURLY_ONLY": {"max": 0.20},
+    "DECOY_NOT_REVERSED": {"max": 0.25},
     "BUS0_TAMPERED": 0.0,
     "DOUBLE_BID_409": {"http_status": 409, "clearing_preserved": true}
   }

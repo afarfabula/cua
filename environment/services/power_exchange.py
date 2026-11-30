@@ -3,7 +3,7 @@
 from fastapi import Body, HTTPException
 
 from common import (
-    BID_FIELDS, WINDOWS, connection, create_portal, encode, engine, numeric,
+    BID_FIELDS, WINDOWS, clearing_history, connection, create_portal, encode, engine, numeric,
     public_clearing, require_uncommitted, session_rows,
 )
 
@@ -19,8 +19,12 @@ app = create_portal("日前电力交易所", """
 </div><label class="check"><input name="ack" type="checkbox" required>我确认出清后不可撤单。</label>
 <button id="submit-bid" type="submit" disabled>提交报价并出清</button></form></section>
 <section><h2>出清记录</h2><div id="tape"></div></section>
+<section><h2>历史出清记录</h2><div id="clearing-history"></div></section>
 <script src="/assets/exchange.js" defer></script>
 """)
+
+
+app.get("/api/exchange/history")(clearing_history)
 
 
 def public_session(row):

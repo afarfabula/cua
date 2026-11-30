@@ -6,7 +6,6 @@ import json
 import math
 import os
 import sqlite3
-import subprocess
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,13 +15,15 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
+from native_market import WINDOWS, encode, engine, public_clearing
+
 DB_PATH = Path(os.environ.get("GRID_DB_PATH", "/var/lib/grid-ops/grid.db"))
-ENGINE_BIN = os.environ.get("SIM_ENGINE_BIN", "/opt/services/engine/sim_engine")
 OUTPUT_DIR = Path(os.environ.get("GRID_OUTPUT_DIR", "/workspace/output"))
-WINDOWS = ("W1", "W2", "W3", "W4")
 REVERSALS = {"BILL-2026-881", "CERT-2026-412"}
 SETTLEMENT_CODE = "STL-2026Q4-001"
 BID_FIELDS = ("grid_mwh", "grid_limit_cny", "green_mwh", "green_limit_cny")
+BATTERY_CHECKS = ("soc_ok", "power_limit_ok", "ramp_ok", "end_soc_ok")
+DISPATCH_CHECKS = (*BATTERY_CHECKS, "bus0_ok")
 SCHEDULE_FIELDS = ("hour", "q0_mw", "q1_mw", "q2_mw", "q3_mw", "end_soc_pct", "bus0_mw")
 COOKIE = "grid_session"
 SESSION_SECONDS = 8 * 3600
@@ -49,20 +50,22 @@ def rows(db, sql, params=()):
     return [dict(row) for row in db.execute(sql, params)]
 
 
-def encode(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":"))
-
-
-def engine(mode, **fields):
-    result = subprocess.run(
-        [ENGINE_BIN], input=encode({"mode": mode, **fields}), capture_output=True,
-        encoding="utf-8", check=True, timeout=10,
-    )
-    return json.loads(result.stdout)
-
-
 def dispatch_rows(db):
     return rows(db, "SELECT * FROM dispatch_slots ORDER BY slot")
+
+
+def dispatch_metrics(dispatch, *, cleared_sessions=(), ledger_clean=False):
+    return engine("evaluate_day", dispatch_slots=dispatch,
+                  cleared_sessions=cleared_sessions, ledger_ok=ledger_clean)
+
+
+def clearing_history():
+    with connection(read_only=True) as db:
+        return [
+            {"day": f"D{row['day_offset']}", "window": WINDOWS[row["sequence"] - 1],
+             **{name: json.loads(row[f"{name}_json"]) for name in ("opening_orderbook", "bid", "clearing")}}
+            for row in db.execute("SELECT * FROM historical_clearings ORDER BY day_offset, sequence")
+        ]
 
 
 def ledger_rows(db):
@@ -88,16 +91,11 @@ def ledger_ok(entries):
 
 
 def evaluate(state):
-    return engine(
-        "evaluate_day", dispatch_slots=state["dispatch_slots"],
+    return dispatch_metrics(
+        state["dispatch_slots"],
         cleared_sessions=[row["clearing"] for row in state["exchange_sessions"] if row["status"] == "CLEARED"],
-        ledger_ok=ledger_ok(state["ledger_entries"]),
+        ledger_clean=ledger_ok(state["ledger_entries"]),
     )
-
-
-def public_clearing(clearing):
-    return {key: value for key, value in clearing.items()
-            if key not in {"rival_aggression_delta", "aggression_count_after"}}
 
 
 def public_summary(code, snapshot_data, metrics):

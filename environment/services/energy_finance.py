@@ -10,8 +10,9 @@ from io import StringIO
 from fastapi import HTTPException
 
 from common import (
-    OUTPUT_DIR, SCHEDULE_FIELDS, SETTLEMENT_CODE, connection, create_portal, encode, evaluate,
-    ledger_rows, public_summary, read_commit, require_uncommitted, rows, schedule_rows, snapshot,
+    DISPATCH_CHECKS, OUTPUT_DIR, SCHEDULE_FIELDS, SETTLEMENT_CODE, clearing_history, connection,
+    create_portal, encode, evaluate, ledger_rows, public_summary, read_commit, require_uncommitted,
+    rows, schedule_rows, snapshot,
 )
 
 app = create_portal("能源财务台", """
@@ -21,11 +22,15 @@ app = create_portal("能源财务台", """
 <div class="actions"><button value="cancel" class="secondary" autofocus>取消</button>
 <button value="reverse">确认冲红</button></div></form></dialog></section>
 <section><h2>核验档案</h2><div id="leases"></div><div id="certificates"></div></section>
+<section><details><summary>历史出清记录（D-7 至 D-1）</summary><div id="clearing-history"></div></details></section>
 <section><h2>结算与交付</h2><div class="actions">
 <button id="confirm">确认结算</button><button id="export" class="secondary" disabled>导出到工作区</button>
 </div><div id="settlement"></div></section>
 <script src="/assets/finance.js" defer></script>
 """)
+
+
+app.get("/api/finance/clearing-history")(clearing_history)
 
 
 @app.get("/api/finance/ledger")
@@ -77,7 +82,7 @@ def confirm():
         ):
             raise HTTPException(400, "请先完成所有交易时段出清。")
         metrics = evaluate(state)
-        if not all(metrics[key] for key in ("soc_ok", "power_limit_ok", "end_soc_ok", "bus0_ok")):
+        if not all(metrics[key] for key in DISPATCH_CHECKS):
             raise HTTPException(400, "排程未满足母线或电池限制，请在调度台检查。")
         db.execute("INSERT INTO settlement_commits VALUES (?, ?, ?, ?)",
                    (SETTLEMENT_CODE, datetime.now(timezone.utc).isoformat(), encode(state), encode(metrics)))

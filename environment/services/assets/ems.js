@@ -31,7 +31,7 @@ async function loadDispatch() {
   byId("save").disabled = status.settlement_committed;
   const failures = [
     ["soc_ok", "区间荷电状态越界"], ["end_soc_ok", "日末荷电状态不足"],
-    ["power_limit_ok", "功率越界"], ["bus0_ok", "母线异常"],
+    ["power_limit_ok", "功率越界"], ["ramp_ok", "相邻刻爬坡越限"], ["bus0_ok", "母线异常"],
   ].filter(([key]) => !status[key]).map(([, label]) => label);
   const state = status.settlement_committed ? "已结算" : status.valid ? "排程符合电池与母线约束" : failures.join("、");
   notice(`${state} · 日末荷电状态 ${number(status.end_soc_pct, 2)}%`, !status.valid);
@@ -46,7 +46,6 @@ dispatchForm.addEventListener("submit", handle(async () => {
   try {
     await api("/api/ems/dispatch", "PUT", payload);
     await loadDispatch();
-    refreshChart();
   } catch (error) {
     byId("save").disabled = false;
     throw error;

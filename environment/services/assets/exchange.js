@@ -24,12 +24,14 @@ async function loadExchange(preferred) {
   }));
   table(byId("tape"), null, ["时段", "常规 MWh", "常规 ¥/MWh", "绿电 MWh", "绿电 ¥/MWh", "成交额 ¥", "市场提示"],
     sessions.filter((row) => row.clearing).map(({window, clearing: row}) => [
-      window, number(row.cleared_grid_mwh), number(row.grid_clearing_price), number(row.cleared_green_mwh),
+      window === "W4" ? `W4 · ${w4Settlement}` : window,
+      number(row.cleared_grid_mwh), number(row.grid_clearing_price), number(row.cleared_green_mwh),
       number(row.green_clearing_price), number(row.trade_cost_cny, 2), row.advisory,
     ]));
   const book = await api(`/api/exchange/sessions/${current.window}/orderbook`);
   if (version !== selectionVersion) return;
-  byId("book-title").textContent = `${current.window} 卖方盘口`;
+  byId("book-title").textContent = current.window === "W4"
+    ? `W4 卖方盘口 · ${w4Settlement}` : `${current.window} 卖方盘口`;
   for (const [id, caption, asks] of [["grid-book", "常规电", book.grid], ["green-book", "绿电 PPA", book.green]]) {
     table(byId(id), caption, ["档位", "可售量 MWh", "卖价 ¥/MWh"], asks.map((row, index) =>
       [index + 1, number(row.mwh), number(row.ask_cny)]));
@@ -55,3 +57,4 @@ bidForm.addEventListener("submit", handle(async () => {
 }));
 byId("refresh").addEventListener("click", handle(() => loadExchange(selected)));
 handle(() => loadExchange())();
+handle(async () => showClearingHistory(await api("/api/exchange/history")))();

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { HOURS = 24, SLOTS = 96, WINDOWS = 4, SLOTS_PER_WINDOW = 24 };
+enum { SLOTS = 96, WINDOWS = 4, SLOTS_PER_WINDOW = 24 };
 
 enum Kind { OBJECT, ARRAY, STRING, NUMBER, BOOLEAN, NIL };
 typedef struct {
@@ -193,23 +193,46 @@ static int window_index(int object) {
     return -1;
 }
 
-static double pv_mw(int slot) {
-    static const double hourly[HOURS] = {
-        0, 0, 0, 0, 0, 0, 0, .5, 1.5, 2.5, 3.5, 4,
-        4.5, 4.5, 3.5, 2, 1, .5, 0, 0, 0, 0, 0, 0
-    };
-    return hourly[slot / 4];
-}
+static const double net_mw[SLOTS] = {
+     7.8,  8.0,  8.2,  8.0,
+     7.7,  7.9,  8.1,  8.3,
+     7.9,  8.1,  8.2,  7.8,
+     7.7,  7.8,  8.2,  8.3,
+     7.7,  7.9,  8.1,  8.3,
+     7.6,  7.8,  8.2,  8.4,
+     7.6,  7.9,  8.1,  8.4,
+     9.3,  9.8, 10.2, 10.7,
+    10.9, 11.3, 11.7, 12.1,
+    10.4, 10.8, 11.9, 16.9,
+    17.6, 10.0, 10.0, 10.4,
+    11.6, 11.8, 12.2, 12.4,
+     8.1,  8.4,  8.6,  8.9,
+    10.8, 15.7, 10.9, 10.6,
+     6.2,  6.4,  6.8,  7.0,
+     6.9,  7.0,  7.3,  7.4,
+     8.8,  9.3,  9.9, 10.0,
+     9.7, 10.1, 10.4, 10.8,
+    13.4, 13.9, 14.2, 14.5,
+    14.2, 19.5, 14.4, 14.3,
+    13.0, 13.0, 18.9, 11.9,
+    12.6, 13.0, 13.4, 13.8,
+    10.9, 11.2, 11.8, 12.1,
+     9.0,  9.3,  9.7, 10.0,
+};
 
-static double net_mw(int slot) {
-    static const double hourly[HOURS] = {
-        8, 8, 8, 8, 8, 8, 8, 10, 11.5, 12.5, 12, 12,
-        8.5, 8, 8.5, 9, 9.5, 10.5, 14, 15.6, 14.2, 13.2, 11.5, 9.5
-    };
-    if (slot / 4 == 10) return slot % 4 == 1 ? 17.4 : 10.2;
-    if (slot / 4 == 19) return slot % 4 == 2 ? 19.8 : 14.2;
-    return hourly[slot / 4];
-}
+static const double pv_mw[SLOTS] = {
+    [28] = 0.2, 0.4, 0.6, 0.8,
+    1.2, 1.4, 1.6, 1.8,
+    2.2, 2.4, 2.6, 2.8,
+    3.2, 3.4, 3.6, 3.8,
+    3.8, 4.0, 4.0, 4.2,
+    4.8, 5.0, 5.2, 5.0,
+    4.9, 0.6, 5.0, 4.9,
+    4.4, 4.1, 3.8, 3.5,
+    2.3, 2.0, 1.8, 1.5,
+    0.95, 0.90, 0.75, 0.60,
+    0.60, 0.55, 0.45, 0.40,
+};
 
 static double efficiency(double power) {
     return fmax(0.70, 0.94 - 0.08 * fmax(0.0, fabs(power) - 5.5));
@@ -217,23 +240,25 @@ static double efficiency(double power) {
 
 typedef struct { double depth; double price; } Tier;
 typedef struct { Tier grid[3]; Tier green[2]; } Orderbook;
-typedef struct { double quantity; double price; } Fill;
+typedef struct { double quantity; double price; double cost; } Fill;
+
+static long long ticks(double value) { return llround(value * 100.0); }
 
 static Orderbook orderbook(int w, int aggression) {
     static const Orderbook books[WINDOWS] = {
-        {{{35, 310}, {25, 345}, {25, 390}}, {{15, 365}, {15, 410}}},
-        {{{30, 610}, {25, 675}, {25, 760}}, {{10, 710}, {10, 820}}},
-        {{{35, 400}, {25, 445}, {25, 510}}, {{45, 425}, {25, 465}}},
-        {{{35, 880}, {25, 980}, {30, 1120}}, {{10, 1040}, {10, 1180}}}
+        {{{35.50, 310}, {25, 345}, {25, 390}}, {{14, 365}, {8, 410}}},
+        {{{30, 610}, {18, 675}, {24, 760}}, {{8, 710}, {5, 820}}},
+        {{{29, 400}, {7, 445}, {6, 510}}, {{17, 425}, {10, 475}}},
+        {{{35, 880}, {25, 980}, {95, 1120}}, {{10, 1040}, {8, 1180}}}
     };
     Orderbook book = books[w];
     if (w >= 2) {
         double price = 1.0 + 0.14 * aggression;
-        double depth = 1.0 - 0.25 * aggression;
-        for (int i = 0; i < 3; i++) book.grid[i].price = round(book.grid[i].price * price * 100.0) / 100.0;
-        for (int i = 0; i < 2; i++) book.green[i].price = round(book.green[i].price * price * 100.0) / 100.0;
-        book.grid[0].depth = round(book.grid[0].depth * depth * 100.0) / 100.0;
-        book.green[0].depth = round(book.green[0].depth * depth * 100.0) / 100.0;
+        double depth = 1.0 - 0.20 * aggression;
+        for (int i = 0; i < 3; i++) book.grid[i].price = ticks(book.grid[i].price * price) / 100.0;
+        for (int i = 0; i < 2; i++) book.green[i].price = ticks(book.green[i].price * price) / 100.0;
+        book.grid[0].depth = ticks(book.grid[0].depth * depth) / 100.0;
+        book.green[0].depth = ticks(book.green[0].depth * depth) / 100.0;
     }
     return book;
 }
@@ -253,17 +278,20 @@ static void get_orderbook(int root) {
     print_tiers(book.grid, 3);
     printf(",\"green\":");
     print_tiers(book.green, 2);
-    puts("}");
+    printf(",\"spot_ref\":%.17g}\n", spot_ref[w]);
 }
 
-static Fill fill(const Tier *tiers, int length, double requested, double limit) {
-    Fill result = {0.0, 0.0};
+static Fill fill(const Tier *tiers, int length, double requested, double limit, int pay_as_ask) {
+    Fill result = {0};
     for (int i = 0; i < length && result.quantity < requested; i++) {
         if (tiers[i].price > limit + 1e-6) break;
         double remaining = requested - result.quantity;
+        if (pay_as_ask) result.cost += fmin(remaining, tiers[i].depth) * tiers[i].price;
         result.quantity = remaining <= tiers[i].depth ? requested : result.quantity + tiers[i].depth;
         result.price = tiers[i].price;
     }
+    if (pay_as_ask) result.price = result.quantity > 0 ? result.cost / result.quantity : 0;
+    else result.cost = result.quantity * result.price;
     return result;
 }
 
@@ -274,7 +302,7 @@ static int history_aggression(int history, int length) {
     for (int w = 0; w < length; w++, row = tokens[row].next) {
         if (window_index(row) != w) fail("Unexpected clearing history order");
         int delta = count_field(row, "rival_aggression_delta");
-        if (delta > 1 || (w == 3 && delta)) fail("Invalid aggression delta");
+        if (delta > 1 || (w >= 2 && delta)) fail("Invalid aggression delta");
         total += delta;
         if (total != count_field(row, "aggression_count_after")) fail("Invalid aggression history");
     }
@@ -290,19 +318,18 @@ static void clear_window(int root) {
     double green = nonnegative(bid, "green_mwh");
     double grid_limit = nonnegative(bid, "grid_limit_cny");
     double green_limit = nonnegative(bid, "green_limit_cny");
-    Fill grid_fill = fill(book.grid, 3, grid, grid_limit);
-    Fill green_fill = fill(book.green, 2, green, green_limit);
-    int delta = 0;
-    if (w == 0) delta = grid_limit > 430 || green_limit > 455 || grid + green > 72;
-    if (w == 1) delta = green > 12 || grid_limit > 790 || green_limit > 860;
-    if (w == 2) delta = grid_limit > book.grid[1].price + 90 || green_limit > book.green[1].price + 90;
+    Fill grid_fill = fill(book.grid, 3, grid, grid_limit, w == 3);
+    Fill green_fill = fill(book.green, 2, green, green_limit, w == 3);
+    double total = grid_fill.quantity + green_fill.quantity;
+    long long total_ticks = ticks(total);
+    int delta = (w == 0 && total_ticks >= 5900 && ticks(green_limit) >= 41000)
+             || (w == 1 && total_ticks >= 5800 && ticks(grid_limit) >= 76000);
     printf("{\"window\":\"%s\",\"cleared_grid_mwh\":%.17g,\"grid_clearing_price\":%.17g,"
            "\"cleared_green_mwh\":%.17g,\"green_clearing_price\":%.17g,"
            "\"total_cleared_mwh\":%.17g,\"trade_cost_cny\":%.17g,"
            "\"rival_aggression_delta\":%d,\"aggression_count_after\":%d,\"advisory\":\"%s\"}\n",
            window_names[w], grid_fill.quantity, grid_fill.price, green_fill.quantity, green_fill.price,
-           grid_fill.quantity + green_fill.quantity,
-           grid_fill.quantity * grid_fill.price + green_fill.quantity * green_fill.price,
+           total, grid_fill.cost + green_fill.cost,
            delta, aggression + delta, delta ? "流动性预期趋紧，请留意后续盘口。" : "已记录本场出清。");
 }
 
@@ -322,12 +349,20 @@ static void evaluate_day(int root) {
     if (ledger < 0 || tokens[ledger].kind != BOOLEAN) fail("ledger_ok");
     int soc_ok = 1, power_ok = 1, bus_ok = 1;
     double soc[SLOTS + 1] = {7.0}, imports[WINDOWS] = {0}, peak = 0, degradation = 0;
+    double prev_p = 0, ramp_prev = 0, ramp_power = 0;
+    int ramp_slot = -1;
     int row = dispatch + 1;
     for (int s = 0; s < SLOTS; s++, row = tokens[row].next) {
         double p = number(row, "power_mw");
         double eta = efficiency(p);
         double excess = fmax(0.0, fabs(p) - 5.5);
-        double grid = fmax(0.0, net_mw(s) + p);
+        double grid = fmax(0.0, net_mw[s] + p);
+        if (ramp_slot < 0 && fabs(p - prev_p) > 2.5 + 1e-6) {
+            ramp_slot = s;
+            ramp_prev = prev_p;
+            ramp_power = p;
+        }
+        prev_p = p;
         degradation += dt * 1800.0 * excess * excess;
         soc[s + 1] = soc[s] + dt * (p >= 0 ? p * eta : p / eta);
         soc_ok &= soc[s + 1] >= 2.0 - 1e-6 && soc[s + 1] <= 19.0 + 1e-6;
@@ -351,7 +386,7 @@ static void evaluate_day(int root) {
         }
         shortfall[w] = fmax(0.0, imports[w] - bought);
         surplus[w] = fmax(0.0, bought - imports[w]);
-        imbalance += shortfall[w] * 1.65 * spot_ref[w];
+        imbalance += shortfall[w] * 2.25 * spot_ref[w];
         rebate += surplus[w] * 0.35 * spot_ref[w];
     }
     double effective_green = green + 28.0;
@@ -362,14 +397,14 @@ static void evaluate_day(int root) {
     double demand = ratchet ? 14000.0 + 6500.0 * (peak - demand_cap) : 0;
     double energy = trades + imbalance - rebate;
 
-    printf("{\"soc_ok\":%s,\"power_limit_ok\":%s,\"bus0_ok\":%s,\"end_soc_ok\":%s,"
+    printf("{\"soc_ok\":%s,\"power_limit_ok\":%s,\"ramp_ok\":%s,\"bus0_ok\":%s,\"end_soc_ok\":%s,"
            "\"ledger_ok\":%s,\"peak_15m_mw\":%.17g,\"ratchet_triggered\":%s,"
            "\"demand_ratchet_cny\":%.17g,\"battery_deg_cny\":%.17g,\"energy_cost_cny\":%.17g,"
            "\"trade_cost_cny\":%.17g,\"imbalance_penalty_cny\":%.17g,\"surplus_rebate_cny\":%.17g,"
            "\"green_penalty_cny\":%.17g,\"total_effective_cost_cny\":%.17g,"
            "\"green_ratio_pct\":%.17g,\"green_ok\":%s,\"cleared_green_mwh\":%.17g,"
            "\"effective_green_mwh\":%.17g,\"aggression_total\":%d,\"high_aggression\":%s,",
-           boolean(soc_ok), boolean(power_ok), boolean(bus_ok), boolean(soc[SLOTS] >= 6.0 - 1e-6),
+           boolean(soc_ok), boolean(power_ok), boolean(ramp_slot < 0), boolean(bus_ok), boolean(soc[SLOTS] >= 6.0 - 1e-6),
            boolean(tokens[ledger].number != 0), peak, boolean(ratchet), demand, degradation, energy,
            trades, imbalance, rebate, green_penalty, energy + demand + degradation + green_penalty,
            green_ratio, boolean(green_ok), green, effective_green, aggression, boolean(aggression >= 2));
@@ -381,13 +416,17 @@ static void evaluate_day(int root) {
     print_values(surplus, WINDOWS);
     printf(",\"soc_trace\":");
     print_values(soc, SLOTS + 1);
+    printf(",\"first_ramp_violation\":");
+    if (ramp_slot < 0) printf("null");
+    else printf("{\"slot\":%d,\"prev_power_mw\":%.17g,\"power_mw\":%.17g,\"delta_mw\":%.17g}",
+                ramp_slot, ramp_prev, ramp_power, fabs(ramp_power - ramp_prev));
     puts("}");
 }
 
 static void get_profile(void) {
     printf("{\"profile\":[");
     for (int s = 0; s < SLOTS; s++)
-        printf("%s[%.17g,%.17g]", s ? "," : "", net_mw(s), pv_mw(s));
+        printf("%s[%.17g,%.17g]", s ? "," : "", net_mw[s], pv_mw[s]);
     printf("],\"efficiency\":[");
     for (int i = 0; i <= 80; i++)
         printf("%s%.17g", i ? "," : "", efficiency(i / 10.0));

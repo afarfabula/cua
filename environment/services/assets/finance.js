@@ -67,3 +67,4 @@ byId("export").addEventListener("click", handle(async () => {
 }));
 byId("refresh").addEventListener("click", handle(loadFinance));
 handle(loadFinance)();
+handle(async () => showClearingHistory(await api("/api/finance/clearing-history")))();
