@@ -75,5 +75,16 @@ RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/reset.sh \
 
 WORKDIR /workspace
 EXPOSE 8081 8082 8083
+
+# harbor 的 compose up --wait 只等容器 running，不等 entrypoint 的健康等待，
+# agent 会在服务 bind 前被 exec 进容器（连接被拒）。HEALTHCHECK 让 --wait
+# 阻塞到三个门户与 chromium 全部就绪后再放行 agent。
+HEALTHCHECK --interval=2s --timeout=3s --retries=30 --start-period=30s \
+    CMD curl -fsS http://127.0.0.1:8081/health >/dev/null \
+    && curl -fsS http://127.0.0.1:8082/health >/dev/null \
+    && curl -fsS http://127.0.0.1:8083/health >/dev/null \
+    && curl -fsS http://127.0.0.1:9222/json/version >/dev/null \
+    || exit 1
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["sleep", "infinity"]
