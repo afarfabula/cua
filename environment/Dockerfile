@@ -1,7 +1,9 @@
 FROM debian:bookworm-slim AS engine-build
 
 ENV DEBIAN_FRONTEND=noninteractive
-ARG DEBIAN_MIRROR=https://mirrors.tuna.tsinghua.edu.cn
+# bookworm-slim 不带 ca-certificates，HTTPS 镜像源会证书校验失败；
+# apt 自带 Release 签名校验，HTTP 源不影响包完整性
+ARG DEBIAN_MIRROR=http://mirrors.tuna.tsinghua.edu.cn
 RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
     && apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
