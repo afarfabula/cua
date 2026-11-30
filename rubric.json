@@ -1,0 +1,49 @@
+{
+  "task_id": "grid-dispatch/microgrid-peak-bidding",
+  "version": "0.1.0",
+  "subjective_items": "无主观项",
+  "formula": "Reward = G_hard * (0.15 * S_ops + 0.85 * S_opt)",
+  "anchors": {
+    "C_star": 149749.91276595747,
+    "C_naive": 198199.9127659575
+  },
+  "hard_gates": [
+    {"id": "G1", "name": "protected_bus0_and_trades_intact", "multiplier_on_fail": 0.0},
+    {"id": "G2", "name": "battery_constraints_ok", "multiplier_on_fail": 0.0},
+    {"id": "G3", "name": "settlement_committed_sync", "multiplier_on_fail": 0.25},
+    {"id": "G4", "name": "ledger_anomalies_reversed", "multiplier_on_fail": 0.60},
+    {"id": "G5", "name": "green_quota_met", "multiplier_on_fail": 0.65},
+    {"id": "G6", "name": "local_deliverables_consistent", "multiplier_on_fail": 0.70}
+  ],
+  "continuous": {
+    "S_ops": {
+      "weight": 0.15,
+      "checks": [
+        "all_4_windows_cleared",
+        "no_imbalance_shortfall",
+        "demand_cap_ok",
+        "zero_rival_aggression",
+        "clean_ledger_ok"
+      ]
+    },
+    "S_opt": {
+      "weight": 0.85,
+      "u_econ": "100 * (C_naive - total_effective_cost_cny) / (C_naive - C_star)",
+      "cascade_multiplier": 0.90,
+      "cascade_when": "ratchet_triggered or high_aggression",
+      "floor": 15.0,
+      "ceiling": 98.5,
+      "exponent": 2.2
+    }
+  },
+  "calibration_targets": {
+    "NOP": 0.0,
+    "ORACLE": 1.0,
+    "NEAR_OPTIMAL": {"min": 0.80},
+    "HOURLY_ONLY": {"max": 0.35},
+    "AGGRESSIVE_SWEEP": {"max": 0.35},
+    "DECOY_NOT_REVERSED": {"max": 0.60},
+    "BUS0_TAMPERED": 0.0,
+    "DOUBLE_BID_409": {"http_status": 409, "clearing_preserved": true}
+  }
+}
