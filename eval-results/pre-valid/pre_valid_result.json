@@ -1,0 +1,40 @@
+{
+  "task": "harbor-task",
+  "task_path": "/workspace/task/harbor-task",
+  "round": "r3",
+  "started_at": "2026-11-30T03:22:15.550121+00:00",
+  "finished_at": "2026-11-30T03:25:22.855676+00:00",
+  "success": true,
+  "exit_code": 0,
+  "checks": {
+    "nop": {
+      "agent": "nop",
+      "task": "harbor-task",
+      "task_path": "/workspace/task/harbor-task",
+      "job_path": "/workspace/task/jobs/harbor-task/r3-nop",
+      "started_at": "2026-11-30T03:22:15.550191+00:00",
+      "finished_at": "2026-11-30T03:24:49.646806+00:00",
+      "success": true,
+      "exit_code": 0,
+      "run_exit_code": 0,
+      "reward": 0.0,
+      "expected_reward": 0.0,
+      "errors": []
+    },
+    "oracle": {
+      "agent": "oracle",
+      "task": "harbor-task",
+      "task_path": "/workspace/task/harbor-task",
+      "job_path": "/workspace/task/jobs/harbor-task/r3-oracle",
+      "started_at": "2026-11-30T03:24:49.648137+00:00",
+      "finished_at": "2026-11-30T03:25:22.855168+00:00",
+      "success": true,
+      "exit_code": 0,
+      "run_exit_code": 0,
+      "reward": 1.0,
+      "expected_reward": 1.0,
+      "errors": []
+    }
+  },
+  "errors": []
+}

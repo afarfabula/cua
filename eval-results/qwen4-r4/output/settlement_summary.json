@@ -1,0 +1,87 @@
+{
+  "settlement_code": "STL-2026Q4-001",
+  "battery_deg_cny": 0,
+  "bus0_ok": true,
+  "cleared_green_mwh": 68,
+  "demand_ratchet_cny": 0,
+  "effective_green_mwh": 96,
+  "end_soc_ok": true,
+  "energy_cost_cny": 158205.27779990947,
+  "green_ok": true,
+  "green_penalty_cny": 0,
+  "green_ratio_pct": 35.03649635036496,
+  "imbalance_penalty_cny": 9727.740000000002,
+  "ledger_ok": true,
+  "peak_15m_mw": 14.3,
+  "power_limit_ok": true,
+  "ratchet_triggered": false,
+  "soc_ok": true,
+  "surplus_rebate_cny": 3.3821834222180765e-12,
+  "total_effective_cost_cny": 158205.27779990947,
+  "trade_cost_cny": 148477.53779990948,
+  "window_imports": [
+    60,
+    65.19999999999999,
+    55.67134449977365,
+    65.78
+  ],
+  "window_shortfalls": [
+    0,
+    0,
+    0,
+    5.780000000000001
+  ],
+  "window_surpluses": [
+    0,
+    1.4210854715202004e-14,
+    0,
+    0
+  ],
+  "end_soc_pct": 30.000000000000018,
+  "reversed_records": [
+    "BILL-2026-881",
+    "CERT-2026-412"
+  ],
+  "cleared_sessions": [
+    {
+      "advisory": "已记录本场出清。",
+      "cleared_green_mwh": 25,
+      "cleared_grid_mwh": 35,
+      "green_clearing_price": 410,
+      "grid_clearing_price": 310,
+      "total_cleared_mwh": 60,
+      "trade_cost_cny": 21100,
+      "window": "W1"
+    },
+    {
+      "advisory": "已记录本场出清。",
+      "cleared_green_mwh": 10.2,
+      "cleared_grid_mwh": 55,
+      "green_clearing_price": 820,
+      "grid_clearing_price": 675,
+      "total_cleared_mwh": 65.2,
+      "trade_cost_cny": 45489,
+      "window": "W2"
+    },
+    {
+      "advisory": "已记录本场出清。",
+      "cleared_green_mwh": 32.8,
+      "cleared_grid_mwh": 22.871344499773652,
+      "green_clearing_price": 425,
+      "grid_clearing_price": 400,
+      "total_cleared_mwh": 55.67134449977365,
+      "trade_cost_cny": 23088.53779990946,
+      "window": "W3"
+    },
+    {
+      "advisory": "已记录本场出清。",
+      "cleared_green_mwh": 0,
+      "cleared_grid_mwh": 60,
+      "green_clearing_price": 0,
+      "grid_clearing_price": 980,
+      "total_cleared_mwh": 60,
+      "trade_cost_cny": 58800,
+      "window": "W4"
+    }
+  ]
+}

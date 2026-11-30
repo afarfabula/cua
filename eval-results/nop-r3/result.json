@@ -1,0 +1,133 @@
+{
+    "id": "f12bb633-c066-4608-aca3-2bbd28ca3eb1",
+    "task_name": "harbor-task",
+    "trial_name": "harbor-task__WmZDeT4",
+    "trial_uri": "file:///workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4",
+    "task_id": {
+        "path": "/workspace/task/harbor-task"
+    },
+    "source": null,
+    "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e",
+    "config": {
+        "task": {
+            "path": "/workspace/task/harbor-task",
+            "git_url": null,
+            "git_commit_id": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "harbor-task__WmZDeT4",
+        "trials_dir": "/workspace/task/jobs/harbor-task/r3-nop",
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": 2.5,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "nop",
+            "import_path": null,
+            "model_name": null,
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "kwargs": {},
+            "env": {}
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": true,
+            "delete": false,
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "suppress_override_warnings": false,
+            "mounts_json": null,
+            "env": {
+                "UPSTREAM_STREAM": "always",
+                "TIMEOUT": "600",
+                "MAX_RETRIES": "20",
+                "RETRY_BASE_DELAY": "5",
+                "LLM_PROXY_ARGS": "--inject-header accept-encoding=gzip",
+                "JOB_ID": "9def725c-c5ae-448c-8f6d-8b63076557c3",
+                "INSTANCE_ID": "harbor-task"
+            },
+            "kwargs": {},
+            "oss_mirror": {
+                "enabled": true,
+                "oss_bucket": null,
+                "namespace": null,
+                "experiment_id": null,
+                "oss_access_key_id": null,
+                "oss_access_key_secret": null,
+                "oss_region": null,
+                "oss_endpoint": null
+            },
+            "oss_deps": {
+                "deps/llm-proxy-env-glibc217.tar.gz": "/tmp/shared/llm-proxy-env.tar.gz"
+            },
+            "tracking": null
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false,
+            "mode": null,
+            "native_config": {
+                "image": null,
+                "script": null,
+                "oss_deps": {},
+                "template": null
+            },
+            "patch": false,
+            "env": {
+                "ANTHROPIC_API_KEY": "",
+                "ANTHROPIC_AUTH_TOKEN": "null",
+                "ANTHROPIC_BASE_URL": "null",
+                "ANTHROPIC_MODEL": "null",
+                "REWARDKIT_JUDGE": "claude-code"
+            }
+        },
+        "artifacts": [],
+        "job_id": "9def725c-c5ae-448c-8f6d-8b63076557c3"
+    },
+    "agent_info": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-11-30T03:22:36.222200Z",
+    "finished_at": "2026-11-30T03:24:47.592128Z",
+    "environment_setup": {
+        "started_at": "2026-11-30T03:22:36.231134Z",
+        "finished_at": "2026-11-30T03:24:32.358204Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-11-30T03:24:32.930033Z",
+        "finished_at": "2026-11-30T03:24:32.930146Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-11-30T03:24:32.930244Z",
+        "finished_at": "2026-11-30T03:24:32.930286Z"
+    },
+    "verifier": {
+        "started_at": "2026-11-30T03:24:33.384544Z",
+        "finished_at": "2026-11-30T03:24:35.488776Z"
+    }
+}
