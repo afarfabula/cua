@@ -1,0 +1,1 @@
+{"task_id":"delivery-ops/grid-franchise-duel","version":"0.1.0","subjective_items":"无主观项","anchors":{"V_star":769,"V_naive":694,"floor":120},"formula":"G1 * G2 * G3 * G4 * G6 * clip((100*(V-V_naive)/(V_star-V_naive)+120)/218.5,0,1)^2.2","hard_gates":{"G1":0,"G2":0,"G3":0.25,"G4":0.7,"G6":0.7}}
