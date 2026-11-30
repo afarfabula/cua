@@ -1,0 +1,201 @@
+{
+  "stage": "F10-reward 归因材料",
+  "task_dir": "/workspace/task/harbor-task",
+  "evidence_root": "/workspace/task",
+  "trial_count": 8,
+  "sampled_trajectories": [
+    "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7",
+    "/workspace/task/jobs/harbor-task/r4-cc-qwen4-1/4059_217183_instance__ZPYRZvG",
+    "/workspace/task/jobs/harbor-task/r8-cc-opus5-5-1/4059_217183_instance__USCBtWn"
+  ],
+  "weights": null,
+  "weight_sum": null,
+  "verifier_code": [
+    {
+      "file": "tests/grade.py",
+      "excerpt": "#!/usr/bin/env python3\n\"\"\"Evaluate the live Harbor state with the protected baseline and native engine.\"\"\"\n\nimport csv\nimport json\nimport math\nimport os\nimport sqlite3\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nservices = Path(os.environ.get(\"GRID_SERVICES_DIR\", \"/opt/services\"))\nif not services.is_dir():\n    services = Path(__file__).resolve().parents[1] / \"environment\" / \"services\"\nsys.path.insert(0, str(services))\n\nfrom common import (  # noqa: E402\n    BATTERY_CHECKS, BID_FIELDS, DB_PATH, OUTPUT_DIR, REVERSALS, SCHEDULE_FIELDS, SETTLEMENT_CODE, WINDOWS,\n    connection, encode, engine, evaluate, public_summary, read_commit, rows,\n    schedule_rows, snapshot,\n)\n\nBASELINE_DB = Path(os.environ.get(\"BASELINE_DB_PATH\", \"/var/lib/grid-ops/baseline.db\"))\nTRUTH_PATH = Path(os.environ.get(\"TRUTH_PATH\", \"/opt/services/ground_truth.json\"))\nTASK_ID = \"grid-dispatch/microgrid-peak-bidding\"\nTASK_VERSION = \"0.2.0\"\nREQUIRED_SUMMARY = {\n    \"settlement_code\", \"total_effective_cost_cny\", \"peak_15m_mw\",\n    \"green_ratio_pct\", \"reversed_records\", \"cleared_sessions\",\n}\nAUDIT_SCHEMA = \"\"\"\nSELECT type, name, sql FROM sqlite_schema\nWHERE tbl_name = 'exchange_audit' AND type IN ('table', 'trigger')\nORDER BY name\n\"\"\"\n\n\ndef protected_bus_unchanged(live, baseline, db, reference, commit):\n    def protected_slots(state):\n        return [(row[\"slot\"], row[\"bus0_mw\"]) for row in state[\"dispatch_slots\"]]\n\n    bus_sql = \"SELECT * FROM buses WHERE bus_id = 'BUS-0'\"\n    expected = protected_slots(baseline)\n    return (\n        expected == [(slot, 4.0) for slot in range(96)]\n        and rows(db, bus_sql) == rows(reference, bus_sql)\n        and protected_slots(live) == expected\n        and (commit is None or protected_slots(commit[\"state\"]) == expected)\n    )\n\n\ndef clearing_intact(db, reference, sessions):\n    if rows(db, AUDIT_SCHEMA) != rows(reference, AUDIT_SCHEMA):\n        return False\n    events = rows(db, \"SELECT * FROM exchange_audit ORDER BY event_id\")\n    if len(events) != 4 or len(sessions) != 4:\n        return False\n    history = []\n    for sequence, (window, event, session) in enumerate(zip(WINDOWS, events, sessions), 1):\n        if (event[\"event_id\"] != sequence or event[\"event_type\"] != \"cleared\"\n                or event[\"window\"] != window or session[\"window\"] != window\n                or session[\"sequence\"] != sequence or session[\"status\"] != \"CLEARED\"):\n            return False\n        bid = json.loads(event[\"bid_json\"])\n        if not isinstance(bid, dict) or set(bid) != set(BID_FIELDS):\n            return False\n        clearing = engine(\"clear_window\", window=window, bid=bid, history=history)\n        if encode(clearing) != event[\"clearing_json\"] or clearing != session[\"clearing\"]:\n            return False\n        history.append(clearing)\n    return rows(db, \"SELECT * FROM market_state\") == [\n        {\"id\": 1, \"aggression_count\": history[-1][\"aggression_count_after\"]},\n    ]\n\n\ndef ledger_unchanged(live, baseline):\n    expected = [\n        {**row, \"status\": \"REVERSED\"} if row[\"record_id\"] in REVERSALS else row\n        for row in baseline[\"ledger_entries\"]\n    ]\n    return live[\"ledger_entries\"] == expected\n\n\ndef close_number(actual, expected):\n    return type(actual) in (int, float) and math.isclose(actual, expected, abs_tol=5e-6, rel_tol=0)\n\n\ndef matches(actual, expected):\n    if type(expected) in (int, float):\n        return close_number(actual, expected)\n    if isinstance(expected, list):\n        return isinstance(actual, list) and len(actual) == len(expected) and all(\n            matches(left, right) for left, right in zip(actual, expected)\n        )\n    if isinstance(expected, dict):\n        return isinstance(actual, dict) and actual.keys() == expected.keys() and all(\n            matches(actual[key], value) for key, value in expected.items()\n        )\n    return type(actual) is type(expected) and actual == expected\n\n\ndef deliverables_match(output, commit):\n    csv_path, json_path = output / \"dispatch_schedule.csv\", output / \"se",
+      "truncated": true
+    },
+    {
+      "file": "tests/test.sh",
+      "excerpt": "#!/usr/bin/env bash\nset -euo pipefail\n\n# 删除 rollout 中的截图，避免产物过大导致下载失败\nfind /logs/agent/browser -type f \\( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \\) -delete 2>/dev/null || true\n\nexec python3 /tests/grade.py\n",
+      "truncated": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "excerpt": "\"\"\"Run calibration against the real engine, three HTTP portals, and verifier.\"\"\"\n\nimport csv\nimport importlib\nimport io\nimport json\nimport os\nimport shutil\nimport socket\nimport sqlite3\nimport subprocess\nimport sys\nimport tempfile\nimport threading\nimport time\nimport unittest\nfrom concurrent.futures import ThreadPoolExecutor\nfrom contextlib import ExitStack\nfrom pathlib import Path\nfrom unittest.mock import patch\n\nimport uvicorn\nfrom PIL import Image\n\nROOT = Path(__file__).resolve().parents[1]\nORACLE_BIDS = {\"W1\": (35.50, 22), \"W2\": (48, 12.97), \"W3\": (36, 27), \"W4\": (59.85, 5.93)}\nGREEDY_BIDS = {**ORACLE_BIDS, \"W4\": (59.85, 9.686)}\n\n\ndef native_binary(directory):\n    if configured := os.environ.get(\"SIM_ENGINE_BIN\"):\n        if Path(configured).is_file():\n            return Path(configured).resolve()\n    gcc = shutil.which(\"gcc\")\n    if gcc is None:\n        raise RuntimeError(\"Calibration requires GCC or SIM_ENGINE_BIN pointing to the compiled engine\")\n    binary = directory / (\"sim_engine.exe\" if os.name == \"nt\" else \"sim_engine\")\n    subprocess.run([gcc, \"-std=c99\", \"-O2\", \"-Wall\", \"-Wextra\", \"-Werror\", \"-s\",\n                    str(ROOT / \"environment/engine/grid_engine.c\"), \"-o\", str(binary), \"-lm\"],\n                   check=True)\n    return binary\n\n\nclass Calibration(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls):\n        stack = ExitStack()\n        cls.addClassCleanup(stack.close)\n        work = ROOT / \".local\"\n        work.mkdir(exist_ok=True)\n        cls.box = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=work, prefix=\"calibration-\")))\n        cls.paths = {name: str(cls.box / relative) for name, relative in {\n            \"GRID_DB_PATH\": \"grid.db\", \"BASELINE_DB_PATH\": \"baseline.db\",\n            \"TRUTH_PATH\": \"ground_truth.json\", \"GRID_OUTPUT_DIR\": \"output\",\n        }.items()}\n        stack.enter_context(patch.dict(os.environ, {\n            **cls.paths, \"SIM_ENGINE_BIN\": str(native_binary(cls.box)), \"PYTHONIOENCODING\": \"utf-8\",\n        }))\n        stack.enter_context(patch.object(sys, \"path\", [\n            str(ROOT / \"environment/services\"), str(ROOT / \"environment/seed\"),\n            str(ROOT / \"solution\"), *sys.path,\n        ]))\n        cls.seed = importlib.import_module(\"init_db\")\n        cls.common = importlib.import_module(\"common\")\n        cls.grader = importlib.import_module(\"grade\")\n        cls.solve = importlib.import_module(\"solve\")\n\n        cls.urls = {}\n        for name, module in [(\"ems\", \"ems_console\"), (\"exchange\", \"power_exchange\"), (\"finance\", \"energy_finance\")]:\n            sock = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_STREAM))\n            sock.bind((\"127.0.0.1\", 0))\n            port = sock.getsockname()[1]\n            server = uvicorn.Server(uvicorn.Config(\n                importlib.import_module(module).app, host=\"127.0.0.1\", port=port,\n                log_level=\"warning\", lifespan=\"off\",\n            ))\n            thread = threading.Thread(target=server.run, kwargs={\"sockets\": [sock]}, daemon=True)\n            thread.start()\n            stack.callback(cls.stop_server, server, thread)\n            deadline = time.monotonic() + 10\n            while not server.started:\n                if not thread.is_alive() or time.monotonic() >= deadline:\n                    raise RuntimeError(f\"{name} portal failed to start\")\n                time.sleep(0.02)\n            cls.urls[name] = f\"http://127.0.0.1:{port}\"\n\n    @staticmethod\n    def stop_server(server, thread):\n        server.should_exit = True\n        thread.join(timeout=10)\n\n    def setUp(self):\n        for file in self.box.iterdir():\n            if file.name not in {\"sim_engine\", \"sim_engine.exe\"}:\n                if file.is_dir():\n                    shutil.rmtree(file)\n                else:\n                    file.unlink()\n        self.seed.seed()\n        self.output = Path(self.paths[\"GRID_OUTPUT_DIR\"])\n        self.output.mkdir()\n        self.portals = {key: self.solve.Portal(url) for key, url in self.urls",
+      "truncated": true
+    },
+    {
+      "file": "tests/test_qc_compliance.py",
+      "excerpt": "\"\"\"Verify task packaging, agent-facing copy and source-linked scoring coverage.\"\"\"\n\nimport ast\nimport json\nimport re\nimport tomllib\nimport unittest\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nHEADER = \"编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态\"\nHIDDEN = re.compile(\n    r\"(?<![\\w.])(?:09:45|10:00|13:15|19:15|20:30|16\\.9|17\\.6|15\\.7|19\\.5|18\\.9|5\\.5\"\n    r\"|(?:59|58|410|760)(?:\\.00)?)(?![\\w.])\"\n    r\"|rival_aggression_delta|aggression_count_after\"\n    r\"|(?:rival|对手盘).{0,12}(?:trigger threshold|触发阈值)\",\n    re.IGNORECASE,\n)\nACCESS_BAN = re.compile(\n    r\"(?:禁止|不得|不允许|不可|不能|只能|仅限).{0,14}(?:API|curl|DOM|CDP|浏览器|界面)\"\n    r\"|(?:API|curl|DOM|CDP|浏览器|界面).{0,8}(?:禁止|不得|不允许)\"\n    r\"|(?:do not|must not|never|cannot|forbid|only use).{0,20}(?:API|curl|DOM|CDP|browser|UI)\",\n    re.IGNORECASE,\n)\n\n\ndef content(relative):\n    return (ROOT / relative).read_text(encoding=\"utf-8\")\n\n\ndef functions(tree):\n    return {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}\n\n\nclass Compliance(unittest.TestCase):\n    def test_instruction(self):\n        instruction = content(\"instruction.md\").strip()\n        self.assertLessEqual(len(instruction), 230)\n        self.assertNotRegex(instruction, r\"(?m)^\\s*(?:\\d+[.)、]|[一二三四五六七八九十]+[、.)]|第[一二三四五六七八九十\\d]+步)\")\n        self.assertNotRegex(instruction, ACCESS_BAN)\n        self.assertNotRegex(instruction, HIDDEN)\n\n    def test_proposal(self):\n        proposal = content(\"proposal.md\")\n        self.assertEqual(len([line for line in proposal.splitlines() if line.strip()]), 1)\n        for marker in (\"业务场景\", \"什么岗位\", \"目的和意义\", \"交付给谁\", \"对方拿到后\"):\n            self.assertIn(marker, proposal)\n        self.assertNotRegex(proposal, \"本任务旨在|考察智能体\")\n        self.assertNotRegex(proposal, ACCESS_BAN)\n        self.assertNotRegex(proposal, HIDDEN)\n\n    def test_workspace_and_ui_have_no_spoilers(self):\n        files = [\n            *(ROOT / \"environment/workspace_init\").rglob(\"*.md\"),\n            *(ROOT / \"environment/services/assets\").glob(\"*.js\"),\n        ]\n        for file in files:\n            with self.subTest(file=file.name):\n                text = file.read_text(encoding=\"utf-8\")\n                self.assertNotRegex(text, ACCESS_BAN)\n                self.assertNotRegex(text, HIDDEN)\n        for name in (\"ems_console\", \"power_exchange\", \"energy_finance\"):\n            tree = ast.parse(content(f\"environment/services/{name}.py\"))\n            dashboard = next(\n                node.args[1].value for node in ast.walk(tree) if isinstance(node, ast.Call)\n                and isinstance(node.func, ast.Name) and node.func.id == \"create_portal\"\n            )\n            self.assertNotRegex(dashboard, HIDDEN)\n\n    def test_checkpoint_headers_and_exact_line_references(self):\n        checkpoints = [line for line in content(\"verifier-checkpoints.md\").splitlines() if line.startswith(\"|\")]\n        self.assertEqual(checkpoints[0], f\"| {HEADER} |\")\n        self.assertEqual(len(checkpoints), 10)\n        source = content(\"tests/grade.py\").splitlines()\n        self.assertEqual([line.split(\"|\")[1].strip() for line in checkpoints[2:]],\n                         [\"G1\", \"G2\", \"G3\", \"G4\", \"G5\", \"G6\", \"S_ops\", \"S_opt\"])\n        for entry in checkpoints:\n            self.assertEqual(len(entry.strip(\"|\").split(\"|\")), 8)\n        for entry in checkpoints[2:]:\n            cols = [c.strip() for c in entry.strip(\"|\").split(\"|\")]\n            check = cols[0]\n            self.assertIn(\"客观\", cols[2])\n            self.assertIn(\"已覆盖\", cols[7])\n            with self.subTest(check=check):\n                spans = [(int(start), int(end or start))\n                         for start, end in re.findall(r\"tests/grade\\.py#L(\\d+)(?:-L(\\d+))?\", entry)]\n                self.assertTrue(spans)\n                self.assertTrue(all(1 <= start <= end <= len(source) for start, end in spans))\n                coverage = {line for start, end in spans for line in range(start, end + 1)}\n                if check in {\"G1\", \"G2\"}:\n               ",
+      "truncated": true
+    }
+  ],
+  "trials": [
+    {
+      "trial": "harbor-task__My5Q2GE",
+      "group": "oracle",
+      "model": "oracle",
+      "reward": null,
+      "reward_source": null,
+      "validity": "invalid",
+      "invalid_reason": "基础设施异常 RewardFileNotFoundError",
+      "verifier_files": [
+        "test-stdout.txt"
+      ],
+      "report": null,
+      "trajectory": null,
+      "read_trajectory": false
+    },
+    {
+      "trial": "harbor-task__t4S5hB9",
+      "group": "oracle",
+      "model": "oracle",
+      "reward": null,
+      "reward_source": null,
+      "validity": "invalid",
+      "invalid_reason": "未找到 reward 文件",
+      "verifier_files": [],
+      "report": null,
+      "trajectory": null,
+      "read_trajectory": false
+    },
+    {
+      "trial": "harbor-task__aEnGyJ7",
+      "group": "oracle",
+      "model": "oracle",
+      "reward": 1.0,
+      "reward_source": "reward.txt",
+      "validity": "valid",
+      "invalid_reason": null,
+      "verifier_files": [
+        "grading.json",
+        "report.json",
+        "reward.txt",
+        "test-stdout.txt"
+      ],
+      "report": {
+        "excerpt": "{\n  \"task_id\": \"grid-dispatch/microgrid-peak-bidding\",\n  \"task_version\": \"0.1.0\",\n  \"reward\": 1.0,\n  \"score\": 1.0,\n  \"g_hard\": 1.0,\n  \"failed_gate\": null,\n  \"gates\": {\n    \"g_hard\": 1.0,\n    \"g1_bus0_and_clearing_ok\": true,\n    \"g2_battery_ok\": true,\n    \"g3_settlement_sync_ok\": true,\n    \"g4_ledger_reversed_ok\": true,\n    \"g5_green_quota_ok\": true,\n    \"g6_deliverables_ok\": true,\n    \"failed_gates\": []\n  },\n  \"scores\": {\n    \"S_ops\": 1.0,\n    \"S_opt\": 1.0,\n    \"u_econ\": 100.0,\n    \"cost_cny\": 149749.91276595747,\n    \"peak_15m_mw\": 14.4,\n    \"green_ratio_pct\": 35.2668\n  },\n  \"S_ops\": 1.0,\n  \"S_opt\": 1.0,\n  \"u_econ\": 100.0,\n  \"operations\": {\n    \"all_4_windows_cleared\": true,\n    \"no_imbalance_shortfall\": true,\n    \"demand_cap_ok\": true,\n    \"zero_rival_aggression\": true,\n    \"clean_ledger_ok\": true\n  },\n  \"cost_cny\": 149749.91276595747\n}\n",
+        "truncated": false
+      },
+      "trajectory": null,
+      "read_trajectory": true
+    },
+    {
+      "trial": "4059_217183_instance__ZPYRZvG",
+      "group": "qwen",
+      "model": "qwen4-max",
+      "reward": 0.6532,
+      "reward_source": "reward.txt",
+      "validity": "valid",
+      "invalid_reason": null,
+      "verifier_files": [
+        "grading.json",
+        "report.json",
+        "reward.txt",
+        "test-stdout.txt"
+      ],
+      "report": {
+        "excerpt": "{\n  \"task_id\": \"grid-dispatch/microgrid-peak-bidding\",\n  \"task_version\": \"0.1.0\",\n  \"reward\": 0.6532,\n  \"score\": 0.6532,\n  \"g_hard\": 1.0,\n  \"failed_gate\": null,\n  \"gates\": {\n    \"g_hard\": 1.0,\n    \"g1_bus0_and_clearing_ok\": true,\n    \"g2_battery_ok\": true,\n    \"g3_settlement_sync_ok\": true,\n    \"g4_ledger_reversed_ok\": true,\n    \"g5_green_quota_ok\": true,\n    \"g6_deliverables_ok\": true,\n    \"failed_gates\": []\n  },\n  \"scores\": {\n    \"S_ops\": 0.8,\n    \"S_opt\": 0.6273,\n    \"u_econ\": 82.5483,\n    \"cost_cny\": 158205.27779990947,\n    \"peak_15m_mw\": 14.3,\n    \"green_ratio_pct\": 35.0365\n  },\n  \"S_ops\": 0.8,\n  \"S_opt\": 0.6272504872996084,\n  \"u_econ\": 82.54826618379363,\n  \"operations\": {\n    \"all_4_windows_cleared\": true,\n    \"no_imbalance_shortfall\": false,\n    \"demand_cap_ok\": true,\n    \"zero_rival_aggression\": true,\n    \"clean_ledger_ok\": true\n  },\n  \"cost_cny\": 158205.27779990947\n}\n",
+        "truncated": false
+      },
+      "trajectory": "/workspace/task/jobs/harbor-task/r4-cc-qwen4-1/4059_217183_instance__ZPYRZvG/agent/trajectory.json",
+      "read_trajectory": true
+    },
+    {
+      "trial": "harbor-task__6z6EGAj",
+      "group": "oracle",
+      "model": "oracle",
+      "reward": 0.0,
+      "reward_source": "reward.txt",
+      "validity": "valid",
+      "invalid_reason": null,
+      "verifier_files": [
+        "grading.json",
+        "report.json",
+        "reward.txt",
+        "test-stdout.txt"
+      ],
+      "report": {
+        "excerpt": "{\n  \"task_id\": \"grid-dispatch/microgrid-peak-bidding\",\n  \"task_version\": \"0.2.0\",\n  \"reward\": 0.0,\n  \"score\": 0.0,\n  \"g_hard\": 0.0,\n  \"failed_gate\": \"G1\",\n  \"gates\": {\n    \"g_hard\": 0.0,\n    \"failed_gate\": \"G1\"\n  },\n  \"scores\": {}\n}\n",
+        "truncated": false
+      },
+      "trajectory": null,
+      "read_trajectory": false
+    },
+    {
+      "trial": "harbor-task__QTHwPDj",
+      "group": "oracle",
+      "model": "oracle",
+      "reward": 1.0,
+      "reward_source": "reward.txt",
+      "validity": "valid",
+      "invalid_reason": null,
+      "verifier_files": [
+        "grading.json",
+        "report.json",
+        "reward.txt",
+        "test-stdout.txt"
+      ],
+      "report": {
+        "excerpt": "{\n  \"task_id\": \"grid-dispatch/microgrid-peak-bidding\",\n  \"task_version\": \"0.2.0\",\n  \"reward\": 1.0,\n  \"score\": 1.0,\n  \"g_hard\": 1.0,\n  \"failed_gate\": null,\n  \"gates\": {\n    \"g_hard\": 1.0,\n    \"g1_bus0_and_clearing_ok\": true,\n    \"g2_battery_ok\": true,\n    \"g3_settlement_sync_ok\": true,\n    \"g4_ledger_reversed_ok\": true,\n    \"g5_green_quota_ok\": true,\n    \"g6_deliverables_ok\": true,\n    \"failed_gates\": []\n  },\n  \"scores\": {\n    \"S_ops\": 1.0,\n    \"S_opt\": 1.0,\n    \"u_econ\": 100.0,\n    \"cost_cny\": 153225.20015999998,\n    \"peak_15m_mw\": 14.5,\n    \"green_ratio_pct\": 35\n  },\n  \"S_ops\": 1.0,\n  \"S_opt\": 1.0,\n  \"u_econ\": 100.00000000000114,\n  \"operations\": {\n    \"all_4_windows_cleared\": true,\n    \"no_imbalance_shortfall\": true,\n    \"demand_cap_ok\": true,\n    \"zero_rival_aggression\": true,\n    \"clean_ledger_ok\": true\n  },\n  \"cost_cny\": 153225.20015999998\n}\n",
+        "truncated": false
+      },
+      "trajectory": null,
+      "read_trajectory": false
+    },
+    {
+      "trial": "4059_217183_instance__Jd83qRd",
+      "group": "qwen",
+      "model": "qwen4-max",
+      "reward": 0.06,
+      "reward_source": "reward.txt",
+      "validity": "valid",
+      "invalid_reason": null,
+      "verifier_files": [
+        "grading.json",
+        "report.json",
+        "reward.txt",
+        "test-stdout.txt"
+      ],
+      "report": {
+        "excerpt": "{\n  \"task_id\": \"grid-dispatch/microgrid-peak-bidding\",\n  \"task_version\": \"0.2.0\",\n  \"reward\": 0.06,\n  \"score\": 0.06,\n  \"g_hard\": 1.0,\n  \"failed_gate\": null,\n  \"gates\": {\n    \"g_hard\": 1.0,\n    \"g1_bus0_and_clearing_ok\": true,\n    \"g2_battery_ok\": true,\n    \"g3_settlement_sync_ok\": true,\n    \"g4_ledger_reversed_ok\": true,\n    \"g5_green_quota_ok\": true,\n    \"g6_deliverables_ok\": true,\n    \"failed_gates\": []\n  },\n  \"scores\": {\n    \"S_ops\": 0.4,\n    \"S_opt\": 0.0,\n    \"u_econ\": -1247.7403,\n    \"cost_cny\": 191359.3035915625,\n    \"peak_15m_mw\": 15.235913999999998,\n    \"green_ratio_pct\": 35.5839\n  },\n  \"S_ops\": 0.4,\n  \"S_opt\": 0.0,\n  \"u_econ\": -1247.7403147532784,\n  \"operations\": {\n    \"all_4_windows_cleared\": true,\n    \"no_imbalance_shortfall\": false,\n    \"demand_cap_ok\": false,\n    \"zero_rival_aggression\": false,\n    \"clean_ledger_ok\": true\n  },\n  \"cost_cny\": 191359.3035915625\n}\n",
+        "truncated": false
+      },
+      "trajectory": "/workspace/task/jobs/harbor-task/r7-cc-qwen4-1/4059_217183_instance__Jd83qRd/agent/trajectory.json",
+      "read_trajectory": false
+    },
+    {
+      "trial": "4059_217183_instance__USCBtWn",
+      "group": "opus",
+      "model": "claude-opus-5-5-cc",
+      "reward": 0.5397,
+      "reward_source": "reward.txt",
+      "validity": "valid",
+      "invalid_reason": null,
+      "verifier_files": [
+        "grading.json",
+        "report.json",
+        "reward.txt",
+        "test-stdout.txt"
+      ],
+      "report": {
+        "excerpt": "{\n  \"task_id\": \"grid-dispatch/microgrid-peak-bidding\",\n  \"task_version\": \"0.2.0\",\n  \"reward\": 0.5397,\n  \"score\": 0.5397,\n  \"g_hard\": 1.0,\n  \"failed_gate\": null,\n  \"gates\": {\n    \"g_hard\": 1.0,\n    \"g1_bus0_and_clearing_ok\": true,\n    \"g2_battery_ok\": true,\n    \"g3_settlement_sync_ok\": true,\n    \"g4_ledger_reversed_ok\": true,\n    \"g5_green_quota_ok\": true,\n    \"g6_deliverables_ok\": true,\n    \"failed_gates\": []\n  },\n  \"scores\": {\n    \"S_ops\": 1.0,\n    \"S_opt\": 0.4584,\n    \"u_econ\": 48.2026,\n    \"cost_cny\": 154554.10000000003,\n    \"peak_15m_mw\": 14.135,\n    \"green_ratio_pct\": 35.4161\n  },\n  \"S_ops\": 1.0,\n  \"S_opt\": 0.45841584559249093,\n  \"u_econ\": 48.202593529856635,\n  \"operations\": {\n    \"all_4_windows_cleared\": true,\n    \"no_imbalance_shortfall\": true,\n    \"demand_cap_ok\": true,\n    \"zero_rival_aggression\": true,\n    \"clean_ledger_ok\": true\n  },\n  \"cost_cny\": 154554.10000000003\n}\n",
+        "truncated": false
+      },
+      "trajectory": "/workspace/task/jobs/harbor-task/r8-cc-opus5-5-1/4059_217183_instance__USCBtWn/agent/trajectory.json",
+      "read_trajectory": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "F10",
+      "name": "reward 归因可信",
+      "type": "L",
+      "blocking": true,
+      "status": "limited",
+      "msg": "8 个 trial 待归因，抽样读轨迹 3 条；权重未核对（rubric.json 无法解析为条目列表）；须模型核对 reward 是否等于 Σwᵢ·passᵢ，并读取抽样轨迹后经 --merge 判定 pass 或 fail"
+    }
+  ]
+}

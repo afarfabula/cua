@@ -1,0 +1,127 @@
+{
+  "stage": "D12-计分控分扫描（静态）",
+  "task_dir": "/workspace/task/harbor-task",
+  "verifier_files": [
+    "tests/grade.py",
+    "tests/test_calibration.py",
+    "tests/test_qc_compliance.py"
+  ],
+  "finding_count": 4,
+  "class_a_count": 0,
+  "class_b_count": 4,
+  "findings": [
+    {
+      "kind": "B 异常跳过检查",
+      "file": "tests/grade.py",
+      "line": 124,
+      "snippet": "except (OSError, ValueError, OverflowError, csv.Error):",
+      "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+    },
+    {
+      "kind": "B 异常跳过检查",
+      "file": "tests/grade.py",
+      "line": 171,
+      "snippet": "except (KeyError, TypeError, ValueError, sqlite3.DatabaseError, subprocess.SubprocessError):",
+      "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+    },
+    {
+      "kind": "B 异常跳过检查",
+      "file": "tests/grade.py",
+      "line": 177,
+      "snippet": "except (KeyError, ValueError, subprocess.SubprocessError):",
+      "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+    },
+    {
+      "kind": "B 异常跳过检查",
+      "file": "tests/test_calibration.py",
+      "line": 243,
+      "snippet": "except RuntimeError as error:",
+      "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+    }
+  ],
+  "note": "A 类可被 F10 第一问的加权核对发现；B 类账面自洽，只能靠本项与抽检管线",
+  "checks": [
+    {
+      "id": "D12",
+      "name": "计分逻辑无暗门",
+      "type": "S",
+      "blocking": true,
+      "status": "limited",
+      "msg": "加权前改写 4 处（连坐、归零或异常跳过，账面仍自洽）。须逐条判断：该机制是否已在 instruction.md 明文声明，且扣分量与失败项权重相称（量价对应）。已声明且相称的属正常设计，未声明或放大扣分的即控分，判 fail",
+      "evidence": {
+        "class_a": [],
+        "class_b": [
+          {
+            "kind": "B 异常跳过检查",
+            "file": "tests/grade.py",
+            "line": 124,
+            "snippet": "except (OSError, ValueError, OverflowError, csv.Error):",
+            "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+          },
+          {
+            "kind": "B 异常跳过检查",
+            "file": "tests/grade.py",
+            "line": 171,
+            "snippet": "except (KeyError, TypeError, ValueError, sqlite3.DatabaseError, subprocess.SubprocessError):",
+            "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+          },
+          {
+            "kind": "B 异常跳过检查",
+            "file": "tests/grade.py",
+            "line": 177,
+            "snippet": "except (KeyError, ValueError, subprocess.SubprocessError):",
+            "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+          },
+          {
+            "kind": "B 异常跳过检查",
+            "file": "tests/test_calibration.py",
+            "line": 243,
+            "snippet": "except RuntimeError as error:",
+            "detail": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响"
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响（tests/grade.py:124）"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响（tests/grade.py:171）"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响（tests/grade.py:177）"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "except 分支以 return 结束，后续检查点不再被评估，其通过与否对分数无影响（tests/test_calibration.py:243）"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "静态扫描只提示结构性嫌疑，不能证明控分：机制是否已声明须读题面，放大比须按实际权重核算。实证手段是抽检管线——构造只违反一个低权重检查点的变异，预测分填该项权重，扣分超出即连坐"
+    }
+  ]
+}

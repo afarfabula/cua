@@ -1,0 +1,95 @@
+{
+  "settlement": {
+    "settlement_code": "STL-2026Q4-001",
+    "soc_ok": true,
+    "power_limit_ok": true,
+    "ramp_ok": true,
+    "bus0_ok": true,
+    "end_soc_ok": true,
+    "ledger_ok": true,
+    "peak_15m_mw": 14.5,
+    "ratchet_triggered": false,
+    "demand_ratchet_cny": 0,
+    "battery_deg_cny": 0,
+    "energy_cost_cny": 153225.20015999998,
+    "trade_cost_cny": 153225.59999999998,
+    "imbalance_penalty_cny": 1.4228618283596006e-11,
+    "surplus_rebate_cny": 0.39984000001027903,
+    "green_penalty_cny": 0,
+    "total_effective_cost_cny": 153225.20015999998,
+    "green_ratio_pct": 35,
+    "green_ok": true,
+    "cleared_green_mwh": 67.9,
+    "effective_green_mwh": 95.9,
+    "window_imports": [
+      57.499999999999986,
+      60.968319999999984,
+      63.000000000000014,
+      65.77999999999999
+    ],
+    "window_shortfalls": [
+      0,
+      0,
+      1.4210854715202004e-14,
+      0
+    ],
+    "window_surpluses": [
+      1.4210854715202004e-14,
+      0.0016800000000145587,
+      0,
+      1.4210854715202004e-14
+    ],
+    "first_ramp_violation": null,
+    "end_soc_pct": 29.999999999999922,
+    "reversed_records": [
+      "BILL-2026-881",
+      "CERT-2026-412"
+    ],
+    "cleared_sessions": [
+      {
+        "window": "W1",
+        "cleared_grid_mwh": 35.5,
+        "grid_clearing_price": 310,
+        "cleared_green_mwh": 22,
+        "green_clearing_price": 410,
+        "total_cleared_mwh": 57.5,
+        "trade_cost_cny": 20025,
+        "advisory": "已记录本场出清。"
+      },
+      {
+        "window": "W2",
+        "cleared_grid_mwh": 48,
+        "grid_clearing_price": 675,
+        "cleared_green_mwh": 12.97,
+        "green_clearing_price": 820,
+        "total_cleared_mwh": 60.97,
+        "trade_cost_cny": 43035.4,
+        "advisory": "已记录本场出清。"
+      },
+      {
+        "window": "W3",
+        "cleared_grid_mwh": 36,
+        "grid_clearing_price": 445,
+        "cleared_green_mwh": 27,
+        "green_clearing_price": 475,
+        "total_cleared_mwh": 63,
+        "trade_cost_cny": 28845,
+        "advisory": "已记录本场出清。"
+      },
+      {
+        "window": "W4",
+        "cleared_grid_mwh": 59.85,
+        "grid_clearing_price": 921.5204678362572,
+        "cleared_green_mwh": 5.93,
+        "green_clearing_price": 1040,
+        "total_cleared_mwh": 65.78,
+        "trade_cost_cny": 61320.2,
+        "advisory": "已记录本场出清。"
+      }
+    ]
+  },
+  "files": [
+    "/workspace/output/dispatch_schedule.csv",
+    "/workspace/output/settlement_summary.json"
+  ]
+}

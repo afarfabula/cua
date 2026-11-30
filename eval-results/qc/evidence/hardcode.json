@@ -1,0 +1,711 @@
+{
+  "stage": "D9-时效稳定性（静态溯源）",
+  "task_dir": "/workspace/task/harbor-task",
+  "verifier_files": [
+    "tests/grade.py",
+    "tests/test_calibration.py",
+    "tests/test_qc_compliance.py"
+  ],
+  "frozen_source_count": 14,
+  "suspect_count": 70,
+  "suspects": [
+    {
+      "file": "tests/grade.py",
+      "line": 141,
+      "value": "168.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/grade.py",
+      "line": 105,
+      "value": "65536",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/grade.py",
+      "line": 141,
+      "value": "70.0",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 218,
+      "value": "BILL-2026-881",
+      "kind": "业务单号",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 26,
+      "value": "12.97",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 26,
+      "value": "59.85",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 27,
+      "value": "59.85",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 166,
+      "value": "409",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 340,
+      "value": "409",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 410,
+      "value": "60.37",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 410,
+      "value": "10.29",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 433,
+      "value": "112.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 434,
+      "value": "99480.0",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 435,
+      "value": "46500.0",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 208,
+      "value": "37",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 208,
+      "value": "53",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 208,
+      "value": "30.4",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 208,
+      "value": "20.2",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 248,
+      "value": "409",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 326,
+      "value": "54",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 326,
+      "value": "78",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 350,
+      "value": "53",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 398,
+      "value": "405",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 349,
+      "value": "15.05",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "23.2",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "456",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "1003.2",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "17.4",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "512",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "21",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 375,
+      "value": "1126.4",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 424,
+      "value": "53",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 425,
+      "value": "54",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 425,
+      "value": "78",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 169,
+      "value": "56.85",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 301,
+      "value": "57.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 331,
+      "value": "1280",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 331,
+      "value": "720",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 361,
+      "value": "44.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 361,
+      "value": "47.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 362,
+      "value": "409.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 362,
+      "value": "47.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 362,
+      "value": "57",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 363,
+      "value": "47.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 363,
+      "value": "581.4",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 363,
+      "value": "541.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 363,
+      "value": "1276.8",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 363,
+      "value": "1345.2",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 364,
+      "value": "44.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 364,
+      "value": "759.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 365,
+      "value": "44.99",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 365,
+      "value": "23.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 365,
+      "value": "581.4",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 365,
+      "value": "541.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 365,
+      "value": "1276.8",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 365,
+      "value": "1345.2",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 366,
+      "value": "21",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 366,
+      "value": "20.2",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 366,
+      "value": "652.8",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 366,
+      "value": "608",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 366,
+      "value": "1433.6",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 366,
+      "value": "1510.4",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 367,
+      "value": "43",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 367,
+      "value": "47.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 367,
+      "value": "56",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 192,
+      "value": "12.22",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 437,
+      "value": "49.5",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 437,
+      "value": "54",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_calibration.py",
+      "line": 437,
+      "value": "78",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    },
+    {
+      "file": "tests/test_qc_compliance.py",
+      "line": 38,
+      "value": "230",
+      "kind": "业务数值（金额或计数）",
+      "in_frozen": false
+    }
+  ],
+  "network_calls": [],
+  "note": "发现可疑项时 D9 记 limited，须由模型判断来源后用 --merge 传入最终判定",
+  "checks": [
+    {
+      "id": "D9",
+      "name": "期望值不会过期",
+      "type": "S",
+      "blocking": true,
+      "status": "limited",
+      "msg": "70 个字面量只出现在 verifier 代码中，未在随包冻结数据里找到对应。须逐条判断来源：能从题面或业务规则找到依据的属正常，明显为站点快照值的即硬编码，判 fail",
+      "evidence": {
+        "suspects": [
+          {
+            "file": "tests/grade.py",
+            "line": 141,
+            "value": "168.5",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/grade.py",
+            "line": 105,
+            "value": "65536",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/grade.py",
+            "line": 141,
+            "value": "70.0",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 218,
+            "value": "BILL-2026-881",
+            "kind": "业务单号",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 26,
+            "value": "12.97",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 26,
+            "value": "59.85",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 27,
+            "value": "59.85",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 166,
+            "value": "409",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 340,
+            "value": "409",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 410,
+            "value": "60.37",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 410,
+            "value": "10.29",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 433,
+            "value": "112.5",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 434,
+            "value": "99480.0",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 435,
+            "value": "46500.0",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 208,
+            "value": "37",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 208,
+            "value": "53",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 208,
+            "value": "30.4",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 208,
+            "value": "20.2",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 248,
+            "value": "409",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 326,
+            "value": "54",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 326,
+            "value": "78",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 350,
+            "value": "53",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 398,
+            "value": "405",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 349,
+            "value": "15.05",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          },
+          {
+            "file": "tests/test_calibration.py",
+            "line": 375,
+            "value": "23.2",
+            "kind": "业务数值（金额或计数）",
+            "in_frozen": false
+          }
+        ],
+        "remote_calls": [],
+        "frozen_sources": [
+          "tests/test.sh",
+          "environment/entrypoint.sh",
+          "environment/supervisord.conf",
+          "environment/reset.sh",
+          "environment/Dockerfile",
+          "environment/engine/grid_engine.c",
+          "environment/workspace_init/README.md",
+          "environment/workspace_init/docs/grid_market_rules.md",
+          "environment/workspace_init/docs/delivery_schema.md",
+          "environment/services/assets/site.js",
+          "environment/services/assets/exchange.js",
+          "environment/services/assets/finance.js",
+          "environment/services/assets/site.css",
+          "environment/services/assets/ems.js"
+        ]
+      }
+    }
+  ]
+}

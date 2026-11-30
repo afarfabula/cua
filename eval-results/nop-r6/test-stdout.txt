@@ -1,0 +1,1 @@
+{"task_id": "grid-dispatch/microgrid-peak-bidding", "task_version": "0.2.0", "reward": 0.0, "score": 0.0, "g_hard": 0.0, "failed_gate": "G1", "gates": {"g_hard": 0.0, "failed_gate": "G1"}, "scores": {}}

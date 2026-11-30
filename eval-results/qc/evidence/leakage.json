@@ -1,0 +1,42 @@
+{
+  "stage": "C-题目包静态泄漏扫描",
+  "task_dir": "/workspace/task/harbor-task",
+  "secret_hits": 0,
+  "image_leak_problems": 0,
+  "secrets": [],
+  "leaks": [],
+  "checks": [
+    {
+      "id": "C1",
+      "name": "无硬编码凭证",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "instruction.md、environment/、solution/、tests/ 中未发现明文凭证"
+    },
+    {
+      "id": "C2",
+      "name": "答案未进镜像",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "未发现 tests/ 或 solution/ 被 COPY/ADD 打进镜像，environment/ 内也无期望值副本"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "时序说明：tests/ 在 agent 阶段结束后才挂载到 /tests，solution/ 仅 OracleAgent 可见，属 Harbor 正常机制，不算泄露；C2 只判断是否被打进镜像"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "[verifier.env] 与 [environment.env] 以变量名注入凭据属正常机制，C1 只判断明文值是否写死在题目包里"
+    }
+  ]
+}

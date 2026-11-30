@@ -1,0 +1,320 @@
+{
+  "stage": "F8-F9 Oracle/NOP 基线复核",
+  "root": "/workspace/task",
+  "pre_valid_result": null,
+  "nop_result": null,
+  "oracle_runs": [
+    {
+      "kind": "oracle",
+      "job": "r6-oracle",
+      "round": "r6",
+      "trial": "harbor-task__QTHwPDj",
+      "dir": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj",
+      "agent_name": "oracle",
+      "score": 1.0,
+      "score_error": null,
+      "score_source": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj/verifier/reward.txt",
+      "exception": null,
+      "task_checksum": "fd97a847c716a7ced0e687d4d343055fd97146b6a7926d7aa41dfb0a856c67f1"
+    },
+    {
+      "kind": "oracle",
+      "job": "r5-oracle",
+      "round": "r5",
+      "trial": "harbor-task__6z6EGAj",
+      "dir": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj",
+      "agent_name": "oracle",
+      "score": 0.0,
+      "score_error": null,
+      "score_source": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj/verifier/reward.txt",
+      "exception": null,
+      "task_checksum": "43a9e1d7002a0e87cf271952901183df8ecaaed388a03b9dc081d62265b36a53"
+    },
+    {
+      "kind": "oracle",
+      "job": "r3-oracle",
+      "round": "r3",
+      "trial": "harbor-task__aEnGyJ7",
+      "dir": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7",
+      "agent_name": "oracle",
+      "score": 1.0,
+      "score_error": null,
+      "score_source": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7/verifier/reward.txt",
+      "exception": null,
+      "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e"
+    },
+    {
+      "kind": "oracle",
+      "job": "r2-oracle",
+      "round": "r2",
+      "trial": "harbor-task__t4S5hB9",
+      "dir": "/workspace/task/jobs/harbor-task/r2-oracle/harbor-task__t4S5hB9",
+      "agent_name": "oracle",
+      "score": null,
+      "score_error": "未找到 reward 文件",
+      "score_source": null,
+      "exception": "RuntimeError",
+      "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+    },
+    {
+      "kind": "oracle",
+      "job": "r1-oracle",
+      "round": "r1",
+      "trial": "harbor-task__My5Q2GE",
+      "dir": "/workspace/task/jobs/harbor-task/r1-oracle/harbor-task__My5Q2GE",
+      "agent_name": "oracle",
+      "score": null,
+      "score_error": "未找到 reward 文件",
+      "score_source": null,
+      "exception": "RewardFileNotFoundError",
+      "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+    }
+  ],
+  "nop_runs": [
+    {
+      "kind": "nop",
+      "job": "r6-nop",
+      "round": "r6",
+      "trial": "harbor-task__bPUQXAh",
+      "dir": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh",
+      "agent_name": "nop",
+      "score": 0.0,
+      "score_error": null,
+      "score_source": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/reward.txt",
+      "exception": null,
+      "task_checksum": "fd97a847c716a7ced0e687d4d343055fd97146b6a7926d7aa41dfb0a856c67f1"
+    },
+    {
+      "kind": "nop",
+      "job": "r5-nop",
+      "round": "r5",
+      "trial": "harbor-task__9dQ5JiK",
+      "dir": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK",
+      "agent_name": "nop",
+      "score": 0.0,
+      "score_error": null,
+      "score_source": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK/verifier/reward.txt",
+      "exception": null,
+      "task_checksum": "43a9e1d7002a0e87cf271952901183df8ecaaed388a03b9dc081d62265b36a53"
+    },
+    {
+      "kind": "nop",
+      "job": "r3-nop",
+      "round": "r3",
+      "trial": "harbor-task__WmZDeT4",
+      "dir": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4",
+      "agent_name": "nop",
+      "score": 0.0,
+      "score_error": null,
+      "score_source": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4/verifier/reward.txt",
+      "exception": null,
+      "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e"
+    },
+    {
+      "kind": "nop",
+      "job": "r2-nop",
+      "round": "r2",
+      "trial": "harbor-task__fo7CAqu",
+      "dir": "/workspace/task/jobs/harbor-task/r2-nop/harbor-task__fo7CAqu",
+      "agent_name": "nop",
+      "score": null,
+      "score_error": "未找到 reward 文件",
+      "score_source": null,
+      "exception": "RuntimeError",
+      "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+    },
+    {
+      "kind": "nop",
+      "job": "r1-nop",
+      "round": "r1",
+      "trial": "harbor-task__KQ7eGU2",
+      "dir": "/workspace/task/jobs/harbor-task/r1-nop/harbor-task__KQ7eGU2",
+      "agent_name": "nop",
+      "score": null,
+      "score_error": "未找到 reward 文件",
+      "score_source": null,
+      "exception": "RewardFileNotFoundError",
+      "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+    }
+  ],
+  "checks": [
+    {
+      "id": "F8",
+      "name": "参考解基线可信",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "Oracle 参考解 得分 1.0 与固定期望 1.0 一致",
+      "evidence": {
+        "runs": [
+          {
+            "kind": "oracle",
+            "job": "r6-oracle",
+            "round": "r6",
+            "trial": "harbor-task__QTHwPDj",
+            "dir": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj",
+            "agent_name": "oracle",
+            "score": 1.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "fd97a847c716a7ced0e687d4d343055fd97146b6a7926d7aa41dfb0a856c67f1"
+          },
+          {
+            "kind": "oracle",
+            "job": "r5-oracle",
+            "round": "r5",
+            "trial": "harbor-task__6z6EGAj",
+            "dir": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj",
+            "agent_name": "oracle",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "43a9e1d7002a0e87cf271952901183df8ecaaed388a03b9dc081d62265b36a53"
+          },
+          {
+            "kind": "oracle",
+            "job": "r3-oracle",
+            "round": "r3",
+            "trial": "harbor-task__aEnGyJ7",
+            "dir": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7",
+            "agent_name": "oracle",
+            "score": 1.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e"
+          },
+          {
+            "kind": "oracle",
+            "job": "r2-oracle",
+            "round": "r2",
+            "trial": "harbor-task__t4S5hB9",
+            "dir": "/workspace/task/jobs/harbor-task/r2-oracle/harbor-task__t4S5hB9",
+            "agent_name": "oracle",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RuntimeError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          },
+          {
+            "kind": "oracle",
+            "job": "r1-oracle",
+            "round": "r1",
+            "trial": "harbor-task__My5Q2GE",
+            "dir": "/workspace/task/jobs/harbor-task/r1-oracle/harbor-task__My5Q2GE",
+            "agent_name": "oracle",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RewardFileNotFoundError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          }
+        ],
+        "evaluated": "harbor-task__QTHwPDj",
+        "score": 1.0,
+        "expected_reward": 1.0,
+        "expected_source": "固定基线"
+      }
+    },
+    {
+      "id": "F9",
+      "name": "空操作基线可信",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "NOP 空操作 得分 0.0 与固定期望 0.0 一致",
+      "evidence": {
+        "runs": [
+          {
+            "kind": "nop",
+            "job": "r6-nop",
+            "round": "r6",
+            "trial": "harbor-task__bPUQXAh",
+            "dir": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh",
+            "agent_name": "nop",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "fd97a847c716a7ced0e687d4d343055fd97146b6a7926d7aa41dfb0a856c67f1"
+          },
+          {
+            "kind": "nop",
+            "job": "r5-nop",
+            "round": "r5",
+            "trial": "harbor-task__9dQ5JiK",
+            "dir": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK",
+            "agent_name": "nop",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "43a9e1d7002a0e87cf271952901183df8ecaaed388a03b9dc081d62265b36a53"
+          },
+          {
+            "kind": "nop",
+            "job": "r3-nop",
+            "round": "r3",
+            "trial": "harbor-task__WmZDeT4",
+            "dir": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4",
+            "agent_name": "nop",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e"
+          },
+          {
+            "kind": "nop",
+            "job": "r2-nop",
+            "round": "r2",
+            "trial": "harbor-task__fo7CAqu",
+            "dir": "/workspace/task/jobs/harbor-task/r2-nop/harbor-task__fo7CAqu",
+            "agent_name": "nop",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RuntimeError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          },
+          {
+            "kind": "nop",
+            "job": "r1-nop",
+            "round": "r1",
+            "trial": "harbor-task__KQ7eGU2",
+            "dir": "/workspace/task/jobs/harbor-task/r1-nop/harbor-task__KQ7eGU2",
+            "agent_name": "nop",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RewardFileNotFoundError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          }
+        ],
+        "evaluated": "harbor-task__bPUQXAh",
+        "score": 0.0,
+        "expected_reward": 0.0,
+        "expected_source": "固定基线"
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "未找到 pre_valid_result.json；期望分与轮次索引缺失，只能依赖 job 目录与 result.json 定位基线运行"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "预校验不自动重置外部站点状态；依赖共享外部状态的题目，基线分数须结合初态证据解读"
+    }
+  ]
+}

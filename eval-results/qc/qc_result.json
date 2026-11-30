@@ -1,0 +1,690 @@
+{
+  "pre_qc": null,
+  "task_id": "harbor-task",
+  "task_dir": "/workspace/task/harbor-task",
+  "evidence_root": "/workspace/task",
+  "verdict": "FAIL",
+  "roll_up": {
+    "verdict": "FAIL",
+    "failed": [
+      "F1",
+      "F2",
+      "F5"
+    ],
+    "limited": [],
+    "warned": [],
+    "counts": {
+      "total": 38,
+      "blocking": 27,
+      "pass": 25,
+      "fail": 3,
+      "limited": 0,
+      "warn": 0,
+      "n/a": 0
+    }
+  },
+  "skipped_stages": [],
+  "stage_errors": [],
+  "checks": [
+    {
+      "id": "A1",
+      "name": "必需文件齐全",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "必需文件齐全",
+      "evidence": {
+        "environment_spec": [
+          "Dockerfile"
+        ]
+      }
+    },
+    {
+      "id": "A2",
+      "name": "task.toml 合法",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "task.toml 结构合法（schema_version=1.3，单步任务）"
+    },
+    {
+      "id": "A3",
+      "name": "评分逻辑在 Python",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "评分入口调用 Python，Python 校验文件 3 个；正文已附于证据，供模型确认其仅作启动壳",
+      "evidence": {
+        "script_bodies": {
+          "tests/test.sh": [
+            "set -euo pipefail",
+            "find /logs/agent/browser -type f \\( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \\) -delete 2>/dev/null || true",
+            "exec python3 /tests/grade.py"
+          ]
+        },
+        "python_files": [
+          "tests/test_calibration.py",
+          "tests/test_qc_compliance.py",
+          "tests/grade.py"
+        ]
+      }
+    },
+    {
+      "id": "A4",
+      "name": "奖励输出唯一",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "奖励输出统一为 reward.txt",
+      "evidence": {
+        "reward.txt": [
+          "tests/grade.py"
+        ],
+        "reward.json": []
+      }
+    },
+    {
+      "id": "B1",
+      "status": "pass",
+      "msg": "instruction.md 是业务口径的真实值班需求：「明天园区的日前购电和储能计划开盘前得敲定」「盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨」，动机可信（日前竞价+需量控制）；无表名字段名，约束全部落在可见资料（grid_market_rules.md、delivery_schema.md），query 未泄露操作步骤或答案",
+      "type": "L",
+      "name": "query 源自真实业务",
+      "blocking": true
+    },
+    {
+      "id": "B2",
+      "status": "pass",
+      "msg": "五要素齐全：目标范围（instruction「按四个交易时段依次报价买电…排好 20 MWh 电池充放」+「1 号洁净室保安母线别改动」）；输入与入口（workspace README「三个系统使用同一个账号 grid_ops，密码为 MicroGrid!2026」+三门户地址）；业务约束（grid_market_rules.md：四窗口价格、2.5 MW 爬坡、14.5 MW 需量、35% 绿电、2.25 倍偏差惩罚）；最终结果（delivery_schema.md：dispatch_schedule.csv 7 列 24 行 + settlement_summary.json 6 必填字段）；完成判据（「确认结算后把排程和汇总导到 /workspace/output/」，服务端持久化为结算落库与台账冲红）",
+      "type": "L",
+      "name": "题面要素齐全",
+      "blocking": true
+    },
+    {
+      "id": "B3",
+      "status": "pass",
+      "msg": "无限定实现手段：workspace README 明确「可通过网页操作，也可使用 HTTP API。各站点的 /docs 提供接口索引」，hybrid 口径合规；题面无歧义——所有阈值（爬坡 2.5 MW、需量 14.5 MW、绿电 35%、SoC 10%–95%）与交付精度（「手工写入时请保留足够小数位，使各行与结算排程一致」）均在可见文档写明；verifier 只按最终 DB 状态与引擎复算评分，业务等价排程同分，不会误判等价解",
+      "type": "L",
+      "name": "题面无歧义且不限手段",
+      "blocking": true
+    },
+    {
+      "id": "B4",
+      "status": "pass",
+      "msg": "proposal.md 五问均有实质回答（正文提及）：场景「华东一个工业园区的微电网…四窗口竞价买电…储能充放电」与 task.toml subscenario「工业园区微电网调度与电力交易」同一业务域；岗位「电力交易与储能调度员」与题面请求方一致；交付对象「配电值班和能源财务」与 instruction「给值班和财务」对得上；交付物（排程+汇总）与 instruction 输出路径一致；后续动作「值班按排程下发储能控制，财务按汇总做月度电费和绿证对账」与 verifier 校验的终态相关。无占位、无元描述",
+      "type": "L",
+      "name": "需求真实可落地",
+      "blocking": true,
+      "evidence": {
+        "proposal_materials": {
+          "proposal_path": "/workspace/task/harbor-task/proposal.md",
+          "scenario_tag": "其他",
+          "instruction_excerpt": "明天园区的日前购电和储能计划开盘前得敲定。先去财务台把退租电表和算重的光伏抵扣冲红，别带进明天盘子；接着按四个交易时段依次报价买电（出清后不可撤单），对照盘口和负荷光伏曲线排好 20 MWh 电池充放，保住 35% 绿电占比，把总电费、最大需量和偏差考核压下来。1 号洁净室保安母线别改动，确认结算后把排程和汇总导到 `/workspace/output/` 给值班和财务，系统入口和规则看 `/workspace/` 文档。\n",
+          "proposal_excerpt": "业务场景：我们管着华东一个工业园区的微电网，每天要在日前电力市场分四个窗口竞价买电，并排好 20 MWh 储能充放电、满足绿电占比，还要冲红异常电表抵扣。什么岗位：电力交易与储能调度员。目的和意义：盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨。交付给谁：配电值班和能源财务。对方拿到后：值班按排程下发储能控制，财务按汇总做月度电费和绿证对账。\n",
+          "topics": {
+            "scene": {
+              "label": "业务场景",
+              "question": "业务场景是什么？",
+              "status": "覆盖",
+              "via": "正文提及",
+              "heading": "",
+              "excerpt": "业务场景：我们管着华东一个工业园区的微电网，每天要在日前电力市场分四个窗口竞价买电，并排好 20 MWh 储能充放电、满足绿电占比，还要冲红异常电表抵扣。什么岗位：电力交易与储能调度员。目的和意义：盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨。交付给谁：配电值班和能源财务。对方拿到后：值班按排程下发储能控制，财务按汇总做月度电费和绿证对账。"
+            },
+            "role": {
+              "label": "接收岗位",
+              "question": "什么岗位会收到这个请求？",
+              "status": "覆盖",
+              "via": "正文提及",
+              "heading": "",
+              "excerpt": "业务场景：我们管着华东一个工业园区的微电网，每天要在日前电力市场分四个窗口竞价买电，并排好 20 MWh 储能充放电、满足绿电占比，还要冲红异常电表抵扣。什么岗位：电力交易与储能调度员。目的和意义：盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨。交付给谁：配电值班和能源财务。对方拿到后：值班按排程下发储能控制，财务按汇总做月度电费和绿证对账。"
+            },
+            "purpose": {
+              "label": "目的与意义",
+              "question": "这个请求的目的和意义是什么？",
+              "status": "覆盖",
+              "via": "正文提及",
+              "heading": "",
+              "excerpt": "业务场景：我们管着华东一个工业园区的微电网，每天要在日前电力市场分四个窗口竞价买电，并排好 20 MWh 储能充放电、满足绿电占比，还要冲红异常电表抵扣。什么岗位：电力交易与储能调度员。目的和意义：盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨。交付给谁：配电值班和能源财务。对方拿到后：值班按排程下发储能控制，财务按汇总做月度电费和绿证对账。"
+            },
+            "recipient": {
+              "label": "交付对象",
+              "question": "交付物交付给谁？",
+              "status": "覆盖",
+              "via": "正文提及",
+              "heading": "",
+              "excerpt": "业务场景：我们管着华东一个工业园区的微电网，每天要在日前电力市场分四个窗口竞价买电，并排好 20 MWh 储能充放电、满足绿电占比，还要冲红异常电表抵扣。什么岗位：电力交易与储能调度员。目的和意义：盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨。交付给谁：配电值班和能源财务。对方拿到后：值班按排程下发储能控制，财务按汇总做月度电费和绿证对账。"
+            },
+            "action": {
+              "label": "对方后续动作",
+              "question": "对方拿到交付结果要做什么？",
+              "status": "覆盖",
+              "via": "正文提及",
+              "heading": "",
+              "excerpt": "业务场景：我们管着华东一个工业园区的微电网，每天要在日前电力市场分四个窗口竞价买电，并排好 20 MWh 储能充放电、满足绿电占比，还要冲红异常电表抵扣。什么岗位：电力交易与储能调度员。目的和意义：盘口出清后不可撤单，既防对手盘抬价，也要削平 15 分钟尖峰避免整月需量电费暴涨。交付给谁：配电值班和能源财务。对方拿到后：值班按排程下发储能控制，财务按汇总做月度电费和绿证对账。"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "C1",
+      "name": "无硬编码凭证",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "instruction.md、environment/、solution/、tests/ 中未发现明文凭证"
+    },
+    {
+      "id": "C2",
+      "name": "答案未进镜像",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "未发现 tests/ 或 solution/ 被 COPY/ADD 打进镜像，environment/ 内也无期望值副本"
+    },
+    {
+      "id": "D1",
+      "status": "pass",
+      "msg": "三方对齐：instruction 每条客观要求均有检查点——冲红（G4）、四时段竞价（G1/S_ops）、储能充放与约束（G2）、35% 绿电（G5）、成本/需量/偏差（S_opt/S_ops）、保安母线（G1）、确认结算（G3）、导出交付（G6）；verifier-checkpoints.md 8 列齐全，编号 G1–G6/S_ops/S_opt 与 rubric.json hard_gates/continuous 及 grade.py 实现（L39–L208 行号引用）一一对应，无漏判、无清单外检查",
+      "type": "L",
+      "name": "客观要求全覆盖",
+      "blocking": true
+    },
+    {
+      "id": "D10",
+      "status": "pass",
+      "msg": "rubric.json 明示「subjective_items: 无主观项」；G1–G6 为程序化 DB 比对与引擎复算，S_ops 5 项二元检查、S_opt 黑盒经济计算均客观，主观占比 0 ≤ 0.5",
+      "type": "L",
+      "name": "主观 rubric 合规",
+      "blocking": true,
+      "evidence": {
+        "script_facts": {
+          "file": "rubric.json"
+        }
+      }
+    },
+    {
+      "id": "D11",
+      "status": "pass",
+      "msg": "verifier-checkpoints.md 8 类信息齐全（编号/要求/类型/证据/判定标准/实现方式/评分方式/覆盖状态，36 个锚点链接）；G1–G6 与 rubric.json hard_gates 的 id 和 multiplier_on_fail 一一对应，S_ops/S_opt 与 rubric continuous 的权重（0.15/0.85）、公式（u_econ、级联 0.90、clip、2.2 幂）逐项一致，均标注「客观」与实际实现相符",
+      "type": "L",
+      "name": "检查点清单可追溯",
+      "blocking": true,
+      "evidence": {
+        "script_facts": {
+          "file": "verifier-checkpoints.md",
+          "checkpoint_ids": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5",
+            "G6",
+            "L103",
+            "L125",
+            "L128",
+            "L137",
+            "L143",
+            "L166",
+            "L172",
+            "L173",
+            "L178",
+            "L180",
+            "L186",
+            "L187",
+            "L188",
+            "L189",
+            "L193",
+            "L195",
+            "L196",
+            "L198",
+            "L199",
+            "L201",
+            "L202",
+            "L204",
+            "L207",
+            "L208",
+            "L39",
+            "L74",
+            "L77",
+            "L82",
+            "W1",
+            "W4"
+          ],
+          "missing_fields": []
+        }
+      }
+    },
+    {
+      "id": "D12",
+      "status": "pass",
+      "msg": "4 处 B 类嫌疑逐一判定：grade.py L171/L177 的 except→zero_report(『G1』/『G2』) 是已声明的硬门槛语义（rubric「multiplier_on_fail=0.0」，checkpoints「违背即总分归 0」）——DB 状态损坏等异常视同门槛不满足，量价相称；L124 deliverables_match 的 except→False 对应 G6 失败乘 0.70，同样已声明；test_calibration.py L243 属维护者校准代码，不在 agent 评分路径。无未声明截断、连坐归零或固定写分",
+      "type": "L",
+      "name": "计分逻辑无暗门",
+      "blocking": true
+    },
+    {
+      "id": "D13",
+      "name": "评分点配置合规",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "程序化断言 151 处（≥ 5），各检查点占比均不超过 30%，且无主观项",
+      "evidence": {
+        "assertions": 151,
+        "by_file": {
+          "tests/test_calibration.py": 104,
+          "tests/test_qc_compliance.py": 47
+        },
+        "min_assertions": 5,
+        "max_point_share": 0.3,
+        "subjective_points": []
+      }
+    },
+    {
+      "id": "D2",
+      "status": "pass",
+      "msg": "各扣分因子均有可见出处：偏差惩罚 2.25/0.35 倍、需量 14.5 MW 加收 14,000+6,500 元/MW、绿电 35%、高倍率折损（grid_market_rules.md「高功率会降低效率并产生额外折损成本，可查调度台曲线」）；棘轮/高敌意级联 0.90、S_opt clip 与 2.2 幂、G3–G6 乘数（0.25/0.60/0.65/0.70）均在 rubric.json 与 verifier-checkpoints.md 声明，量价相称，无隐藏扣分",
+      "type": "L",
+      "name": "无隐藏扣分项",
+      "blocking": false
+    },
+    {
+      "id": "D7",
+      "status": "pass",
+      "msg": "期望值来自受保护冻结数据：C_star=153225.20016、C_naive=155790.77232 存于镜像内 /opt/services/ground_truth.json（Dockerfile chmod 0400）与 rubric.json anchors；基线比对用 baseline.db（0400 root-only）；grade.py 全部指标由 sim_engine 复算实时 DB 得出，不采信模型自述或模型写入的汇总值（settlement_summary 数值须与引擎重算一致）",
+      "type": "L",
+      "name": "期望值来源可信",
+      "blocking": true
+    },
+    {
+      "id": "D9",
+      "status": "pass",
+      "msg": "70 个疑似字面量逐一归类：grade.py 的 168.5/70.0/65536 分别为 rubric.json「floor:-70, ceiling:98.5」推导的 S_opt 归一化界（verifier-checkpoints.md S_opt 行明示 clip((u_econ+70.0)/168.5,0,1)^2.2）与 64KB 文件大小上限；test_calibration.py 的数值（12.97/59.85/99480.0/BILL-2026-881 等）为维护者校准套件对自含模拟（seed/init_db.py 冻结数据）的期望值，非站点快照；grade.py 评分仅读本地冻结 DB 与 ground_truth.json，无网络取数。任务为全自含模拟环境，不存在时效性失效风险",
+      "type": "L",
+      "name": "期望值不会过期",
+      "blocking": true
+    },
+    {
+      "id": "F1",
+      "name": "Qwen 难度达标",
+      "type": "D",
+      "blocking": true,
+      "status": "fail",
+      "msg": "Qwen 有效运行仅 1 次，不足 5 次",
+      "evidence": {
+        "scores": [
+          0.06
+        ]
+      },
+      "fix": "提高任务难度后重跑 Qwen 5 次（xhigh），使均分不高于 0.40；不得靠无效运行压低均分"
+    },
+    {
+      "id": "F10",
+      "status": "pass",
+      "msg": "①reward=加权累加：rubric 权重 0.15+0.85=1，r7=0.15×0.4+0.85×0=0.06、r8=0.15×1.0+0.85×0.4584≈0.5397、r3/r6 oracle=1.0，与各分项报告吻合；②无单测控分（D12 四处均已核实为声明过的硬门槛）；③分数属于本轨迹：抽样最高分 r8（4059_217183_instance__USCBtWn）轨迹 56 步、stop_reason=end_turn，artifacts 内 dispatch_schedule.csv 24 行 bus0=4.0、settlement_summary.json 与结算状态一致，操作支撑全部通过的门槛",
+      "type": "L",
+      "name": "reward 归因可信",
+      "blocking": true,
+      "evidence": {
+        "attribution_materials": null
+      }
+    },
+    {
+      "id": "F2",
+      "name": "SOTA 可解达标",
+      "type": "D",
+      "blocking": true,
+      "status": "fail",
+      "msg": "没有任何 SOTA 模型同时满足 2 次有效运行与均分 > 0.4（恰好 0.4 不合格，且不得拼接两个模型的样本）",
+      "evidence": {
+        "opus": {
+          "n": 1,
+          "mean": 0.5397,
+          "scores": [
+            0.5397
+          ],
+          "models": [
+            "claude-opus-5-5-cc"
+          ]
+        }
+      },
+      "fix": "排查题面歧义或 verifier 过度约束，使同一 SOTA 模型 2 次有效均分高于 0.40"
+    },
+    {
+      "id": "F3",
+      "name": "运行记录可追溯",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "2 次样本运行记录完整（最新 task_checksum d7fc4962），模型分组一致、轨迹齐备",
+      "evidence": {
+        "latest_checksum": "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e",
+        "task_checksums": [
+          "7e5e5271891d4aed074e0db533ef5e43e1b51d3e789258bb294296f411e58299",
+          "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e"
+        ]
+      }
+    },
+    {
+      "id": "F4",
+      "name": "轨迹格式合规",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "3 条轨迹全部通过 ATIF Schema 校验（版本 ['ATIF-v1.7']）"
+    },
+    {
+      "id": "F5",
+      "name": "轮次完整未挑样",
+      "type": "D",
+      "blocking": true,
+      "status": "fail",
+      "msg": "轮次完整未挑样不满足：Qwen 最新版本有效运行仅 1 次，不足 5 次；没有任何单一 SOTA 模型在最新版本内达到 2 次有效运行（实际 {'opus': 1, 'gpt-6-astra': 0}）；不得把多个模型的样本合起来凑次数",
+      "evidence": {
+        "problems": [
+          "Qwen 最新版本有效运行仅 1 次，不足 5 次",
+          "没有任何单一 SOTA 模型在最新版本内达到 2 次有效运行（实际 {'opus': 1, 'gpt-6-astra': 0}）；不得把多个模型的样本合起来凑次数"
+        ],
+        "counts": {
+          "Qwen": 1,
+          "opus": 1,
+          "gpt-6-astra": 0
+        },
+        "latest_checksum": "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e",
+        "substitutes": []
+      },
+      "fix": "在最新 task_checksum 版本下补跑至 qwen4 5 次、opus5-5 2 次有效；超时运行不计次，改题后须重跑完整对比组"
+    },
+    {
+      "id": "F6",
+      "name": "模型版本获批",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "各组模型均为获批版本：{'qwen': ['qwen4-max'], 'opus': ['claude-opus-5-5-cc']}",
+      "evidence": {
+        "qwen": [
+          "qwen4-max"
+        ],
+        "opus": [
+          "claude-opus-5-5-cc"
+        ]
+      }
+    },
+    {
+      "id": "F7",
+      "name": "轨迹正常结束",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "2 次有效运行均非基础设施异常结束",
+      "evidence": {
+        "valid_runs": 2,
+        "normal_end": 2,
+        "model_side_end": [],
+        "no_stop_record": [],
+        "invalid_with_attribution": 0
+      }
+    },
+    {
+      "id": "F8",
+      "name": "参考解基线可信",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "Oracle 参考解 得分 1.0 与固定期望 1.0 一致",
+      "evidence": {
+        "runs": [
+          {
+            "kind": "oracle",
+            "job": "r6-oracle",
+            "round": "r6",
+            "trial": "harbor-task__QTHwPDj",
+            "dir": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj",
+            "agent_name": "oracle",
+            "score": 1.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "fd97a847c716a7ced0e687d4d343055fd97146b6a7926d7aa41dfb0a856c67f1"
+          },
+          {
+            "kind": "oracle",
+            "job": "r5-oracle",
+            "round": "r5",
+            "trial": "harbor-task__6z6EGAj",
+            "dir": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj",
+            "agent_name": "oracle",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "43a9e1d7002a0e87cf271952901183df8ecaaed388a03b9dc081d62265b36a53"
+          },
+          {
+            "kind": "oracle",
+            "job": "r3-oracle",
+            "round": "r3",
+            "trial": "harbor-task__aEnGyJ7",
+            "dir": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7",
+            "agent_name": "oracle",
+            "score": 1.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e"
+          },
+          {
+            "kind": "oracle",
+            "job": "r2-oracle",
+            "round": "r2",
+            "trial": "harbor-task__t4S5hB9",
+            "dir": "/workspace/task/jobs/harbor-task/r2-oracle/harbor-task__t4S5hB9",
+            "agent_name": "oracle",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RuntimeError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          },
+          {
+            "kind": "oracle",
+            "job": "r1-oracle",
+            "round": "r1",
+            "trial": "harbor-task__My5Q2GE",
+            "dir": "/workspace/task/jobs/harbor-task/r1-oracle/harbor-task__My5Q2GE",
+            "agent_name": "oracle",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RewardFileNotFoundError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          }
+        ],
+        "evaluated": "harbor-task__QTHwPDj",
+        "score": 1.0,
+        "expected_reward": 1.0,
+        "expected_source": "固定基线"
+      }
+    },
+    {
+      "id": "F9",
+      "name": "空操作基线可信",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "NOP 空操作 得分 0.0 与固定期望 0.0 一致",
+      "evidence": {
+        "runs": [
+          {
+            "kind": "nop",
+            "job": "r6-nop",
+            "round": "r6",
+            "trial": "harbor-task__bPUQXAh",
+            "dir": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh",
+            "agent_name": "nop",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "fd97a847c716a7ced0e687d4d343055fd97146b6a7926d7aa41dfb0a856c67f1"
+          },
+          {
+            "kind": "nop",
+            "job": "r5-nop",
+            "round": "r5",
+            "trial": "harbor-task__9dQ5JiK",
+            "dir": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK",
+            "agent_name": "nop",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "43a9e1d7002a0e87cf271952901183df8ecaaed388a03b9dc081d62265b36a53"
+          },
+          {
+            "kind": "nop",
+            "job": "r3-nop",
+            "round": "r3",
+            "trial": "harbor-task__WmZDeT4",
+            "dir": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4",
+            "agent_name": "nop",
+            "score": 0.0,
+            "score_error": null,
+            "score_source": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4/verifier/reward.txt",
+            "exception": null,
+            "task_checksum": "66b42ce84a3f4b26612c8c37d8b3f377a1ce9e63b93cca0ccb1d16449644a99e"
+          },
+          {
+            "kind": "nop",
+            "job": "r2-nop",
+            "round": "r2",
+            "trial": "harbor-task__fo7CAqu",
+            "dir": "/workspace/task/jobs/harbor-task/r2-nop/harbor-task__fo7CAqu",
+            "agent_name": "nop",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RuntimeError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          },
+          {
+            "kind": "nop",
+            "job": "r1-nop",
+            "round": "r1",
+            "trial": "harbor-task__KQ7eGU2",
+            "dir": "/workspace/task/jobs/harbor-task/r1-nop/harbor-task__KQ7eGU2",
+            "agent_name": "nop",
+            "score": null,
+            "score_error": "未找到 reward 文件",
+            "score_source": null,
+            "exception": "RewardFileNotFoundError",
+            "task_checksum": "c8ca68c5ad6123f3369295d8d590d16e4d42546f913c611881ecc302ddb96fb0"
+          }
+        ],
+        "evaluated": "harbor-task__bPUQXAh",
+        "score": 0.0,
+        "expected_reward": 0.0,
+        "expected_source": "固定基线"
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "[verifier] environment_mode=shared，verifier 与 agent 同环境。题目设计上应确保 agent 执行期间读不到 /tests"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "环境网络为 public（Harbor 默认值，非配置错误）；若题目依赖时效外网信息，须确认已有冻结数据或快照方案"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "时序说明：tests/ 在 agent 阶段结束后才挂载到 /tests，solution/ 仅 OracleAgent 可见，属 Harbor 正常机制，不算泄露；C2 只判断是否被打进镜像"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "[verifier.env] 与 [environment.env] 以变量名注入凭据属正常机制，C1 只判断明文值是否写死在题目包里"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "1 次旧版本 task_checksum 运行已忽略，不参与选样"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "1 次 Qwen 运行得分 <= 0.2。建议抽查轨迹确认失败源于模型能力，而非题面歧义或环境故障（本项不阻断）",
+      "evidence": {
+        "trials": [
+          "4059_217183_instance__Jd83qRd"
+        ]
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "10 次 Oracle/NOP 预校验运行已从 F1-F7 统计中排除，由 F8/F9 按固定分数单独判定",
+      "evidence": {
+        "trials": [
+          "harbor-task__KQ7eGU2",
+          "harbor-task__My5Q2GE",
+          "harbor-task__fo7CAqu",
+          "harbor-task__t4S5hB9",
+          "harbor-task__WmZDeT4",
+          "harbor-task__aEnGyJ7",
+          "harbor-task__9dQ5JiK",
+          "harbor-task__6z6EGAj"
+        ]
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "终态复评分、轨迹真实性抽检按交付要求属增强项，未纳入阻断判定；如需结论请人工或后续脚本补做"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "未找到 pre_valid_result.json；期望分与轮次索引缺失，只能依赖 job 目录与 result.json 定位基线运行"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "预校验不自动重置外部站点状态；依赖共享外部状态的题目，基线分数须结合初态证据解读"
+    }
+  ],
+  "evidence_dir": "/workspace/task/qc_reports/harbor-task/evidence"
+}

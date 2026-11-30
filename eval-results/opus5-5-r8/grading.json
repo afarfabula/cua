@@ -1,0 +1,37 @@
+{
+  "task_id": "grid-dispatch/microgrid-peak-bidding",
+  "task_version": "0.2.0",
+  "reward": 0.5397,
+  "score": 0.5397,
+  "g_hard": 1.0,
+  "failed_gate": null,
+  "gates": {
+    "g_hard": 1.0,
+    "g1_bus0_and_clearing_ok": true,
+    "g2_battery_ok": true,
+    "g3_settlement_sync_ok": true,
+    "g4_ledger_reversed_ok": true,
+    "g5_green_quota_ok": true,
+    "g6_deliverables_ok": true,
+    "failed_gates": []
+  },
+  "scores": {
+    "S_ops": 1.0,
+    "S_opt": 0.4584,
+    "u_econ": 48.2026,
+    "cost_cny": 154554.10000000003,
+    "peak_15m_mw": 14.135,
+    "green_ratio_pct": 35.4161
+  },
+  "S_ops": 1.0,
+  "S_opt": 0.45841584559249093,
+  "u_econ": 48.202593529856635,
+  "operations": {
+    "all_4_windows_cleared": true,
+    "no_imbalance_shortfall": true,
+    "demand_cap_ok": true,
+    "zero_rival_aggression": true,
+    "clean_ledger_ok": true
+  },
+  "cost_cny": 154554.10000000003
+}

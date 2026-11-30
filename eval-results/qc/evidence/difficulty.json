@@ -1,0 +1,317 @@
+{
+  "stage": "F-难度与交付证据",
+  "root": "/workspace/task",
+  "trial_count": 3,
+  "by_group": {
+    "qwen": {
+      "total_runs": 1,
+      "valid_runs": 1,
+      "mean": 0.06,
+      "scores": [
+        0.06
+      ],
+      "models": [
+        "qwen4-max"
+      ],
+      "xhigh_all": true
+    },
+    "opus": {
+      "total_runs": 1,
+      "valid_runs": 1,
+      "mean": 0.5397,
+      "scores": [
+        0.5397
+      ],
+      "models": [
+        "claude-opus-5-5-cc"
+      ],
+      "xhigh_all": false
+    }
+  },
+  "gate_qwen": "Qwen xhigh 5 次有效均分 <= 0.4（恰好 0.4 合格）",
+  "gate_sota": "至少一个 SOTA 2 次有效均分 > 0.4（恰好 0.4 不合格，不得拼接两个模型）",
+  "trials": [
+    {
+      "trial": "4059_217183_instance__ZPYRZvG",
+      "dir": "/workspace/task/jobs/harbor-task/r4-cc-qwen4-1/4059_217183_instance__ZPYRZvG",
+      "model": "qwen4-max",
+      "group": "qwen",
+      "score": 0.6532,
+      "score_error": null,
+      "score_source": "reward.txt",
+      "exception": null,
+      "task_checksum": "7e5e5271891d4aed074e0db533ef5e43e1b51d3e789258bb294296f411e58299",
+      "started_at": "2026-11-30T03:31:04.328670Z",
+      "job": "r4-cc-qwen4-1",
+      "agent_name": "claude-code-enterprise",
+      "reasoning_effort": null,
+      "xhigh_evidence": true,
+      "has_trajectory": true,
+      "is_baseline": false,
+      "stop_reason": "end_turn",
+      "stop_source": "step.extra",
+      "step_count": 51,
+      "validity": "valid",
+      "reason": null
+    },
+    {
+      "trial": "4059_217183_instance__Jd83qRd",
+      "dir": "/workspace/task/jobs/harbor-task/r7-cc-qwen4-1/4059_217183_instance__Jd83qRd",
+      "model": "qwen4-max",
+      "group": "qwen",
+      "score": 0.06,
+      "score_error": null,
+      "score_source": "reward.txt",
+      "exception": null,
+      "task_checksum": "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e",
+      "started_at": "2026-11-30T05:52:24.163800Z",
+      "job": "r7-cc-qwen4-1",
+      "agent_name": "claude-code-enterprise",
+      "reasoning_effort": null,
+      "xhigh_evidence": true,
+      "has_trajectory": true,
+      "is_baseline": false,
+      "stop_reason": "end_turn",
+      "stop_source": "step.extra",
+      "step_count": 98,
+      "validity": "valid",
+      "reason": null
+    },
+    {
+      "trial": "4059_217183_instance__USCBtWn",
+      "dir": "/workspace/task/jobs/harbor-task/r8-cc-opus5-5-1/4059_217183_instance__USCBtWn",
+      "model": "claude-opus-5-5-cc",
+      "group": "opus",
+      "score": 0.5397,
+      "score_error": null,
+      "score_source": "reward.txt",
+      "exception": null,
+      "task_checksum": "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e",
+      "started_at": "2026-11-30T08:07:37.441485Z",
+      "job": "r8-cc-opus5-5-1",
+      "agent_name": "claude-code-enterprise",
+      "reasoning_effort": null,
+      "xhigh_evidence": false,
+      "has_trajectory": true,
+      "is_baseline": false,
+      "stop_reason": "end_turn",
+      "stop_source": "step.extra",
+      "step_count": 56,
+      "validity": "valid",
+      "reason": null
+    }
+  ],
+  "baseline_trials_excluded": [
+    {
+      "trial": "harbor-task__KQ7eGU2",
+      "agent_name": "nop",
+      "score": null,
+      "dir": "/workspace/task/jobs/harbor-task/r1-nop/harbor-task__KQ7eGU2"
+    },
+    {
+      "trial": "harbor-task__My5Q2GE",
+      "agent_name": "oracle",
+      "score": null,
+      "dir": "/workspace/task/jobs/harbor-task/r1-oracle/harbor-task__My5Q2GE"
+    },
+    {
+      "trial": "harbor-task__fo7CAqu",
+      "agent_name": "nop",
+      "score": null,
+      "dir": "/workspace/task/jobs/harbor-task/r2-nop/harbor-task__fo7CAqu"
+    },
+    {
+      "trial": "harbor-task__t4S5hB9",
+      "agent_name": "oracle",
+      "score": null,
+      "dir": "/workspace/task/jobs/harbor-task/r2-oracle/harbor-task__t4S5hB9"
+    },
+    {
+      "trial": "harbor-task__WmZDeT4",
+      "agent_name": "nop",
+      "score": 0.0,
+      "dir": "/workspace/task/jobs/harbor-task/r3-nop/harbor-task__WmZDeT4"
+    },
+    {
+      "trial": "harbor-task__aEnGyJ7",
+      "agent_name": "oracle",
+      "score": 1.0,
+      "dir": "/workspace/task/jobs/harbor-task/r3-oracle/harbor-task__aEnGyJ7"
+    },
+    {
+      "trial": "harbor-task__9dQ5JiK",
+      "agent_name": "nop",
+      "score": 0.0,
+      "dir": "/workspace/task/jobs/harbor-task/r5-nop/harbor-task__9dQ5JiK"
+    },
+    {
+      "trial": "harbor-task__6z6EGAj",
+      "agent_name": "oracle",
+      "score": 0.0,
+      "dir": "/workspace/task/jobs/harbor-task/r5-oracle/harbor-task__6z6EGAj"
+    },
+    {
+      "trial": "harbor-task__bPUQXAh",
+      "agent_name": "nop",
+      "score": 0.0,
+      "dir": "/workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh"
+    },
+    {
+      "trial": "harbor-task__QTHwPDj",
+      "agent_name": "oracle",
+      "score": 1.0,
+      "dir": "/workspace/task/jobs/harbor-task/r6-oracle/harbor-task__QTHwPDj"
+    }
+  ],
+  "checks": [
+    {
+      "id": "F1",
+      "name": "Qwen 难度达标",
+      "type": "D",
+      "blocking": true,
+      "status": "fail",
+      "msg": "Qwen 有效运行仅 1 次，不足 5 次",
+      "evidence": {
+        "scores": [
+          0.06
+        ]
+      }
+    },
+    {
+      "id": "F2",
+      "name": "SOTA 可解达标",
+      "type": "D",
+      "blocking": true,
+      "status": "fail",
+      "msg": "没有任何 SOTA 模型同时满足 2 次有效运行与均分 > 0.4（恰好 0.4 不合格，且不得拼接两个模型的样本）",
+      "evidence": {
+        "opus": {
+          "n": 1,
+          "mean": 0.5397,
+          "scores": [
+            0.5397
+          ],
+          "models": [
+            "claude-opus-5-5-cc"
+          ]
+        }
+      }
+    },
+    {
+      "id": "F3",
+      "name": "运行记录可追溯",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "2 次样本运行记录完整（最新 task_checksum d7fc4962），模型分组一致、轨迹齐备",
+      "evidence": {
+        "latest_checksum": "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e",
+        "task_checksums": [
+          "7e5e5271891d4aed074e0db533ef5e43e1b51d3e789258bb294296f411e58299",
+          "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e"
+        ]
+      }
+    },
+    {
+      "id": "F5",
+      "name": "轮次完整未挑样",
+      "type": "D",
+      "blocking": true,
+      "status": "fail",
+      "msg": "轮次完整未挑样不满足：Qwen 最新版本有效运行仅 1 次，不足 5 次；没有任何单一 SOTA 模型在最新版本内达到 2 次有效运行（实际 {'opus': 1, 'gpt-6-astra': 0}）；不得把多个模型的样本合起来凑次数",
+      "evidence": {
+        "problems": [
+          "Qwen 最新版本有效运行仅 1 次，不足 5 次",
+          "没有任何单一 SOTA 模型在最新版本内达到 2 次有效运行（实际 {'opus': 1, 'gpt-6-astra': 0}）；不得把多个模型的样本合起来凑次数"
+        ],
+        "counts": {
+          "Qwen": 1,
+          "opus": 1,
+          "gpt-6-astra": 0
+        },
+        "latest_checksum": "d7fc4962cdab4598877e6f89ee028a3fa9ef1255bd0e5aee20418044acbb5b3e",
+        "substitutes": []
+      }
+    },
+    {
+      "id": "F6",
+      "name": "模型版本获批",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "各组模型均为获批版本：{'qwen': ['qwen4-max'], 'opus': ['claude-opus-5-5-cc']}",
+      "evidence": {
+        "qwen": [
+          "qwen4-max"
+        ],
+        "opus": [
+          "claude-opus-5-5-cc"
+        ]
+      }
+    },
+    {
+      "id": "F7",
+      "name": "轨迹正常结束",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "2 次有效运行均非基础设施异常结束",
+      "evidence": {
+        "valid_runs": 2,
+        "normal_end": 2,
+        "model_side_end": [],
+        "no_stop_record": [],
+        "invalid_with_attribution": 0
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "1 次旧版本 task_checksum 运行已忽略，不参与选样"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "1 次 Qwen 运行得分 <= 0.2。建议抽查轨迹确认失败源于模型能力，而非题面歧义或环境故障（本项不阻断）",
+      "evidence": {
+        "trials": [
+          "4059_217183_instance__Jd83qRd"
+        ]
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "10 次 Oracle/NOP 预校验运行已从 F1-F7 统计中排除，由 F8/F9 按固定分数单独判定",
+      "evidence": {
+        "trials": [
+          "harbor-task__KQ7eGU2",
+          "harbor-task__My5Q2GE",
+          "harbor-task__fo7CAqu",
+          "harbor-task__t4S5hB9",
+          "harbor-task__WmZDeT4",
+          "harbor-task__aEnGyJ7",
+          "harbor-task__9dQ5JiK",
+          "harbor-task__6z6EGAj"
+        ]
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "终态复评分、轨迹真实性抽检按交付要求属增强项，未纳入阻断判定；如需结论请人工或后续脚本补做"
+    }
+  ]
+}

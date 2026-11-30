@@ -1,0 +1,101 @@
+{
+  "stage": "D10-D11、D13 评分点配置与检查点清单",
+  "task_dir": "/workspace/task/harbor-task",
+  "checks": [
+    {
+      "id": "D10",
+      "name": "主观 rubric 合规",
+      "type": "S",
+      "blocking": true,
+      "status": "limited",
+      "msg": "已找到 rubric.json，但无法从中识别权重条目。模型须直接阅读该文件，核对主观权重占比是否 <= 0.5，并检查维度、分档、判据、正反例、复核方式",
+      "evidence": {
+        "file": "rubric.json"
+      }
+    },
+    {
+      "id": "D11",
+      "name": "检查点清单可追溯",
+      "type": "S",
+      "blocking": true,
+      "status": "limited",
+      "msg": "检查点清单含 8 类必需信息，共 36 个编号。模型须逐条对照 verifier 代码与 rubric，确认编号一一对应、客观/主观标注一致，然后用 --merge 给出结论",
+      "evidence": {
+        "file": "verifier-checkpoints.md",
+        "checkpoint_ids": [
+          "G1",
+          "G2",
+          "G3",
+          "G4",
+          "G5",
+          "G6",
+          "L103",
+          "L125",
+          "L128",
+          "L137",
+          "L143",
+          "L166",
+          "L172",
+          "L173",
+          "L178",
+          "L180",
+          "L186",
+          "L187",
+          "L188",
+          "L189",
+          "L193",
+          "L195",
+          "L196",
+          "L198",
+          "L199",
+          "L201",
+          "L202",
+          "L204",
+          "L207",
+          "L208",
+          "L39",
+          "L74",
+          "L77",
+          "L82",
+          "W1",
+          "W4"
+        ],
+        "missing_fields": []
+      }
+    },
+    {
+      "id": "D13",
+      "name": "评分点配置合规",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "程序化断言 151 处（≥ 5），各检查点占比均不超过 30%，且无主观项",
+      "evidence": {
+        "assertions": 151,
+        "by_file": {
+          "tests/test_calibration.py": 104,
+          "tests/test_qc_compliance.py": 47
+        },
+        "min_assertions": 5,
+        "max_point_share": 0.3,
+        "subjective_points": []
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "D10 的占比按题目总奖励计算，不按条目数量；阈值为 0.5，恰好 0.5 通过"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "D13：程序化断言须 ≥ 5 处；单个检查点占总奖励须 ≤ 30%（按归一化占比，不看原始权重数值）"
+    }
+  ]
+}

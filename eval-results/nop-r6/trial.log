@@ -1,0 +1,11 @@
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/trial.log: Please set OSS_ACCESS_KEY_ID in environment variables
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/config.json: Please set OSS_ACCESS_KEY_ID in environment variables
+Injecting 1 OSS dep(s) into container
+Uploading deps/llm-proxy-env-glibc217.tar.gz -> /tmp/shared/llm-proxy-env.tar.gz
+The verifier.env contains an API key (often the case for LLM-based verifiers). You will incur costs associated with the API calls.
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/test-stdout.txt: Please set OSS_ACCESS_KEY_ID in environment variables
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/reward.txt: Please set OSS_ACCESS_KEY_ID in environment variables
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/report.json: Please set OSS_ACCESS_KEY_ID in environment variables
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/verifier/grading.json: Please set OSS_ACCESS_KEY_ID in environment variables
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/result.json: Please set OSS_ACCESS_KEY_ID in environment variables
+OSS mirror failed for /workspace/task/jobs/harbor-task/r6-nop/harbor-task__bPUQXAh/artifacts/manifest.json: Please set OSS_ACCESS_KEY_ID in environment variables

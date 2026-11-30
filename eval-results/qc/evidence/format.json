@@ -1,0 +1,96 @@
+{
+  "stage": "A-Harbor 格式（静态）",
+  "task_dir": "/workspace/task/harbor-task",
+  "config": {
+    "valid": true,
+    "schema_version": "1.3",
+    "has_steps": false,
+    "step_names": [],
+    "os": null,
+    "network_mode": "public",
+    "allowed_hosts": null,
+    "allow_internet": null,
+    "docker_image": "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4059_217183_instance",
+    "healthcheck": false,
+    "verifier_environment_mode": "shared",
+    "verifier_env_keys": [],
+    "agent_user": "agent",
+    "task_name": "grid-dispatch/microgrid-peak-bidding",
+    "task_version": "0.2.0"
+  },
+  "checks": [
+    {
+      "id": "A1",
+      "name": "必需文件齐全",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "必需文件齐全",
+      "evidence": {
+        "environment_spec": [
+          "Dockerfile"
+        ]
+      }
+    },
+    {
+      "id": "A2",
+      "name": "task.toml 合法",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "task.toml 结构合法（schema_version=1.3，单步任务）"
+    },
+    {
+      "id": "A3",
+      "name": "评分逻辑在 Python",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "评分入口调用 Python，Python 校验文件 3 个；正文已附于证据，供模型确认其仅作启动壳",
+      "evidence": {
+        "script_bodies": {
+          "tests/test.sh": [
+            "set -euo pipefail",
+            "find /logs/agent/browser -type f \\( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \\) -delete 2>/dev/null || true",
+            "exec python3 /tests/grade.py"
+          ]
+        },
+        "python_files": [
+          "tests/test_calibration.py",
+          "tests/test_qc_compliance.py",
+          "tests/grade.py"
+        ]
+      }
+    },
+    {
+      "id": "A4",
+      "name": "奖励输出唯一",
+      "type": "S",
+      "blocking": true,
+      "status": "pass",
+      "msg": "奖励输出统一为 reward.txt",
+      "evidence": {
+        "reward.txt": [
+          "tests/grade.py"
+        ],
+        "reward.json": []
+      }
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "[verifier] environment_mode=shared，verifier 与 agent 同环境。题目设计上应确保 agent 执行期间读不到 /tests"
+    },
+    {
+      "id": "NOTE",
+      "name": "附注",
+      "type": "S",
+      "blocking": false,
+      "status": "warn",
+      "msg": "环境网络为 public（Harbor 默认值，非配置错误）；若题目依赖时效外网信息，须确认已有冻结数据或快照方案"
+    }
+  ]
+}

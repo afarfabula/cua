@@ -1,0 +1,74 @@
+{
+  "stage": "F4-ATIF 校验",
+  "target": "/workspace/task",
+  "trajectory_count": 3,
+  "declared_versions": [
+    "ATIF-v1.7"
+  ],
+  "known_versions": [
+    "ATIF-v1.0",
+    "ATIF-v1.1",
+    "ATIF-v1.2",
+    "ATIF-v1.3",
+    "ATIF-v1.4",
+    "ATIF-v1.5",
+    "ATIF-v1.6",
+    "ATIF-v1.7",
+    "ATIF-v1.8"
+  ],
+  "validator": "_atif.py（纯 Python，依据 RFC 0001 与官方模型整理）",
+  "trajectories": [
+    {
+      "schema_version": "ATIF-v1.7",
+      "agent": "claude-code-enterprise",
+      "model_name": "qwen4-max",
+      "has_tool_definitions": false,
+      "step_count": 51,
+      "session_id": "9a9b1aab-03a7-48e6-8da7-9d44756bd98e",
+      "trajectory_id": null,
+      "continued_trajectory_ref": null,
+      "subagent_embedded": 0,
+      "media_count": 0,
+      "path": "jobs/harbor-task/r4-cc-qwen4-1/4059_217183_instance__ZPYRZvG/agent/trajectory.json",
+      "tool_calls_without_result": 0
+    },
+    {
+      "schema_version": "ATIF-v1.7",
+      "agent": "claude-code-enterprise",
+      "model_name": "qwen4-max",
+      "has_tool_definitions": false,
+      "step_count": 98,
+      "session_id": "487233f5-5e8f-4932-b925-2940d38925a5",
+      "trajectory_id": null,
+      "continued_trajectory_ref": null,
+      "subagent_embedded": 0,
+      "media_count": 0,
+      "path": "jobs/harbor-task/r7-cc-qwen4-1/4059_217183_instance__Jd83qRd/agent/trajectory.json",
+      "tool_calls_without_result": 0
+    },
+    {
+      "schema_version": "ATIF-v1.7",
+      "agent": "claude-code-enterprise",
+      "model_name": "claude-opus-5-5-cc",
+      "has_tool_definitions": false,
+      "step_count": 56,
+      "session_id": "ccb497d2-e0e3-4f37-96c5-8b3c8a2c461f",
+      "trajectory_id": null,
+      "continued_trajectory_ref": null,
+      "subagent_embedded": 0,
+      "media_count": 0,
+      "path": "jobs/harbor-task/r8-cc-opus5-5-1/4059_217183_instance__USCBtWn/agent/trajectory.json",
+      "tool_calls_without_result": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F4",
+      "name": "轨迹格式合规",
+      "type": "D",
+      "blocking": true,
+      "status": "pass",
+      "msg": "3 条轨迹全部通过 ATIF Schema 校验（版本 ['ATIF-v1.7']）"
+    }
+  ]
+}
