@@ -1,4 +1,4 @@
-"""v0.2.1 integration checks against three HTTP servers and a compiled engine."""
+"""v0.3.0 scoring and live portal calibration checks."""
 import hashlib
 import importlib.util
 import http.cookiejar
@@ -53,6 +53,31 @@ def partial_qwen_style(audience,rates,affinity):
    if plan.count(brand)==4:
     break
  return plan
+
+
+class ScoringTests(unittest.TestCase):
+ def test_calibration_curve(self):
+  spec=importlib.util.spec_from_file_location('calibration_grade',ROOT/'tests/grade.py')
+  grade=importlib.util.module_from_spec(spec); spec.loader.exec_module(grade)
+  cases = (
+   ('opus5-5 r10', 7373.024940, 0, 0, 1.0),
+   ('imperfect opus', 6600, 0, 1, .4466),
+   ('qwen4 r10', 5614.392302, 9, 6, .1453),
+   ('lucky qwen4', 6000, 3, 2, .1971),
+   ('affinity-swap', 4993.918516, 0, 0, .1655),
+  )
+  for name, net, collisions, fatigue, expected in cases:
+   with self.subTest(name=name):
+    metrics = {'net': net, 'collisions': collisions, 'fatigue': fatigue}
+    reward, _, operations = grade.score(metrics, True, True, 1.0)
+    self.assertEqual(reward, expected)
+    self.assertEqual(operations, {
+     'quarters_locked': True,
+     'zero_collisions': collisions == 0,
+     'zero_fatigue': fatigue == 0,
+     'clean_creatives': True,
+     'vip_exposure': True,
+    })
 
 
 class PortalTests(unittest.TestCase):
@@ -256,12 +281,13 @@ class PortalTests(unittest.TestCase):
   p=subprocess.run([sys.executable,str(ROOT/'solution/solve.py')],env=solverenv,text=True,capture_output=True,timeout=180,check=True)
   result=grade.evaluate(); self.assertEqual(result['reward'],1.0,p.stdout); self.assertEqual(result['metrics']['net'],grade.V_STAR)
   self.assertEqual(json.loads(p.stdout)['predicted_net'],grade.V_STAR)
-  self.assertEqual(result['task_version'],'0.2.1')
+  self.assertEqual(result['task_version'],'0.3.0')
   self.assertEqual((result['metrics']['collisions'],result['metrics']['fatigue']),(0,0))
   self.assertIsNone(result['failed_gate'])
-  for metric in ('collisions','fatigue'):
-   with patch.object(grade.common,'run_engine',return_value=dict(result['metrics'],**{metric:1})):
-    self.assertAlmostEqual(grade.evaluate()['scores']['u_econ'],90.0)
+  for metric, count, expected_u in (('collisions',1,70.0),('fatigue',1,85.0),('fatigue',2,70.0)):
+   with self.subTest(metric=metric,count=count):
+    with patch.object(grade.common,'run_engine',return_value=dict(result['metrics'],**{metric:count})):
+     self.assertAlmostEqual(grade.evaluate()['scores']['u_econ'],expected_u)
   with sqlite3.connect(self.db) as c:
    self.assertEqual(c.execute("SELECT COUNT(*) FROM slots WHERE source='AUTO-RTB'").fetchone()[0],7)
   verifydir=LOCAL/'verifier'
@@ -293,25 +319,23 @@ class PortalTests(unittest.TestCase):
    self.assertFalse(any(NOMINAL_MILP[j] in range(1,11) and (NOMINAL_MILP[j]-1)//2==(NOMINAL_MILP[i]-1)//2 for j in prior_neighbors(i)))
   r=play(NOMINAL_MILP)
   self.assertEqual(r['metrics']['net'],grade.V_NAIVE)
-  self.assertTrue(.24<=r['reward']<=.30,r)
-  self.assertEqual(r['reward'],.2731)
+  self.assertEqual(r['reward'],.0900)
   self.assertIsNone(r['failed_gate'])
   terms=json.loads(req(2,'/api/finance/contracts'))['contracts']
   affinity,_,_=clearing_rates(json.loads(req(2,'/api/finance/clearing-history')),terms)
   partial=play(partial_qwen_style(audience,rates,affinity))
   self.assertIsNone(partial['failed_gate'])
-  self.assertLessEqual(partial['reward'],.28,partial)
-  self.assertEqual(partial['reward'],.2363)
+  self.assertLessEqual(partial['reward'],.30,partial)
+  self.assertEqual(partial['reward'],.0900)
   near=best.copy()
   for i,j in ((2,5),(2,29),(27,42),(40,46)):
    near[i],near[j]=near[j],near[i]
   near_result=play(near)
   self.assertIsNone(near_result['failed_gate'])
   self.assertEqual((near_result['metrics']['collisions'],near_result['metrics']['fatigue']),(0,0))
-  self.assertTrue(.82<=near_result['reward']<=.94,near_result)
-  self.assertEqual(near_result['reward'],.9236)
+  self.assertEqual(near_result['reward'],.8826)
   rtb=play([11,0,3]+[0]*45); self.assertGreater(rtb['metrics']['collisions'],0); self.assertLessEqual(rtb['reward'],.20)
-  self.assertEqual(rtb['reward'],.078)
+  self.assertEqual(rtb['reward'],.0390)
   # A quarter-level rate card books each brand as a block by quarter average.
   averages=json.loads(req(0,'/api/analytics/summary'))['quarter_average_index']
   positions=sorted(range(1,48),key=lambda i:-averages[i//12])[:40]
@@ -320,7 +344,7 @@ class PortalTests(unittest.TestCase):
   for i,b in zip(positions,[b for b in brands for _ in range(4)]): coarse[i]=b
   coarse_result=play(coarse)
   self.assertLessEqual(coarse_result['reward'],.20)
-  self.assertEqual(coarse_result['reward'],.15)
+  self.assertEqual(coarse_result['reward'],.0900)
   self.assertIsNone(coarse_result['failed_gate'])
   self.assertEqual(play(best,confirm=False)['failed_gate'],'G3')
   dirty=play(best,('901',)); self.assertEqual(dirty['failed_gate'],'G4'); self.assertEqual(dirty['g_hard'],.6)

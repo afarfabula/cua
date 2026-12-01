@@ -1,16 +1,30 @@
 {
-  "task_version": "0.2.1",
+  "task_version": "0.3.0",
   "subjective_items": "无主观项",
   "anchors": {
     "V_star": 7373.024940,
     "V_naive": 4629.242399,
-    "floor": 70.0
+    "floor": 0.0
+  },
+  "S_ops": {
+    "items": ["quarters_locked", "zero_collisions", "zero_fatigue", "clean_creatives", "vip_exposure"],
+    "formula": "count of true items / 5"
+  },
+  "S_opt": {
+    "u_econ": "100 * (net - V_naive) / (V_star - V_naive), multiplied by the matching tier",
+    "violation_multipliers": [
+      {"when": "collisions > 0 or fatigue >= 2", "multiplier": 0.70},
+      {"when": "collisions == 0 and fatigue == 1", "multiplier": 0.85},
+      {"when": "collisions == 0 and fatigue == 0", "multiplier": 1.0}
+    ],
+    "formula": "min(1, max(0, (u_econ + floor) / (98.5 + floor))) ** 2.0"
   },
   "calibration_targets": {
     "ORACLE": 1.0,
-    "NEAR_OPTIMAL": "0.82..0.94",
-    "NOMINAL_MILP": "0.24..0.30",
-    "PARTIAL_QWEN_STYLE": "<=0.28",
+    "NEAR_OPTIMAL": 0.8826,
+    "NOMINAL_MILP": 0.0900,
+    "AFFINITY_SWAP": 0.1655,
+    "PARTIAL_QWEN_STYLE": "<=0.30",
     "RTB_BLUNDER": "<=0.20",
     "QUARTER_AVG_ONLY": "<=0.20",
     "DIRTY_CREATIVE_G4": "G4 x 0.60",

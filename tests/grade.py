@@ -50,9 +50,9 @@ def audit_replays(c, slots, quarters, creatives=None):
 
 V_STAR=7373.024940
 V_NAIVE=4629.242399
-FLOOR=70.0
+FLOOR=0.0
 TASK_ID='media-adops/live-sports-ad-scheduling'
-TASK_VERSION='0.2.1'
+TASK_VERSION='0.3.0'
 
 def evaluate():
  c=sqlite3.connect(f'file:{DB.as_posix()}?mode=ro',uri=True); c.row_factory=sqlite3.Row
@@ -102,13 +102,27 @@ def evaluate():
  failed=[]
  for name,multiplier in [('G3',.25),('G4',.60),('G5',.65),('G6',.70)]:
   if not gates[name]: factor*=multiplier; failed.append(name)
- operations={'quarters_locked':True,'settlement_confirmed':g3,'clean_creatives':g4,'vip_exposure':g5,'deliverables_exported':g6}
+ reward, scores, operations = score(metrics, g4, g5, factor)
+ return {'task_id':TASK_ID,'task_version':TASK_VERSION,'reward':reward,'score':reward,'g_hard':round(factor,4),'failed_gate':failed[0] if failed else None,'gates':dict(gates,g_hard=round(factor,4),failed_gates=failed),'scores':scores,'operations':operations,'metrics':metrics}
+
+def score(metrics, g4, g5, factor):
+ operations = {
+  'quarters_locked': True,
+  'zero_collisions': metrics['collisions'] == 0,
+  'zero_fatigue': metrics['fatigue'] == 0,
+  'clean_creatives': g4,
+  'vip_exposure': g5,
+ }
  s_ops=sum(operations.values())/len(operations)
  u=100*(metrics['net']-V_NAIVE)/(V_STAR-V_NAIVE)
- if metrics['collisions']>0 or metrics['fatigue']>0: u*=.90
- s_opt=min(1,max(0,(u+FLOOR)/(98.5+FLOOR)))**2.2
+ if metrics['collisions'] > 0 or metrics['fatigue'] >= 2:
+  u *= .70
+ elif metrics['fatigue'] == 1:
+  u *= .85
+ s_opt=min(1,max(0,(u+FLOOR)/(98.5+FLOOR)))**2.0
  reward=round(factor*(.15*s_ops+.85*s_opt),4)
- return {'task_id':TASK_ID,'task_version':TASK_VERSION,'reward':reward,'score':reward,'g_hard':round(factor,4),'failed_gate':failed[0] if failed else None,'gates':dict(gates,g_hard=round(factor,4),failed_gates=failed),'scores':{'S_ops':s_ops,'S_opt':s_opt,'u_econ':u,'net':metrics['net']},'operations':operations,'metrics':metrics}
+ scores = {'S_ops': s_ops, 'S_opt': s_opt, 'u_econ': u, 'net': metrics['net']}
+ return reward, scores, operations
 
 if __name__=='__main__':
  try: result=evaluate()

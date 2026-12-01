@@ -1,4 +1,4 @@
-"""v0.2.1 engine, fixture integrity, and package compliance checks."""
+"""v0.3.0 engine, fixture integrity, and package compliance checks."""
 import json, os, shutil, sqlite3, subprocess, sys, tempfile, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -59,21 +59,21 @@ class CoreTests(unittest.TestCase):
   import re
   text=(ROOT/'verifier-checkpoints.md').read_text(encoding='utf-8')
   for path in (ROOT/'task.toml',ROOT/'rubric.json',ROOT/'README.md',ROOT/'solution/OPTIMALITY.md'):
-   self.assertIn('0.2.1',path.read_text(encoding='utf-8'),str(path))
-  self.assertTrue(text.splitlines()[0].endswith('v0.2.1'))
+   self.assertIn('0.3.0',path.read_text(encoding='utf-8'),str(path))
+  self.assertTrue(text.splitlines()[0].endswith('v0.3.0'))
   rubric=json.loads((ROOT/'rubric.json').read_text(encoding='utf-8'))
-  self.assertEqual(rubric['anchors'],{'V_star':7373.024940,'V_naive':4629.242399,'floor':70.0})
-  self.assertEqual(rubric['calibration_targets']['PARTIAL_QWEN_STYLE'],'<=0.28')
+  self.assertEqual(rubric['anchors'],{'V_star':7373.024940,'V_naive':4629.242399,'floor':0.0})
+  self.assertEqual(rubric['calibration_targets']['PARTIAL_QWEN_STYLE'],'<=0.30')
   rows=[line for line in text.splitlines() if line.startswith('|')]
   self.assertTrue(all(len(row.strip('|').split('|'))==8 for row in rows))
   links=re.findall(r'\[tests/grade\.py#L(\d+)-L(\d+)\]\(tests/grade\.py#L(\d+)-L(\d+)\)',text)
-  self.assertEqual(len(links),7)
+  self.assertEqual(len(links),11)
   lines=(ROOT/'tests/grade.py').read_text(encoding='utf-8').splitlines()
-  markers=('audit_replays(', 'exceeds_play_caps(', 'g3=bool(settlement)', 'g4=all(', 'g5=all(', 'g6=exported==', 'reward=round(')
+  markers=('audit_replays(', 'exceeds_play_caps(', 'g3=bool(settlement)', 'g4=all(', 'g5=all(', 'g6=exported==', 'zero_collisions', 'FLOOR=0.0', 's_opt=', 'factor=1.0', 'reward=round(')
   for (a,b,c,d),marker in zip(links,markers):
    self.assertEqual((a,b),(c,d)); self.assertTrue(1<=int(a)<=int(b)<=len(lines))
    self.assertTrue(any(marker in line for line in lines[int(a)-1:int(b)]))
-  self.assertEqual(text.count('客观'),8); self.assertEqual(text.count('已覆盖：'),7)
+  self.assertEqual(text.count('客观'),10); self.assertEqual(text.count('已覆盖：'),9)
   for path in list(ROOT.rglob('*.sh'))+[ROOT/'environment/Dockerfile']:
    if '.local' not in path.parts: self.assertNotIn(b'\r\n',path.read_bytes(),str(path))
  def test_reference_allocation_and_dependencies(self):

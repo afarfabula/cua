@@ -1,4 +1,4 @@
-# v0.2.1 calibration
+# v0.3.0 calibration
 
 ## Exact reference
 
@@ -14,8 +14,8 @@ An offline HiGHS run closed the primal and dual bounds at **7373.024940 CNY** wi
 
 The nominal model reserves the seven lowest-audience sellable slots for AUTO-RTB. It maximizes the sum of nominal audience times direct contract rate, with four direct plays per brand, direct category exclusions, and nominal VIP exposure. A branch-and-bound enumeration pairs remaining rates and audience values in sorted order to bound each subtree. Its unique optimum is **6474.07 nominal CNY**, and the actual settlement is **4629.242399 CNY**.
 
-The partial fixture ranks each direct slot by its chart audience and channel affinity and places high-rate contracts first while respecting direct category exclusions. It settles at 4311.544499 CNY and scores 0.2363. A replay of the archived qwen4-r7 draft choices settles at 2030.132907 CNY and scores 0.0780. An additional affinity-aware local search that improves the nominal direct schedule by swaps scores 0.3241. These are schedule evaluations. A fresh qwen4 score is unmeasured.
+The partial fixture ranks each direct slot by its chart audience and channel affinity and places high-rate contracts first while respecting direct category exclusions. It settles at 4311.544499 CNY and scores 0.0900 under v0.3.0. A replay of the archived qwen4-r7 draft choices settles at 2030.132907 CNY and scores 0.0900. An affinity-aware local search that improves the nominal direct schedule by swaps settles at 4993.9 CNY and scores 0.1655. On the actual v0.2.1 evaluation trajectories re-scored under v0.3.0, r10-cc-opus5-5-1 (7373.024940 CNY, 0 collisions, 0 fatigue) scores 1.0000 and r10-cc-qwen4-1 (5614.392302 CNY, 9 collisions, 6 fatigue) scores 0.1453.
 
-The near-optimal fixture settles at 7138.214240 CNY and scores 0.9236 with zero collisions and zero fatigue. It uses four slot swaps from the exact optimum. Exhaustive checks found that clean schedules within two swaps retain at least 7293.487340 CNY, which places them above the requested score band.
+The near-optimal fixture settles at 7138.214240 CNY and scores 0.8826 with zero collisions and zero fatigue. It uses four slot swaps from the exact optimum. Exhaustive checks found that clean schedules within two swaps retain at least 7293.487340 CNY, which places them above the requested score band.
 
 The history brackets the reach penalty between a clean 4.9 and a penalized 5.1. Five CH-4K airings are required to reach exactly 5.0. They exceed a single brand's direct cap, and a consecutive-quarter repeat or adjacency collision is unavoidable at that count. The lower chart shows the 5.0 boundary and the engine test checks that equality incurs no reach deduction.
