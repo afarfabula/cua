@@ -1,0 +1,50 @@
+{
+  "task_id": "media-adops/live-sports-ad-scheduling",
+  "task_version": "0.2.0",
+  "reward": 0.15,
+  "score": 0.15,
+  "g_hard": 1.0,
+  "failed_gate": null,
+  "gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5": true,
+    "G6": true,
+    "g_hard": 1.0,
+    "failed_gates": []
+  },
+  "scores": {
+    "S_ops": 1.0,
+    "S_opt": 0.0,
+    "u_econ": -70.22869390330524,
+    "net": 1471.861256
+  },
+  "operations": {
+    "quarters_locked": true,
+    "settlement_confirmed": true,
+    "clean_creatives": true,
+    "vip_exposure": true,
+    "deliverables_exported": true
+  },
+  "metrics": {
+    "gross": 5641.861256,
+    "collisions": 16,
+    "fatigue": 20,
+    "penalty": 4170.0,
+    "net": 1471.861256,
+    "exposure": [
+      5.49244,
+      5.36436,
+      4.9616,
+      5.132,
+      4.782,
+      5.92952,
+      4.32184,
+      3.622,
+      4.2538,
+      4.3
+    ]
+  }
+}
