@@ -1,3 +1,4 @@
+"""v0.2.1 engine, fixture integrity, and package compliance checks."""
 import json, os, shutil, sqlite3, subprocess, sys, tempfile, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -8,15 +9,25 @@ class CoreTests(unittest.TestCase):
    subprocess.run(['gcc','-std=c99','-O2','-Wall','-Wextra','-Werror','-s',str(ROOT/'environment/engine/ad_engine.c'),'-o',str(exe),'-lm'],check=True)
    p=subprocess.run([str(exe),'evaluate'],input=' '.join(['0']*48),text=True,capture_output=True,check=True)
    self.assertIn('"collisions":0',p.stdout)
-   # The Q2 MAIN remnant exceeds reach, repeats the channel, and hits both exclusion edges.
+   p=subprocess.run([str(exe),'backfill'],input=' '.join(['0']*48),text=True,capture_output=True,check=True)
+   self.assertEqual(list(map(int,p.stdout.split())),[102+2*((c+s)%5) for c in range(3) for s in range(4)]*4)
+   # The same MAIN lane in consecutive quarters gives the RTB winner repeat fatigue.
    codes=[0]*48
-   codes[1],codes[3],codes[12],codes[20]=1,1,101,2
+   codes[1]=codes[13]=104
    p=subprocess.run([str(exe),'evaluate'],input=' '.join(map(str,codes)),text=True,capture_output=True,check=True)
    m=json.loads(p.stdout)
-   remnant=1.45*.72*.85
-   self.assertAlmostEqual(m['exposure'][0],1.36+1.42+remnant,places=6)
-   self.assertAlmostEqual(m['gross'],(1.36+1.42+remnant*.55)*145*.95+.91*132*1.24,places=6)
-   self.assertEqual((m['fatigue'],m['collisions'],m['penalty']),(2,2,455))
+   self.assertAlmostEqual(m['exposure'][3],1.36+.48*.85,places=6)
+   self.assertAlmostEqual(m['gross'],(1.36+.48*.85)*128*1.18*.55,places=6)
+   self.assertEqual((m['fatigue'],m['collisions'],m['penalty']),(1,0,65))
+   # Five CH-4K airings reach exactly 5.0. Only the following CH-APP airing exceeds it.
+   codes=[0]*48
+   for i in (4,5,7,28,30,44):
+    codes[i]=1
+   p=subprocess.run([str(exe),'tape'],input=' '.join(map(str,codes)),text=True,capture_output=True,check=True)
+   tape=json.loads(p.stdout)
+   self.assertEqual([x['deduction_cny'] for x in tape['airings']],[0,140,0,0,0,110])
+   self.assertEqual(tape['airings'][-2]['effective_exposure'],1.15)
+   self.assertEqual(tape['airings'][-1]['effective_exposure'],.72)
  def test_immutable_slots_and_audit(self):
   with tempfile.TemporaryDirectory() as tmp:
    services=Path(tmp)/'services'
@@ -47,6 +58,12 @@ class CoreTests(unittest.TestCase):
  def test_d11_links_and_line_endings(self):
   import re
   text=(ROOT/'verifier-checkpoints.md').read_text(encoding='utf-8')
+  for path in (ROOT/'task.toml',ROOT/'rubric.json',ROOT/'README.md',ROOT/'solution/OPTIMALITY.md'):
+   self.assertIn('0.2.1',path.read_text(encoding='utf-8'),str(path))
+  self.assertTrue(text.splitlines()[0].endswith('v0.2.1'))
+  rubric=json.loads((ROOT/'rubric.json').read_text(encoding='utf-8'))
+  self.assertEqual(rubric['anchors'],{'V_star':7373.024940,'V_naive':4629.242399,'floor':70.0})
+  self.assertEqual(rubric['calibration_targets']['PARTIAL_QWEN_STYLE'],'<=0.28')
   rows=[line for line in text.splitlines() if line.startswith('|')]
   self.assertTrue(all(len(row.strip('|').split('|'))==8 for row in rows))
   links=re.findall(r'\[tests/grade\.py#L(\d+)-L(\d+)\]\(tests/grade\.py#L(\d+)-L(\d+)\)',text)
@@ -92,7 +109,7 @@ class CoreTests(unittest.TestCase):
   for path in paths:
    text=path.read_text(encoding='utf-8').lower()
    self.assertNotRegex(text,r'(?m)^\s*\d+[.\u3001]\s*',str(path))
-   for banned in ('\u53ea\u80fd\u7528 ui','\u7981\u6b62 api','\u4e0d\u80fd dom','cdp','6415.424630','3638.639194','v_star','v_naive','g_hard'):
+   for banned in ('\u53ea\u80fd\u7528 ui','\u7981\u6b62 api','\u4e0d\u80fd dom','cdp','7373.024940','4629.242399','v_star','v_naive','g_hard'):
     self.assertNotIn(banned,text,str(path))
  def test_solver_never_invokes_engine(self):
   src=(ROOT/'solution/solve.py').read_text(encoding='utf-8-sig')

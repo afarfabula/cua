@@ -1,4 +1,4 @@
-# Live sports ad scheduling v0.2.0
+# Live sports ad scheduling v0.2.1
 
 Plan a four-quarter broadcast across CH-MAIN, CH-4K, and CH-APP. Direct-sales contracts cap the number of booked plays. Lock each quarter to clear open inventory through AUTO-RTB, then confirm and export the settlement.
 

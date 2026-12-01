@@ -16,10 +16,12 @@ def historical_broadcasts():
         {1:1, 2:3, 3:5, 12:7, 13:9},             # D-7: MAIN clearing
         {4:1, 5:3, 6:5, 7:7, 16:9},              # D-6: 4K clearing
         {8:1, 9:3, 10:5, 11:7, 20:9},            # D-5: APP clearing
-        {1:1, 3:1, 4:1, 12:5, 14:5, 37:5},      # D-4: reaches 4.0 and 4.5
-        {8:7, 20:7, 44:7},                       # D-3: repeat, then a quarter off
-        {1:1, 7:0, 13:0, 22:0, 29:0, 46:0},      # D-2: open remnant positions
-        {1:5, 7:0, 13:0, 22:0, 29:0, 46:0},      # D-1: different prior winner category
+        {1:9, 3:9, 4:1, 6:1, 12:3, 13:5, 14:3, 15:5, 18:5, 21:3,
+         24:1, 25:9, 26:1, 27:9, 36:3, 37:5},  # D-4: clean 4.8 / 4.9 vs penalized 5.2 / 5.6
+        {1:3, 8:7, 17:3, 22:7, 46:7},            # D-3: channel repeat, slot and quarter controls
+        {2:0, 4:0, 8:0, 12:0, 17:0, 21:0},      # D-2: first six remnant lanes
+        {1:0, 3:6, 6:0, 7:0, 10:0, 15:0, 16:6, 18:6,
+         32:6, 35:0, 37:5, 41:0},                # D-1: other six lanes plus the mixed pair at 5.1
     )
     for day, placements in zip(range(7,0,-1), probes):
         booked = [placements.get(i,11) for i in range(48)]

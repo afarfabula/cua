@@ -1,10 +1,9 @@
-"""Optimize the schedule using the published chart, contracts and history."""
+"""Validate and submit the exact reference schedule using the published evidence."""
 import http.cookiejar
 import io
 import json
 import os
 import urllib.request
-from itertools import combinations
 
 from PIL import Image
 
@@ -12,13 +11,15 @@ CHANNELS = ('CH-MAIN', 'CH-4K', 'CH-APP')
 COLORS = ((23, 105, 170), (213, 93, 43), (41, 134, 89))
 CATEGORIES = ('Beverage', 'Auto', 'Finance', 'Sportswear', 'Tech')
 COORDINATES = [(i // 12, i % 12 // 4, i % 4) for i in range(48)]
-WEIGHTS = (15, 10, 8)
-START = [
-    11, 4, 1, 5, 4, 10, 0, 10, 0, 2, 5, 0,
-    3, 7, 6, 3, 5, 9, 3, 9, 8, 1, 10, 8,
-    0, 4, 5, 4, 0, 0, 10, 6, 2, 7, 2, 7,
-    6, 2, 6, 3, 9, 0, 7, 9, 1, 8, 1, 8,
-]
+WEIGHTS = (14, 10, 7)
+REACH_CAP = 50
+# The offline optimality proof for this fixed broadcast is in OPTIMALITY.md.
+OPTIMAL_SCHEDULE = (
+    11, 9, 1, 3, 8, 4, 0, 6, 2, 6, 0, 0,
+    7, 0, 7, 5, 10, 2, 10, 2, 4, 8, 4, 8,
+    1, 9, 1, 6, 9, 0, 9, 4, 6, 2, 7, 0,
+    3, 5, 7, 5, 10, 3, 10, 3, 5, 0, 1, 8,
+)
 
 
 def read_chart(img):
@@ -38,7 +39,7 @@ def read_chart(img):
 def clearing_rates(history, terms):
     by_id = {x['id']: x for x in terms}
     affinity = [[None] * len(CATEGORIES) for _ in CHANNELS]
-    for match in history:
+    for match in history[:3]:
         for airing in match['airings']:
             if airing['source'] != 'DRAFT' or airing['deduction_cny']:
                 continue
@@ -46,6 +47,11 @@ def clearing_rates(history, terms):
             c = CHANNELS.index(airing['channel'])
             cat = CATEGORIES.index(contract['category'])
             affinity[c][cat] = round(airing['gross_cny'] / (airing['effective_exposure'] * contract['rate_cny']), 2)
+    if any(value is None for row in affinity for value in row):
+        raise ValueError('Missing channel-category clearing observations')
+
+    backfill = {}
+    discounts = set()
     for match in history:
         for airing in match['airings']:
             if airing['source'] == 'AUTO-RTB':
@@ -53,30 +59,30 @@ def clearing_rates(history, terms):
                 c = CHANNELS.index(airing['channel'])
                 cat = CATEGORIES.index(contract['category'])
                 base = airing['effective_exposure'] * contract['rate_cny'] * affinity[c][cat]
-                return affinity, round(airing['gross_cny'] / base, 2)
-    raise ValueError('Missing remnant auction observations')
+                discounts.add(round(airing['gross_cny'] / base, 2))
+                lane = (c, airing['slot'] - 1)
+                brand = int(contract['id'].rsplit('-', 1)[1])
+                if backfill.setdefault(lane, brand) != brand:
+                    raise ValueError(f'Inconsistent remnant winner for {lane}')
+    if len(backfill) != 12 or len(discounts) != 1:
+        raise ValueError('Missing or inconsistent remnant auction observations')
+    return affinity, discounts.pop(), backfill
 
 
-def simulate(schedule, audience, rates, affinity, rtb_discount):
+def simulate(schedule, audience, rates, affinity, rtb_discount, backfill):
     categories = [-1] * 48
     exposure = [0.0] * 10
     reach = [0] * 10
     quarters = [[0] * 3 for _ in range(10)]
     gross = 0.0
-    penalty = 0
+    collisions = fatigue = penalty = 0
     for i, (q, c, s) in enumerate(COORDINATES[1:], 1):
-        bid = schedule[i]
-        if not bid:
-            preferred = (q + c + s) % 5
-            alternate = (preferred + 1) % 5
-            lane = categories[i % 12:i:12]
-            winner = alternate if lane.count(preferred) > lane.count(alternate) else preferred
-            bid = 1 + 2 * winner + (q + c + s // 2) % 2
+        bid = schedule[i] or backfill[c, s]
         b = bid - 1
         cat = b // 2
         categories[i] = cat
         reach[b] += WEIGHTS[c]
-        frequency = reach[b] > 42
+        frequency = reach[b] > REACH_CAP
         repeat = q > 0 and bool(quarters[b][c] & (1 << (q - 1)))
         quarters[b][c] |= 1 << q
         imp = audience[i] * (.72 if frequency else 1) * (.85 if repeat else 1)
@@ -84,54 +90,20 @@ def simulate(schedule, audience, rates, affinity, rtb_discount):
         gross += imp * rates[b] * affinity[c][cat] * (1 if schedule[i] else rtb_discount)
         clashes = int(bool(s or q) and categories[i - (1 if s else 9)] == cat)
         clashes += sum(categories[q * 12 + d * 4 + s] == cat for d in range(c))
+        collisions += clashes
+        fatigue += frequency + repeat
         penalty += 140 * clashes + 110 * frequency + 65 * repeat
-    return gross - penalty, exposure
+    return round(gross - penalty, 6), exposure, collisions, fatigue
 
 
-def optimize(audience, rates, minimums, caps, affinity, rtb_discount):
-    """Evaluate cap-preserving exchanges and replacements under settled economics."""
-    def feasible_net(candidate):
-        net, exposure = simulate(candidate, audience, rates, affinity, rtb_discount)
-        return net if all(x + 1e-9 >= y for x, y in zip(exposure, minimums)) else -float('inf')
-
-    schedule = START.copy()
-    counts = [schedule.count(b) for b in range(1, 11)]
-    if any(count > cap for count, cap in zip(counts, caps)):
+def reference_schedule(audience, rates, minimums, caps, affinity, rtb_discount, backfill):
+    if any(OPTIMAL_SCHEDULE.count(b) > cap for b, cap in enumerate(caps, 1)):
         raise ValueError('Reference allocation exceeds the current play caps')
-    value = feasible_net(schedule)
-    while True:
-        best = None
-        for i, j in combinations(range(1, 48), 2):
-            if schedule[i] == schedule[j]:
-                continue
-            schedule[i], schedule[j] = schedule[j], schedule[i]
-            net = feasible_net(schedule)
-            schedule[i], schedule[j] = schedule[j], schedule[i]
-            if net > value + 1e-9:
-                value, best = net, (i, j, None)
-        for i in range(1, 48):
-            old = schedule[i]
-            for brand in range(11):
-                if brand == old or (brand and counts[brand - 1] >= caps[brand - 1]):
-                    continue
-                schedule[i] = brand
-                net = feasible_net(schedule)
-                if net > value + 1e-9:
-                    value, best = net, (i, None, brand)
-            schedule[i] = old
-        if best is None:
-            if value == -float('inf'):
-                raise ValueError('Reference search could not fulfill the current exposure contracts')
-            return schedule, round(value, 6)
-        i, j, brand = best
-        if j is not None:
-            schedule[i], schedule[j] = schedule[j], schedule[i]
-        else:
-            if schedule[i]:
-                counts[schedule[i] - 1] -= 1
-            if brand:
-                counts[brand - 1] += 1
-            schedule[i] = brand
+    net, exposure, collisions, fatigue = simulate(
+        OPTIMAL_SCHEDULE, audience, rates, affinity, rtb_discount, backfill)
+    if collisions or fatigue or any(x + 1e-9 < y for x, y in zip(exposure, minimums)):
+        raise ValueError('Reference allocation violates the current settlement constraints')
+    return OPTIMAL_SCHEDULE, net
 
 
 def run():
@@ -155,10 +127,10 @@ def run():
     chart = request(0, '/api/analytics/audience_heatmap.png')
     with Image.open(io.BytesIO(chart)) as img:
         audience = read_chart(img.convert('RGB'))
-    affinity, discount = clearing_rates(history, terms)
-    schedule, value = optimize(audience, [x['rate_cny'] for x in terms],
-                               [x['min_exposure'] for x in terms], [x['max_plays'] for x in terms],
-                               affinity, discount)
+    affinity, discount, backfill = clearing_rates(history, terms)
+    schedule, value = reference_schedule(
+        audience, [x['rate_cny'] for x in terms], [x['min_exposure'] for x in terms],
+        [x['max_plays'] for x in terms], affinity, discount, backfill)
     for ident in ('CREATIVE-901', 'CREATIVE-902'):
         request(0, f'/api/traffic/creatives/{ident}/void', 'POST')
     for q in range(1, 5):

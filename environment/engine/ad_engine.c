@@ -15,8 +15,8 @@ static const double rate[] = {0,145,132,142,128,139,125,136,124,133,122};
 static const double affinity[3][5] = {
     {.95,1.18,1.18,.86,1.00}, {.85,1.22,1.00,.95,1.20}, {1.24,.92,.80,1.22,1.02}
 };
-/* Reach in tenths makes the 4.2 boundary exact. */
-static const int weight[] = {15,10,8};
+/* Reach in tenths makes the 5.0 boundary exact. */
+static const int weight[] = {14,10,7};
 
 static int brand(int code) { return code >= 101 ? code - 100 : code; }
 static int category(int code) {
@@ -27,16 +27,9 @@ static int category(int code) {
 static void backfill(int a[SLOTS]) {
     for (int i = 0; i < SLOTS; i++) {
         if (a[i] != 0) continue;
-        int q = i / 12, c = (i % 12) / 4, s = i % 4;
-        int preferred = (q + c + s) % 5, alternate = (preferred + 1) % 5;
-        /* Compare shortlisted categories in this channel and slot over prior quarters. */
-        int scarcity[5] = {0};
-        for (int j = i % 12; j < q * 12; j += 12) {
-            int cat = category(a[j]);
-            if (cat >= 0) scarcity[cat]++;
-        }
-        int winner = scarcity[preferred] <= scarcity[alternate] ? preferred : alternate;
-        a[i] = 101 + 2 * winner + (q + c + s / 2) % 2;
+        int c = (i % 12) / 4, s = i % 4;
+        int winner = (c + s) % 5;
+        a[i] = 101 + 2 * winner + 1;
     }
     for (int i = 0; i < SLOTS; i++) printf("%d%c", a[i], i == SLOTS - 1 ? '\n' : ' ');
 }
@@ -51,7 +44,7 @@ static void evaluate(const int a[SLOTS], int tape) {
         int b = brand(a[i]), cat = category(a[i]);
         if (cat < 0) continue;
         reach[b] += weight[c];
-        int frequency = reach[b] > 42;
+        int frequency = reach[b] > 50;
         int repeat = q > 0 && aired[q - 1][c][b];
         aired[q][c][b] = 1;
         double imp = audience[q][c][s] * (frequency ? .72 : 1) * (repeat ? .85 : 1);
