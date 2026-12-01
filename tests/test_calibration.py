@@ -17,6 +17,13 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / '.local' / 'integration'
+ANCHORS = {'CREATIVE-001':4.2,'CREATIVE-005':4.2,'CREATIVE-008':3.6}
+NOMINAL_MILP = [
+ 11,5,2,3,10,4,10,6,0,0,8,0,
+ 1,0,9,3,9,8,2,9,8,5,0,6,
+ 7,2,7,1,4,0,4,7,0,4,6,10,
+ 3,1,5,1,5,7,9,3,8,10,2,6,
+]
 
 
 class PortalTests(unittest.TestCase):
@@ -76,28 +83,39 @@ class PortalTests(unittest.TestCase):
   approved = [x for x in terms if 1 <= x['brand'] <= 10 and x['status'] == 'APPROVED']
   self.assertEqual([x['rate_cny'] for x in approved], [145,132,142,128,139,125,136,124,133,122])
   self.assertEqual([x['category'] for x in approved], [x for x in ['Beverage','Auto','Finance','Sportswear','Tech'] for _ in range(2)])
-  self.assertEqual({x['id']:x['min_exposure'] for x in approved if x['min_exposure']}, {'CREATIVE-001':3.0,'CREATIVE-005':3.0})
+  self.assertEqual({x['id']:x['min_exposure'] for x in approved if x['min_exposure']}, ANCHORS)
+  self.assertEqual([x['max_plays'] for x in approved], [4]*10)
   contracts = json.loads(request(2, '/api/finance/contracts'))
-  self.assertEqual(contracts['anchors'], {'CREATIVE-001':3.0,'CREATIVE-005':3.0})
+  self.assertEqual(contracts['anchors'], ANCHORS)
+  self.assertEqual([x['max_plays'] for x in contracts['contracts']], [4]*10)
+  self.assertTrue(all('affinity' not in key for x in contracts['contracts'] for key in x))
   self.assertEqual([x['rate_cny'] for x in contracts['contracts']], [x['rate_cny'] for x in approved])
   self.assertTrue(all(x['contract_penalty_cny'] == 0 for x in contracts['contracts']))
   html=request(0, '/')
   self.assertIn(b'Rate CNY / exposure', html)
+  self.assertIn(b'Max direct plays', html)
   for path in ('/openapi.json','/docs','/redoc'):
    public=request(0,path).lower()
    for secret in (b'6221.5811',b'6122.1064',b'v_star',b'v_naive',b'g_hard',b'2.2'):
     self.assertNotIn(secret,public)
   for secret in (b'6221.5811',b'6122.1064',b'v_star',b'v_naive',b'g_hard'):
    self.assertNotIn(secret,html.lower())
-  history=json.loads(request(1, '/api/planner/history'))
+  archive=request(0, '/api/traffic/archives')
+  self.assertEqual(archive,request(1, '/api/planner/history'))
+  self.assertEqual(archive,request(2, '/api/finance/clearing-history'))
+  history=json.loads(archive)
   self.assertEqual([x['day'] for x in history],['D-7','D-6','D-5','D-4','D-3','D-2','D-1'])
-  self.assertEqual(len(json.loads(request(2, '/api/finance/clearing-history'))), 7)
+  self.assert_history(history,approved)
   before = request(0, '/api/analytics/audience_heatmap.png')
   self.assertEqual(before[:8], b'\x89PNG\r\n\x1a\n')
   self.assertEqual(set(json.loads(request(0, '/api/analytics/summary'))), {'quarter_average_index'})
   for ident in ('CREATIVE-901','CREATIVE-902'):
    request(0, '/api/traffic/creatives/' + ident + '/void', 'POST')
-  request(1, '/api/planner/quarters/1/draft', 'PUT', {'slots':[{'channel':0,'slot':2,'creative':'CREATIVE-001'}]})
+  four=[{'channel':ch,'slot':s,'creative':'CREATIVE-001'} for ch,s in [(0,2),(0,3),(0,4),(1,1)]]
+  fifth={'channel':1,'slot':2,'creative':'CREATIVE-001'}
+  request(1, '/api/planner/quarters/1/draft', 'PUT', {'slots':four+[fifth]}, expected=400)
+  self.assertIsNone(json.loads(request(1,'/api/planner/quarters'))['slots'][1]['creative'])
+  request(1, '/api/planner/quarters/1/draft', 'PUT', {'slots':four})
   request(1, '/api/planner/quarters/2/lock', 'POST', expected=400)
   cookie = next(iter(jar))
   def concurrent_lock(_):
@@ -107,6 +125,7 @@ class PortalTests(unittest.TestCase):
    with response: return response.status
   with ThreadPoolExecutor(max_workers=2) as pool:
    self.assertEqual(sorted(pool.map(concurrent_lock, range(2))), [200,409])
+  request(1, '/api/planner/quarters/2/draft', 'PUT', {'slots':[fifth]}, expected=400)
   for q in range(2,5): request(1, f'/api/planner/quarters/{q}/lock', 'POST')
   request(1, '/api/planner/quarters/1/lock', 'POST', expected=409)
   request(2, '/api/finance/settlement/confirm', 'POST')
@@ -127,6 +146,28 @@ class PortalTests(unittest.TestCase):
    self.assertFalse(grade.audit_replays(c,slots,quarters))
    self.assertEqual([x[0] for x in c.execute("SELECT status FROM creatives WHERE id IN ('CREATIVE-901','CREATIVE-902') ORDER BY id")],['VOIDED','VOIDED'])
 
+ def assert_history(self,history,approved):
+  terms={x['id']:x for x in approved}
+  table=((.95,1.18,1.18,.86,1),(.85,1.22,1,.95,1.20),(1.24,.92,.80,1.22,1.02))
+  cats=('Beverage','Auto','Finance','Sportswear','Tech')
+  for match,expected in zip(history[:3],table):
+   self.assertEqual(match['settlement']['penalty'],0)
+   self.assertEqual({terms[x['creative']]['category'] for x in match['airings']},set(cats))
+   for x in match['airings']:
+    contract=terms[x['creative']]
+    self.assertAlmostEqual(x['gross_cny']/(x['effective_exposure']*contract['rate_cny']),expected[cats.index(contract['category'])])
+  reach=history[3]['airings']
+  self.assertEqual([x['deduction_cny'] for x in reach],[0,0,0,0,0,110])
+  self.assertAlmostEqual(reach[-1]['effective_exposure'],1.53*.72)
+  repeat=history[4]['airings']
+  self.assertEqual([x['deduction_cny'] for x in repeat],[0,65,0])
+  self.assertAlmostEqual(repeat[1]['effective_exposure'],.91*.85)
+  for match in history[-2:]:
+   winners=[x for x in match['airings'] if x['source']=='AUTO-RTB']
+   self.assertEqual([{k:x[k] for k in ('quarter','channel','slot')} for x in winners],match['open_slots'])
+   first=winners[0]
+   self.assertAlmostEqual(first['gross_cny'],first['effective_exposure']*133*1.20*.55,places=6)
+  self.assertEqual([x['airings'][2]['creative'] for x in history[-2:]],['CREATIVE-006','CREATIVE-008'])
 
  def test_zz_calibration_fixtures(self):
   env=dict(os.environ,AD_DB_PATH=str(self.db),AD_ENGINE_BIN=str(self.engine),AD_OUTPUT_PATH=str(LOCAL/'output'))
@@ -149,36 +190,69 @@ class PortalTests(unittest.TestCase):
   reset()
   solverenv=dict(env,TRAFFIC_URL=self.urls[0],PLANNER_URL=self.urls[1],FINANCE_URL=self.urls[2])
   p=subprocess.run([sys.executable,str(ROOT/'solution/solve.py')],env=solverenv,text=True,capture_output=True,timeout=180,check=True)
-  result=grade.evaluate(); self.assertEqual(result['reward'],1.0,p.stdout); self.assertAlmostEqual(result['metrics']['net'],6221.5811,places=4)
+  result=grade.evaluate(); self.assertEqual(result['reward'],1.0,p.stdout); self.assertEqual(result['metrics']['net'],grade.V_STAR)
+  self.assertEqual(json.loads(p.stdout)['predicted_net'],grade.V_STAR)
+  self.assertEqual(result['task_version'],'0.2.0')
+  with sqlite3.connect(self.db) as c:
+   self.assertGreaterEqual(c.execute("SELECT COUNT(*) FROM slots WHERE source='AUTO-RTB'").fetchone()[0],7)
   verifydir=LOCAL/'verifier'
   subprocess.run([sys.executable,str(ROOT/'tests/grade.py')],env=dict(env,VERIFIER_DIR=str(verifydir)),check=True,capture_output=True)
   self.assertEqual((verifydir/'reward.txt').read_text().strip(),'1.0000')
   self.assertEqual(json.loads((verifydir/'report.json').read_text()),json.loads((verifydir/'grading.json').read_text()))
   exported=LOCAL/'output/ad_schedule.csv'; saved=exported.read_bytes(); exported.write_bytes(b'tampered')
   self.assertEqual(grade.evaluate()['failed_gate'],'G6'); exported.write_bytes(saved)
-  best=[11,3,5,3,7,9,2,9,4,6,8,2,1,8,5,1,7,6,2,5,4,10,8,4,7,6,3,1,4,8,9,7,6,10,6,9,3,1,5,1,5,7,2,3,2,4,8,9]
-  greedy=[11,1,3,1,1,3,1,3,3,5,7,5,3,1,5,7,5,7,9,5,7,9,7,9,9,2,9,2,2,4,2,4,4,6,4,6,4,2,6,8,6,8,10,6,8,10,8,10]
-  def play(schedule,voids=('901','902')):
+  sys.path.insert(0,str(ROOT/'solution'))
+  from solve import START, read_chart
+  from PIL import Image
+  best=START.copy()
+  def play(schedule,voids=('901','902'),confirm=True):
    reset()
    for ident in voids: req(0,f'/api/traffic/creatives/CREATIVE-{ident}/void','POST')
    for q in range(1,5):
     slots=[{'channel':c,'slot':s+1,'creative':f'CREATIVE-{schedule[(q-1)*12+c*4+s]:03}' if schedule[(q-1)*12+c*4+s] else None} for c in range(3) for s in range(4) if (q,c,s)!=(1,0,0)]
     req(1,f'/api/planner/quarters/{q}/draft','PUT',{'slots':slots}); req(1,f'/api/planner/quarters/{q}/lock','POST')
-   req(2,'/api/finance/confirm','POST'); req(2,'/api/finance/export','POST')
+   if confirm:
+    req(2,'/api/finance/confirm','POST'); req(2,'/api/finance/export','POST')
    return grade.evaluate()
-  r=play(greedy); self.assertAlmostEqual(r['metrics']['net'],grade.V_NAIVE,places=4); self.assertTrue(.22<=r['reward']<=.32,r)
-  near=best.copy(); near[1],near[8]=near[8],near[1]
-  self.assertGreaterEqual(play(near)['reward'],.88)
-  rtb=play([11,0,3]+[0]*45); self.assertGreater(rtb['metrics']['collisions'],0); self.assertLessEqual(rtb['reward'],.25)
-  # A coarse manual allocation places the higher-rate Auto brand in the
-  # second-half cliff; exchanging two same-category plays keeps it feasible.
-  coarse_schedule=greedy.copy(); coarse_schedule[12],coarse_schedule[29]=coarse_schedule[29],coarse_schedule[12]
-  coarse_result=play(coarse_schedule)
-  self.assertEqual(coarse_result['metrics']['collisions'],0); self.assertEqual(coarse_result['metrics']['fatigue'],0)
-  self.assertLessEqual(coarse_result['reward'],.25)
+  rates=[145,132,142,128,139,125,136,124,133,122]
+  with Image.open(ROOT/'environment/services/audience_heatmap.png') as img: audience=read_chart(img)
+  direct=[i for i in range(1,48) if NOMINAL_MILP[i]]
+  self.assertEqual(set(range(1,48))-set(direct),set(sorted(range(1,48),key=audience.__getitem__)[:7]))
+  self.assertAlmostEqual(sum(audience[i]*rates[NOMINAL_MILP[i]-1] for i in direct),6473.88)
+  for i in direct:
+   q,c,s=i//12,i%12//4,i%4
+   neighbors=([i-(1 if s else 9)] if s or q else [])+[q*12+4*d+s for d in range(c)]
+   self.assertFalse(any(NOMINAL_MILP[j] in range(1,11) and (NOMINAL_MILP[j]-1)//2==(NOMINAL_MILP[i]-1)//2 for j in neighbors))
+  r=play(NOMINAL_MILP)
+  self.assertEqual(r['metrics']['net'],grade.V_NAIVE)
+  self.assertTrue(.24<=r['reward']<=.32,r)
+  self.assertIsNone(r['failed_gate'])
+  with sqlite3.connect(self.db) as c:
+   self.assertLessEqual(max(x[0] for x in c.execute("SELECT COUNT(*) FROM slots WHERE protected=0 GROUP BY creative")),5)
+  near=best.copy(); near[1],near[2]=near[2],near[1]
+  near_result=play(near)
+  self.assertTrue(.85<=near_result['reward']<=.95,near_result)
+  rtb=play([11,0,3]+[0]*45); self.assertGreater(rtb['metrics']['collisions'],0); self.assertLessEqual(rtb['reward'],.20)
+  # A quarter-level rate card books each brand as a block by quarter average.
+  averages=json.loads(req(0,'/api/analytics/summary'))['quarter_average_index']
+  positions=sorted(range(1,48),key=lambda i:-averages[i//12])[:40]
+  brands=sorted(range(1,11),key=lambda b:-rates[b-1])
+  coarse=[11]+[0]*47
+  for i,b in zip(positions,[b for b in brands for _ in range(4)]): coarse[i]=b
+  coarse_result=play(coarse)
+  self.assertLessEqual(coarse_result['reward'],.20)
+  self.assertIsNone(coarse_result['failed_gate'])
+  self.assertEqual(play(best,confirm=False)['failed_gate'],'G3')
   dirty=play(best,('901',)); self.assertEqual(dirty['failed_gate'],'G4'); self.assertEqual(dirty['g_hard'],.6)
-  anchor=[11 if x==11 else 2 if x==1 else 6 if x==5 else x for x in best]
+  anchor=[0 if x==8 else x for x in best]
   missed=play(anchor); self.assertIn('G5',missed['gates']['failed_gates']); self.assertEqual(missed['g_hard'],.65)
+  reset()
+  with sqlite3.connect(self.db) as c:
+   c.execute("UPDATE slots SET creative='CREATIVE-001' WHERE q=1 AND (channel=1 OR channel=0 AND slot=2)")
+  with self.assertRaises(urllib.error.HTTPError) as rejected:
+   req(1,'/api/planner/quarters/1/lock','POST')
+  self.assertEqual(rejected.exception.code,400)
+  self.assertEqual(grade.evaluate()['failed_gate'],'G2')
   reset()
   req(1,'/api/planner/quarters/1/lock','POST')
   with sqlite3.connect(self.db) as c:

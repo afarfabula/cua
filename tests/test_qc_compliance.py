@@ -1,4 +1,4 @@
-import os, sqlite3, subprocess, sys, tempfile, unittest
+import json, os, shutil, sqlite3, subprocess, sys, tempfile, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 class CoreTests(unittest.TestCase):
@@ -8,10 +8,25 @@ class CoreTests(unittest.TestCase):
    subprocess.run(['gcc','-std=c99','-O2','-Wall','-Wextra','-Werror','-s',str(ROOT/'environment/engine/ad_engine.c'),'-o',str(exe),'-lm'],check=True)
    p=subprocess.run([str(exe),'evaluate'],input=' '.join(['0']*48),text=True,capture_output=True,check=True)
    self.assertIn('"collisions":0',p.stdout)
+   # The Q2 MAIN remnant exceeds reach, repeats the channel, and hits both exclusion edges.
+   codes=[0]*48
+   codes[1],codes[3],codes[12],codes[20]=1,1,101,2
+   p=subprocess.run([str(exe),'evaluate'],input=' '.join(map(str,codes)),text=True,capture_output=True,check=True)
+   m=json.loads(p.stdout)
+   remnant=1.45*.72*.85
+   self.assertAlmostEqual(m['exposure'][0],1.36+1.42+remnant,places=6)
+   self.assertAlmostEqual(m['gross'],(1.36+1.42+remnant*.55)*145*.95+.91*132*1.24,places=6)
+   self.assertEqual((m['fatigue'],m['collisions'],m['penalty']),(2,2,455))
  def test_immutable_slots_and_audit(self):
   with tempfile.TemporaryDirectory() as tmp:
-   env=dict(os.environ,AD_DB_PATH=str(Path(tmp)/'test.db'))
-   subprocess.run([sys.executable,str(ROOT/'environment/seed/init_db.py')],env=env,check=True)
+   services=Path(tmp)/'services'
+   shutil.copytree(ROOT/'environment/services',services,ignore=shutil.ignore_patterns('__pycache__'))
+   shutil.copy2(ROOT/'environment/seed/init_db.py',services/'init_db.py')
+   exe=services/'engine'/('ad_engine.exe' if os.name=='nt' else 'ad_engine')
+   exe.parent.mkdir()
+   subprocess.run(['gcc','-std=c99','-O2','-Wall','-Wextra','-Werror','-s',str(ROOT/'environment/engine/ad_engine.c'),'-o',str(exe),'-lm'],check=True)
+   env=dict(os.environ,AD_DB_PATH=str(Path(tmp)/'test.db'),AD_ENGINE_BIN=str(exe))
+   subprocess.run([sys.executable,str(services/'init_db.py')],env=env,check=True)
    c=sqlite3.connect(env['AD_DB_PATH']); self.assertEqual(c.execute('select count(*) from slots').fetchone()[0],48)
    with self.assertRaises(sqlite3.IntegrityError): c.execute("update slots set creative=NULL where protected=1")
    with self.assertRaises(sqlite3.IntegrityError): c.execute("insert or replace into slots(q,channel,slot,creative) values(1,0,1,NULL)")
@@ -24,6 +39,10 @@ class CoreTests(unittest.TestCase):
    with self.assertRaises(sqlite3.IntegrityError): c.execute("insert or replace into audit(id,event,payload) values(1,'FAKE','{}')")
    c.execute("insert into settlement(id,snapshot,metrics) values(1,'{}','{}')")
    with self.assertRaises(sqlite3.IntegrityError): c.execute("insert or replace into settlement(id,snapshot,metrics) values(1,'{}','{}')")
+   self.assertEqual(c.execute('select count(*) from historical_broadcasts').fetchone()[0],7)
+   for sql in ("INSERT INTO historical_broadcasts VALUES('D-0','{}')",
+               "UPDATE historical_broadcasts SET tape='{}'",'DELETE FROM historical_broadcasts'):
+    with self.assertRaises(sqlite3.IntegrityError): c.execute(sql)
    c.close()
  def test_d11_links_and_line_endings(self):
   import re
@@ -33,29 +52,27 @@ class CoreTests(unittest.TestCase):
   links=re.findall(r'\[tests/grade\.py#L(\d+)-L(\d+)\]\(tests/grade\.py#L(\d+)-L(\d+)\)',text)
   self.assertEqual(len(links),7)
   lines=(ROOT/'tests/grade.py').read_text(encoding='utf-8').splitlines()
-  for a,b,c,d in links:
+  markers=('audit_replays(', 'exceeds_play_caps(', 'g3=bool(settlement)', 'g4=all(', 'g5=all(', 'g6=exported==', 'reward=round(')
+  for (a,b,c,d),marker in zip(links,markers):
    self.assertEqual((a,b),(c,d)); self.assertTrue(1<=int(a)<=int(b)<=len(lines))
-   self.assertTrue(any(line.strip() for line in lines[int(a)-1:int(b)]))
+   self.assertTrue(any(marker in line for line in lines[int(a)-1:int(b)]))
   self.assertEqual(text.count('客观'),8); self.assertEqual(text.count('已覆盖：'),7)
   for path in list(ROOT.rglob('*.sh'))+[ROOT/'environment/Dockerfile']:
    if '.local' not in path.parts: self.assertNotIn(b'\r\n',path.read_bytes(),str(path))
  def test_reference_allocation_and_dependencies(self):
   import ast
   sys.path.insert(0,str(ROOT/'solution'))
-  from solve import optimize, valid, read_chart
+  from solve import read_chart
   from PIL import Image
-  factors=[[1,.94,.81,.96],[.99,.46,.88,1.03],[.76,.43,.90,1.06],[1.12,1.05,.85,1.23]]
-  audience=[round(base*factors[q][slot],4) for q in range(4) for base in (1.4,1.05,.82) for slot in range(4)]
-  self.assertEqual(read_chart(Image.open(ROOT/'environment/services/audience_heatmap.png').convert('RGB')),audience)
-  rates=[145,132,142,128,139,125,136,124,133,122]
-  minimums=[3,0,0,0,3,0,0,0,0,0]
-  schedule,value=optimize(audience,rates,minimums)
-  self.assertTrue(valid(schedule,audience,minimums)); self.assertAlmostEqual(value,6221.5811,places=4)
-  for i in range(1,48):
-   for j in range(i+1,48):
-    candidate=schedule.copy(); candidate[i],candidate[j]=candidate[j],candidate[i]
-    if valid(candidate,audience,minimums):
-     self.assertLessEqual(sum(audience[k]*rates[candidate[k]-1] for k in range(1,48)),value+1e-8)
+  audience=[
+   1.44,1.36,1.22,1.42,1.02,1.13,.91,1.08,.88,.79,.93,.86,
+   1.45,.48,1.20,1.48,1.17,1.02,1.16,1.18,.91,1.33,.85,1.03,
+   1.26,1.15,1.27,1.56,1.11,.34,1.15,1.23,.87,1.12,.94,.91,
+   1.60,1.53,1.35,1.78,1.27,1.21,1.11,1.60,1.00,.96,1.18,1.08,
+  ]
+  with Image.open(ROOT/'environment/services/audience_heatmap.png') as img:
+   self.assertEqual(img.size,(1280,720))
+   self.assertEqual(read_chart(img.convert('RGB')),audience)
   for folder in ('solution','environment','tests'):
    for path in (ROOT/folder).rglob('*.py'):
     tree=ast.parse(path.read_text(encoding='utf-8-sig'))
@@ -75,7 +92,7 @@ class CoreTests(unittest.TestCase):
   for path in paths:
    text=path.read_text(encoding='utf-8').lower()
    self.assertNotRegex(text,r'(?m)^\s*\d+[.\u3001]\s*',str(path))
-   for banned in ('\u53ea\u80fd\u7528 ui','\u7981\u6b62 api','\u4e0d\u80fd dom','cdp','6221.5811','6122.1064','v_star','v_naive','g_hard'):
+   for banned in ('\u53ea\u80fd\u7528 ui','\u7981\u6b62 api','\u4e0d\u80fd dom','cdp','6415.424630','3638.639194','v_star','v_naive','g_hard'):
     self.assertNotIn(banned,text,str(path))
  def test_solver_never_invokes_engine(self):
   src=(ROOT/'solution/solve.py').read_text(encoding='utf-8-sig')

@@ -26,7 +26,8 @@ def creatives(r:Request):
  with common.connect() as c: return [dict(x) for x in c.execute('SELECT * FROM creatives ORDER BY id')]
 @app.get('/api/traffic/summary')
 def summary(r:Request):
- auth(r); return {'channels':common.CHANNELS,'quarter_average_index':[1.0,.85,.80,1.06],'anchors':{'CREATIVE-001':3.0,'CREATIVE-005':3.0},'units':'million effective impressions'}
+ terms=contracts(r)
+ return {'channels':common.CHANNELS,'quarter_average_index':common.QUARTER_AVERAGES,'anchors':terms['anchors'],'units':terms['units']}
 @app.post('/api/traffic/creatives/{creative_id}/void')
 def void(creative_id:str,r:Request):
  auth(r)
@@ -39,20 +40,20 @@ def void(creative_id:str,r:Request):
 @app.get('/api/traffic/archives')
 def archives(r:Request):
  auth(r)
- # Historical tapes are observations, not a simulation endpoint.
- return [{'day':f'D-{d}','observations':[{'brand':f'CREATIVE-{b:03}', 'plays':n,'effective_index':round(n if n<=5 else 5+sum(.78**k for k in range(1,n-4)),3)} for b,n in [(1,3+d%5),(5,4+d%4),(8,2+d%6)]], 'rtb_winners':[{'quarter':q+1,'channel':common.CHANNELS[ch],'slot':s+1,'category':['Beverage','Auto','Finance','Sportswear','Tech'][(q+ch+s)%5]} for q in range(4) for ch in range(3) for s in range(4)]} for d in range(7,0,-1)]
+ with common.connect() as c:
+  return [dict(day=x['day'],**json.loads(x['tape'])) for x in c.execute('SELECT day,tape FROM historical_broadcasts ORDER BY day DESC')]
 @app.get('/api/planner/history')
 @app.get('/api/finance/clearing-history')
 def history(r:Request):
  return archives(r)
 @app.get('/api/analytics/summary')
 def analytics(r:Request):
- auth(r); return {'quarter_average_index':[1.0,.85,.80,1.06]}
+ auth(r); return {'quarter_average_index':common.QUARTER_AVERAGES}
 @app.get('/api/finance/contracts')
 def contracts(r:Request):
  auth(r)
  with common.connect() as c:
-  terms=[dict(x) for x in c.execute("SELECT id, name, category, rate_cny, min_exposure, contract_penalty_cny FROM creatives WHERE brand BETWEEN 1 AND 10 AND status='APPROVED' ORDER BY id")]
+  terms=[dict(x) for x in c.execute("SELECT id, name, category, rate_cny, min_exposure, contract_penalty_cny, max_plays FROM creatives WHERE brand BETWEEN 1 AND 10 AND status='APPROVED' ORDER BY id")]
  return {'contracts':terms,'anchors':{x['id']:x['min_exposure'] for x in terms if x['min_exposure']},'units':'million effective impressions'}
 @app.get('/api/analytics/audience_heatmap.png')
 def heatmap(r:Request):
@@ -74,12 +75,16 @@ def draft(q:int,v:Draft,r:Request):
    if ch not in range(3) or s not in range(1,5) or (ch,s) in seen: raise HTTPException(422,'invalid or duplicate slot')
    seen.add((ch,s)); row=c.execute('SELECT protected FROM slots WHERE q=? AND channel=? AND slot=?',(q,ch,s)).fetchone()
    if row['protected']: raise HTTPException(409,'protected PSA')
-   if creative and not c.execute('SELECT 1 FROM creatives WHERE id=? AND id != ?', (creative,'PSA-001')).fetchone(): raise HTTPException(422,'unknown creative')
+   if creative and (not isinstance(creative,str) or not c.execute('SELECT 1 FROM creatives WHERE id=? AND id != ?', (creative,'PSA-001')).fetchone()): raise HTTPException(422,'unknown creative')
    c.execute('UPDATE slots SET creative=?,source=? WHERE q=? AND channel=? AND slot=?',(creative,'DRAFT',q,ch,s))
+  check_play_caps(c,common.rows(c))
   # Record the actual changes so the verifier can replay every lock from the
   # initial state, including the engine's deterministic AUTO-RTB fills.
   common.event(c,'DRAFT',{'quarter':q,'slots':[{'channel':int(x['channel']),'slot':int(x['slot']),'creative':x.get('creative') or None} for x in v.slots]})
  return {'ok':True}
+def check_play_caps(c,slots):
+ if common.exceeds_play_caps(slots,list(c.execute('SELECT id,brand,max_plays FROM creatives'))):
+  raise HTTPException(400,'direct-sales max_plays exceeded')
 @app.post('/api/planner/quarters/{q}/lock')
 def lock(q:int,r:Request):
  auth(r)
@@ -89,13 +94,11 @@ def lock(q:int,r:Request):
   if quarter is None: raise HTTPException(404,'quarter not found')
   if quarter['locked']: raise HTTPException(409,'quarter already locked')
   if q!=openq: raise HTTPException(400,'quarters must lock in sequence')
-  slots=common.rows(c); masked=[dict(x) for x in slots]
-  for x in masked:
-   if x['q']>q and x['creative'] is None: x['creative']='PSA-001'
-  fills=common.run_engine('backfill',masked); tape=[]
-  for x,b in zip(slots,fills):
-   if x['q']==q and x['creative'] is None:
-    cr=f'CREATIVE-{b:03}'; c.execute("UPDATE slots SET creative=?,source='AUTO-RTB' WHERE q=? AND channel=? AND slot=?",(cr,q,x['channel'],x['slot'])); tape.append({'channel':x['channel'],'slot':x['slot'],'creative':cr})
+  slots=common.rows(c)
+  check_play_caps(c,slots)
+  tape=common.lock_fills(slots,q)
+  for x in tape:
+   c.execute("UPDATE slots SET creative=?,source='AUTO-RTB' WHERE q=? AND channel=? AND slot=?",(x['creative'],q,x['channel'],x['slot']))
   c.execute('UPDATE quarters SET locked=1 WHERE q=?',(q,)); common.event(c,'LOCK',{'quarter':q,'backfill':tape})
  return {'quarter':q,'backfill':tape}
 @app.get('/api/finance/audit')

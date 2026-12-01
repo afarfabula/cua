@@ -1,16 +1,17 @@
 {
+  "task_version": "0.2.0",
   "subjective_items": "无主观项",
   "anchors": {
-    "V_star": 6221.5811,
-    "V_naive": 6122.1064,
+    "V_star": 6415.424630,
+    "V_naive": 3638.639194,
     "floor": 70.0
   },
   "calibration_targets": {
     "ORACLE": 1.0,
-    "NEAR_OPTIMAL": ">=0.88",
-    "GREEDY_FEASIBLE": "0.22..0.32",
-    "RTB_COLLISION": "<=0.25",
-    "QUARTER_AVG_ONLY": "<=0.25",
+    "NEAR_OPTIMAL": "0.85..0.95",
+    "NOMINAL_MILP": "0.24..0.32",
+    "RTB_BLUNDER": "<=0.20",
+    "QUARTER_AVG_ONLY": "<=0.20",
     "DIRTY_CREATIVE_G4": "G4 x 0.60",
     "ANCHOR_MISS_G5": "G5 x 0.65",
     "PSA_TAMPERED_G1": "0.0",
