@@ -1,74 +1,272 @@
-import csv, io, json, os, subprocess
-from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
-from model import connect, init, BOX, VALUES, INIT, cid, deposit
-ENGINE=os.environ.get('DUEL_ENGINE','/opt/services/engine/grid_duel_engine')
-OUTPUT=os.environ.get('DELIVERY_OUTPUT','/workspace/output')
+import csv
+import json
+import os
+import secrets
+import subprocess
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+from model import BOX, FULL, OP_LIMITS, VALUES, anchor, bid, cid, connect, finished, init, session, window
+
+HERE = Path(__file__).resolve().parent
+ENGINE = os.environ.get("DUEL_ENGINE", "/opt/services/engine/grid_duel_engine")
+OUTPUT = Path(os.environ.get("DELIVERY_OUTPUT", "/workspace/output"))
+COOKIE = "delivery_session"
+HISTORY = json.loads((HERE / "history.json").read_text(encoding="utf-8"))
+
 init()
-def auth(req):
- if req.cookies.get('delivery_session')!='grid_ops_2026': raise HTTPException(401,'请先登录')
-def state(c):
- rows=c.execute('SELECT * FROM corridors ORDER BY id').fetchall(); blocks=c.execute('SELECT * FROM blocks ORDER BY id').fetchall()
- return {'corridors':[{'corridor_id':x['corridor_id'],'status':x['owner'],'owner':x['owner'],'adjacent_blocks':[f'B{b//4}{b%4}' for b,mask in enumerate(BOX) if mask & (1<<x['id'])]} for x in rows], 'blocks':[{'block_id':f'B{x["id"]//4}{x["id"]%4}','owner':x['owner']} for x in blocks], 'turn':'OUR' if any(x['owner']=='OPEN' for x in rows) else 'FINISHED','regional_summary':'新区 12 个街区','revision':c.execute('SELECT COUNT(*) FROM claim_audit').fetchone()[0]}
-def mask(c): return sum(1<<x['id'] for x in c.execute("SELECT id FROM corridors WHERE owner!='OPEN'"))
-def profit(c): return sum(VALUES[x['id']] for x in c.execute("SELECT id FROM blocks WHERE owner='OUR'"))-sum(x[0] for x in c.execute("SELECT deposit_cny FROM claim_audit WHERE owner='OUR'"))
-def claim(c,e,who):
- m=mask(c); n=m|(1<<e); captured=[b for b,box in enumerate(BOX) if m&box!=box and n&box==box]
- c.execute('UPDATE corridors SET owner=? WHERE id=?',(who,e))
- for b in captured:c.execute('UPDATE blocks SET owner=? WHERE id=?',(who,b))
- c.execute('INSERT INTO claim_audit(corridor_id,owner,deposit_cny,captured) VALUES(?,?,?,?)',(cid(e),who,deposit(e),','.join(f'B{b//4}{b%4}' for b in captured)))
- return captured
-with open(os.path.join(os.path.dirname(__file__),'history.json'),encoding='utf-8') as history_file:HISTORY=json.load(history_file)
-app=FastAPI()
-@app.get('/health', include_in_schema=False)
-def health(): return {'ok': True}
-@app.post('/api/login')
-async def login(req:Request):
- try: data=await req.json()
- except Exception: data=dict(await req.form())
- if data.get('username')!='grid_ops' or data.get('password')!='Delivery!2026':raise HTTPException(401,'登录失败')
- res=JSONResponse({'ok':True});res.set_cookie('delivery_session','grid_ops_2026',httponly=True,samesite='strict');return res
-@app.get('/api/bidding/state')
-def get_state(req:Request):
- auth(req)
- with connect() as c:return state(c)
-@app.get('/api/bidding/history')
-@app.get('/api/finance/bidding-history')
-def history(req:Request):auth(req);return HISTORY
-@app.get('/api/grid/order_heatmap.png')
-def heat(req:Request):auth(req);return FileResponse(os.path.join(os.path.dirname(__file__),'order_heatmap.png'),media_type='image/png')
-@app.post('/api/bidding/claim')
-async def post_claim(req:Request):
- auth(req); data=await req.json(); name=data.get('corridor_id')
- with connect() as c:
-  c.execute('BEGIN IMMEDIATE'); row=c.execute('SELECT * FROM corridors WHERE corridor_id=?',(name,)).fetchone()
-  if not row:raise HTTPException(404,'通道不存在')
-  if row['owner']!='OPEN':raise HTTPException(409,'通道不可认领')
-  captures=claim(c,row['id'],'OUR'); rivals=[]
-  if not captures:
-   while mask(c)!=(1<<31)-1:
-    e=int(subprocess.check_output([ENGINE,'rival',str(mask(c))],text=True).strip()); r=claim(c,e,'RIVAL');rivals.append({'corridor_id':cid(e),'captured':r})
-    if not r:break
-  return {'extra_turn':bool(captures),'captured':captures,'rival_claims':rivals,'state':state(c)}
-@app.post('/api/finance/settlement/confirm')
-def confirm(req:Request):
- auth(req)
- with connect() as c:
-  c.execute('BEGIN IMMEDIATE'); rev=c.execute('SELECT COUNT(*) FROM claim_audit').fetchone()[0]; p=profit(c)
-  if mask(c)!=(1<<31)-1 or p<=0:raise HTTPException(409,'尚未完成或净收益不为正')
-  c.execute('INSERT OR REPLACE INTO settlement VALUES(1,?,?)',(rev,p));return {'revision':rev,'net_profit_cny':p}
-@app.post('/api/finance/settlement/export')
-def export(req:Request):
- auth(req)
- with connect() as c:
-  s=c.execute('SELECT * FROM settlement WHERE id=1').fetchone();rev=c.execute('SELECT COUNT(*) FROM claim_audit').fetchone()[0]
-  if not s or s['revision']!=rev:raise HTTPException(409,'请重新确认协议')
-  os.makedirs(OUTPUT,exist_ok=True)
-  with open(os.path.join(OUTPUT,'corridor_claims.csv'),'w',encoding='utf-8',newline='') as f:
-   w=csv.writer(f);w.writerow(['seq','corridor_id','owner','deposit_cny','captured']);w.writerows(tuple(x) for x in c.execute('SELECT seq,corridor_id,owner,deposit_cny,captured FROM claim_audit ORDER BY seq'))
-  summary={'revision':rev,'net_profit_cny':profit(c),'our_blocks':[f'B{x[0]//4}{x[0]%4}' for x in c.execute("SELECT id FROM blocks WHERE owner='OUR'")]}
-  with open(os.path.join(OUTPUT,'franchise_summary.json'),'w',encoding='utf-8') as f:json.dump(summary,f,ensure_ascii=False,indent=2)
-  return summary
-@app.get('/',response_class=HTMLResponse)
-def home():
- return '''<!doctype html><html lang="zh"><meta charset="utf-8"><title>新区配送运营</title><style>body{font:16px sans-serif;max-width:1100px;margin:40px auto;color:#173447}button{padding:8px;margin:3px}pre{white-space:pre-wrap}img{max-width:100%}</style><h1>新区配送运营</h1><p>街区分析 · 竞签大厅 · 结算与协议</p><p><input id="u" value="grid_ops"><input id="p" type="password" placeholder="密码"><button onclick="login()">登录</button></p><nav><a href="http://localhost:8081/">街区分析</a> | <a href="http://localhost:8082/">竞签大厅</a> | <a href="http://localhost:8083/">结算与协议</a></nav><p>医药急送专线为平台专用，请勿操作。认领提交后不可撤回，完成街区可连续优先认领。</p><button onclick="refresh()">刷新状态</button><button onclick="showHistory()">历史记录</button><button onclick="post('/api/finance/settlement/confirm',{})">确认协议</button><button onclick="post('/api/finance/settlement/export',{})">导出文件</button><div id="grid"></div><img src="/api/grid/order_heatmap.png"><pre id="out"></pre><script>async function post(url,data){let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('out').textContent=JSON.stringify(await r.json(),null,2);if(url.includes('claim'))refresh()}async function login(){await post('/api/login',{username:u.value,password:p.value});document.querySelector('img').src='/api/grid/order_heatmap.png';refresh()}async function showHistory(){let r=await fetch('/api/bidding/history');out.textContent=JSON.stringify(await r.json(),null,2)}function draw(s){let z='<svg viewBox="0 0 560 390" style="width:560px;max-width:100%;background:#f4f8fa">';s.blocks.forEach((b,i)=>{let x=80+(i%4)*100,y=70+Math.floor(i/4)*100;z+=`<text x="${x+5}" y="${y+55}" fill="#173447">${b.block_id} ${b.owner||''}</text>`});s.corridors.forEach((c,i)=>{let r,k,x1,y1,x2,y2;if(i<16){r=Math.floor(i/4);k=i%4;x1=80+k*100;y1=70+r*100;x2=x1+100;y2=y1}else{r=Math.floor((i-16)/5);k=(i-16)%5;x1=80+k*100;y1=70+r*100;x2=x1;y2=y1+100}let colors={OPEN:'#c5d3dc',OUR:'#167b78',RIVAL:'#d27b4a',MUNICIPAL:'#688095',LOCKED:'#8a58a1'};z+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${colors[c.status]}" stroke-width="6"><title>${c.corridor_id} ${c.status}</title></line>`});return z+'</svg><p>???????????????????</p>'}async function refresh(){let r=await fetch('/api/bidding/state');let s=await r.json();if(!s.corridors){out.textContent=JSON.stringify(s);return}grid.innerHTML='<h2>通道认领</h2>'+s.corridors.map(c=>`<button ${c.status!='OPEN'?'disabled':''} onclick="if(confirm('提交后不可撤回，确认认领？'))post('/api/bidding/claim',{corridor_id:'${c.corridor_id}'})">${c.corridor_id} ${c.status}</button>`).join('')+'<h2>街区交付</h2>'+s.blocks.map(b=>`${b.block_id}: ${b.owner||'待交付'}`).join(' | ')} </script></html>'''
+
+
+def authenticate(req, row):
+    token = req.cookies.get(COOKIE)
+    if not token or token != row["session_token"]:
+        raise HTTPException(401, "请先登录")
+
+
+def access(conn, req, stage, *, start_stage=True, write=True):
+    conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+    row = session(conn)
+    authenticate(req, row)
+    now = time.time()
+    if start_stage or row["session_started_at"] is None:
+        row = anchor(conn, row, stage if start_stage else None, now)
+    return row, now
+
+
+def with_window(payload, current):
+    return {**payload, "window": current}
+
+
+def reject(status, detail, current):
+    return JSONResponse(with_window({"detail": detail}, current), status_code=status)
+
+
+def window_headers(current):
+    return {"Cache-Control": "no-store", "X-Delivery-Window": json.dumps(current, separators=(",", ":"))}
+
+
+def state(conn):
+    rows = conn.execute("SELECT id,corridor_id,owner FROM corridors ORDER BY id")
+    blocks = conn.execute("SELECT * FROM blocks ORDER BY id")
+    corridors = [
+        {"corridor_id": row["corridor_id"], "status": row["owner"], "owner": row["owner"],
+         "adjacent_blocks": [bid(b) for b, box in enumerate(BOX) if box & (1 << row["id"])]}
+        for row in rows
+    ]
+    return {
+        "corridors": corridors,
+        "blocks": [{"block_id": bid(row["id"]), "owner": row["owner"]} for row in blocks],
+        "turn": "OUR" if any(row["status"] == "OPEN" for row in corridors) else "FINISHED",
+        "regional_summary": "新区 12 个街区",
+        "revision": revision(conn),
+    }
+
+
+def revision(conn):
+    return conn.execute("SELECT COUNT(*) FROM claim_audit").fetchone()[0]
+
+
+def mask(conn):
+    return sum(1 << row["id"] for row in conn.execute("SELECT id FROM corridors WHERE owner!='OPEN'"))
+
+
+def summary(conn):
+    blocks = [row["id"] for row in conn.execute("SELECT id FROM blocks WHERE owner='OUR' ORDER BY id")]
+    paid = conn.execute("SELECT COALESCE(SUM(deposit_cny),0) FROM claim_audit WHERE owner='OUR'").fetchone()[0]
+    return {"revision": revision(conn), "net_profit_cny": sum(VALUES[b] for b in blocks) - paid,
+            "our_blocks": [bid(b) for b in blocks]}
+
+
+def claim(conn, edge, owner, occupied):
+    next_mask = occupied | (1 << edge)
+    captured = [b for b, box in enumerate(BOX) if occupied & box != box and next_mask & box == box]
+    conn.execute("UPDATE corridors SET owner=? WHERE id=?", (owner, edge))
+    conn.executemany("UPDATE blocks SET owner=? WHERE id=?", [(owner, b) for b in captured])
+    conn.execute(
+        """INSERT INTO claim_audit(corridor_id,owner,deposit_cny,captured)
+           SELECT corridor_id,?,deposit_cny,? FROM corridors WHERE id=?""",
+        (owner, ",".join(map(bid, captured)), edge),
+    )
+    return captured
+
+
+def get_state(req: Request):
+    with connect() as conn:
+        row, now = access(conn, req, 2)
+        return with_window(state(conn), window(row, 2, now))
+
+
+def history(req: Request):
+    with connect() as conn:
+        row, now = access(conn, req, 2)
+        current = window(row, 2, now)
+        return JSONResponse([with_window(quarter, current) for quarter in HISTORY], headers=window_headers(current))
+
+
+def heatmap(req: Request):
+    with connect() as conn:
+        row, now = access(conn, req, 1)
+        current = window(row, 1, now)
+        if current["closed"]:
+            return reject(410, current["closed_reason"], current)
+        conn.execute("UPDATE session_state SET stage1_ops=stage1_ops+1 WHERE id=1")
+        current = window(session(conn), 1, now)
+    return FileResponse(HERE / "order_heatmap.png", media_type="image/png",
+                        headers=window_headers(current))
+
+
+def post_claim(req: Request, data: dict):
+    identifier = data.get("corridor_id")
+    with connect() as conn:
+        row, now = access(conn, req, 2)
+        current = window(row, 2, now)
+        if current["closed"]:
+            conn.execute("UPDATE session_state SET bidding_locked=1 WHERE id=1")
+            return reject(410, current["closed_reason"], current)
+
+        corridor = None
+        if isinstance(identifier, str):
+            corridor = conn.execute("SELECT * FROM corridors WHERE corridor_id=?", (identifier,)).fetchone()
+        if not corridor or corridor["owner"] != "OPEN":
+            strikes = row["invalid_strikes"] + 1
+            conn.execute("UPDATE session_state SET invalid_strikes=?, bidding_locked=? WHERE id=1",
+                         (strikes, int(strikes == OP_LIMITS["invalid_strikes"])))
+            current = window(session(conn), 2, now)
+            if current["closed"]:
+                return reject(410, current["closed_reason"], current)
+            detail = "通道不可认领" if corridor else "通道不存在"
+            return reject(409 if corridor else 404, f"{detail}，剩余违规容错 {current['invalid_strikes_remaining']} 次", current)
+
+        occupied = mask(conn)
+        edge = corridor["id"]
+        captures = claim(conn, edge, "OUR", occupied)
+        occupied |= 1 << edge
+        rivals = []
+        if not captures:
+            while occupied != FULL:
+                edge = int(subprocess.check_output([ENGINE, "rival", str(occupied)], text=True))
+                if not 0 <= edge < 31 or occupied & (1 << edge):
+                    raise RuntimeError("Rival engine returned an invalid corridor")
+                gained = claim(conn, edge, "RIVAL", occupied)
+                occupied |= 1 << edge
+                rivals.append({"corridor_id": cid(edge), "captured": gained})
+                if not gained:
+                    break
+        current = window(session(conn), 2)
+        return with_window({"extra_turn": bool(captures), "captured": captures,
+                            "rival_claims": rivals, "state": with_window(state(conn), current)}, current)
+
+
+def settlement_status(req: Request):
+    with connect() as conn:
+        row, now = access(conn, req, 3)
+        current = window(row, 3, now)
+        done = finished(conn)
+        info = summary(conn)
+        if not done:
+            del info["net_profit_cny"]
+        recorded = conn.execute("SELECT revision FROM settlement WHERE id=1").fetchone()
+        return with_window({**info, "finished": done,
+                            "confirmed": bool(recorded and recorded["revision"] == info["revision"])}, current)
+
+
+def settlement_action(req, operation):
+    with connect() as conn:
+        row, now = access(conn, req, 3)
+        current = window(row, 3, now, operation)
+        if current["closed"]:
+            return reject(410, current["closed_reason"], current)
+        conn.execute(f"UPDATE session_state SET {operation}={operation}+1 WHERE id=1")
+        current = window(session(conn), 3, now)
+        info = summary(conn)
+        if operation == "confirm_ops":
+            if not finished(conn) or info["net_profit_cny"] <= 0:
+                return reject(409, "尚未完成或净收益不为正", current)
+            conn.execute("INSERT OR REPLACE INTO settlement VALUES(1,?,?)", (info["revision"], info["net_profit_cny"]))
+            return with_window({"revision": info["revision"], "net_profit_cny": info["net_profit_cny"]}, current)
+
+        recorded = conn.execute("SELECT * FROM settlement WHERE id=1").fetchone()
+        if not recorded or recorded["revision"] != info["revision"]:
+            return reject(409, "请重新确认协议", current)
+        OUTPUT.mkdir(parents=True, exist_ok=True)
+        csv_tmp = OUTPUT / ".corridor_claims.csv.tmp"
+        json_tmp = OUTPUT / ".franchise_summary.json.tmp"
+        try:
+            with csv_tmp.open("w", encoding="utf-8", newline="") as file:
+                writer = csv.writer(file, lineterminator="\n")
+                writer.writerow(["seq", "corridor_id", "owner", "deposit_cny", "captured"])
+                writer.writerows(conn.execute("SELECT seq,corridor_id,owner,deposit_cny,captured FROM claim_audit ORDER BY seq"))
+            json_tmp.write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+            csv_tmp.replace(OUTPUT / "corridor_claims.csv")
+            json_tmp.replace(OUTPUT / "franchise_summary.json")
+        finally:
+            csv_tmp.unlink(missing_ok=True)
+            json_tmp.unlink(missing_ok=True)
+        return with_window(info, current)
+
+
+def confirm(req: Request):
+    return settlement_action(req, "confirm_ops")
+
+
+def export(req: Request):
+    return settlement_action(req, "export_ops")
+
+
+def create_app(stage, title, page):
+    app = FastAPI(title=title, version="0.2.0")
+
+    @app.get("/health", include_in_schema=False)
+    def health():
+        return {"ok": True}
+
+    @app.post("/api/login")
+    async def login(req: Request):
+        try:
+            data = await req.json() if "application/json" in req.headers.get("content-type", "") else dict(await req.form())
+        except (ValueError, TypeError):
+            data = {}
+        if not isinstance(data, dict) or data.get("username") != "grid_ops" or data.get("password") != "Delivery!2026":
+            raise HTTPException(401, "登录失败")
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = anchor(conn, session(conn), None, time.time())
+            token = row["session_token"]
+            if token is None:
+                token = secrets.token_urlsafe(32)
+                conn.execute("UPDATE session_state SET session_token=? WHERE id=1", (token,))
+            current = window(row, stage)
+        response = JSONResponse(with_window({"ok": True}, current), headers={"Cache-Control": "no-store"})
+        response.set_cookie(COOKIE, token, httponly=True, samesite="strict")
+        return response
+
+    @app.get("/api/session/status")
+    def session_status(req: Request):
+        with connect() as conn:
+            row, now = access(conn, req, stage, start_stage=False, write=False)
+            return JSONResponse({"window": window(row, stage, now)}, headers={"Cache-Control": "no-store"})
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def home(req: Request):
+        if req.cookies.get(COOKIE):
+            with connect() as conn:
+                try:
+                    access(conn, req, stage)
+                except HTTPException as exc:
+                    if exc.status_code != 401:
+                        raise
+        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+
+    # Keep the existing URLs available across ports. Each action uses its own shared stage.
+    app.add_api_route("/api/grid/order_heatmap.png", heatmap, methods=["GET"], response_class=FileResponse)
+    app.add_api_route("/api/bidding/state", get_state, methods=["GET"])
+    app.add_api_route("/api/bidding/history", history, methods=["GET"])
+    app.add_api_route("/api/finance/bidding-history", history, methods=["GET"])
+    app.add_api_route("/api/bidding/claim", post_claim, methods=["POST"])
+    app.add_api_route("/api/finance/settlement/status", settlement_status, methods=["GET"])
+    app.add_api_route("/api/finance/settlement/confirm", confirm, methods=["POST"])
+    app.add_api_route("/api/finance/settlement/export", export, methods=["POST"])
+    return app

@@ -2,7 +2,7 @@ schema_version = "1.3"
 artifacts = ["/workspace/output", "/var/lib/delivery-ops"]
 [task]
 name = "delivery-ops/grid-franchise-duel"
-version = "0.1.0"
+version = "0.2.0"
 description = "新区街区配送权与接驳通道认领"
 [metadata]
 delivery_role = "cua-task"
@@ -13,7 +13,7 @@ operation_difficulty = "高级操作"
 tool_type = "web + cli"
 difficulty = "困难"
 [agent]
-timeout_sec = 7200.0
+timeout_sec = 2700.0
 user = "agent"
 [environment]
 network_mode = "public"

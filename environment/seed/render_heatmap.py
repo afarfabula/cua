@@ -1,28 +1,82 @@
-from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+import os
 import sys
-sys.path.insert(0,'environment/seed')
-from init_db import VALUES,deposit,cid
-im=Image.new('RGB',(1280,720),'#f6f9fc');d=ImageDraw.Draw(im)
-font='C:/Windows/Fonts/msyh.ttc'; f=ImageFont.truetype(font,20); small=ImageFont.truetype(font,14); big=ImageFont.truetype(font,28)
-d.text((35,20),'新区订单热力图  ·  季度预计抽佣 / 通道保证金',font=big,fill='#14394c')
-d.text((40,62),'街区数字：季度抽佣（元）     通道标签：编号 / 保证金（元）',font=f,fill='#355367')
-x0,y0,dx,dy=175,155,220,165
-for r in range(3):
- for c in range(4):
-  v=VALUES[r*4+c]; col=(255, max(115,239-(v-85)),max(90,218-(v-85)))
-  x,y=x0+c*dx,y0+r*dy;d.rectangle((x+6,y+6,x+dx-6,y+dy-6),fill=col)
-  d.text((x+42,y+48),f'B{r}{c}   ¥{v}',font=f,fill='#442d2c');d.rectangle((x+42,y+83,x+42+v//5-1,y+94),fill='#cb6444')
-for e in range(31):
- if e<16:r,c=divmod(e,4); x=x0+c*dx+dx//2;y=y0+r*dy
- else:r,c=divmod(e-16,5);x=x0+c*dx;y=y0+r*dy+dy//2
- label=f'{cid(e)} / ¥{deposit(e)}'; box=d.textbbox((0,0),label,font=small);w=box[2]+10
- d.rounded_rectangle((x-w//2,y-12,x+w//2,y+11),radius=4,fill='#fff',outline='#315c76',width=2);d.text((x-w//2+5,y-10),label,font=small,fill='#183f55')
-d.text((35,690),'医药急送专线：H_1_0（平台专用）',font=small,fill='#315c76')
-# A consistent scale makes the printed figures readable from the pixels as well:
-# each orange pixel represents five yuan; each blue pixel represents one yuan.
-d.rectangle((0, 635, 1279, 687), fill='#f6f9fc')
-d.text((20, 637), 'Deposits / ??? (1 pixel = 1 CNY)', font=small, fill='#183f55')
-for e in range(31):
- x=20+40*e
- d.rectangle((x, 662, x+deposit(e)-1, 668), fill='#1765a0')
-im.save('environment/services/order_heatmap.png',optimize=True)
+
+from PIL import Image, ImageDraw, ImageFont
+
+SERVICES = Path(__file__).resolve().parents[1] / "services"
+sys.path.insert(0, str(SERVICES))
+from model import DEPOSITS, VALUES, bid, cid
+
+BACKGROUND = "#f4f8fc"
+INK = "#183f55"
+ORANGE = "#cb6444"
+BLUE = "#1765a0"
+FONT_CANDIDATES = (
+    os.environ.get("DELIVERY_CJK_FONT"),
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "NotoSansCJK-Regular.ttc",
+)
+
+
+def chinese_font():
+    for path in filter(None, FONT_CANDIDATES):
+        try:
+            ImageFont.truetype(path, 20)
+        except OSError:
+            continue
+        return path
+    raise RuntimeError("Install a CJK font such as Noto Sans CJK or set DELIVERY_CJK_FONT")
+
+
+def render(output=SERVICES / "order_heatmap.png"):
+    font = chinese_font()
+    small, regular, large = (ImageFont.truetype(font, size) for size in (14, 20, 31))
+    image = Image.new("RGB", (1280, 810), BACKGROUND)
+    draw = ImageDraw.Draw(image)
+    draw.text((34, 24), "新区订单热力图", font=large, fill=INK)
+    draw.text((36, 72), "街区标注季度抽佣（1 px = 5 元）  ·  通道标注编号与保证金（元）", font=regular, fill=INK)
+
+    x0, y0, dx, dy = 175, 155, 220, 165
+    for b, value in enumerate(VALUES):
+        row, col = divmod(b, 4)
+        x, y = x0 + col*dx, y0 + row*dy
+        warmth = value - 90
+        fill = (255, max(149, 242 - warmth//2), max(117, 230 - 2*warmth//3))
+        draw.rounded_rectangle((x+6, y+6, x+dx-6, y+dy-6), radius=10, fill=fill)
+        draw.text((x+54, y+48), f"{bid(b)}   ¥{value}", font=regular, fill="#442d2c")
+        draw.rectangle((x+42, y+106, x+42+value//5-1, y+117), fill=ORANGE)
+
+    for e, deposit in enumerate(DEPOSITS):
+        if e < 16:
+            row, col = divmod(e, 4)
+            x, y = x0 + col*dx + dx//2, y0 + row*dy
+        else:
+            row, col = divmod(e-16, 5)
+            x, y = x0 + col*dx, y0 + row*dy + dy//2
+        label = f"{cid(e)} / ¥{deposit}"
+        width = int(draw.textlength(label, font=small)) + 17
+        border = "#8552a2" if e == 4 else "#315c76"
+        draw.rounded_rectangle((x-width//2, y-13, x+width//2, y+13), radius=6,
+                               fill="white", outline=border, width=2)
+        draw.text((x, y), label, anchor="mm", font=small, fill=border)
+
+    draw.rounded_rectangle((18, 672, 1261, 795), radius=10, fill="white", outline="#d8e2eb")
+    draw.text((28, 680), "通道保证金标尺 (1 px = 1 元)", font=regular, fill=INK)
+    draw.text((766, 684), "医药急送专线 H_1_0（平台锁定）", font=small, fill="#8552a2")
+    # Two rows at 78 px spacing leave a gap even for a full 70 CNY bar.
+    for e, deposit in enumerate(DEPOSITS):
+        row, col = divmod(e, 16)
+        x, y = 28 + col*78, 716 + row*38
+        draw.rectangle((x, y, x+deposit-1, y+6), fill=BLUE)
+        draw.text((x, y+10), cid(e), font=small, fill=INK)
+
+    image.save(output, optimize=True)
+
+
+if __name__ == "__main__":
+    render()

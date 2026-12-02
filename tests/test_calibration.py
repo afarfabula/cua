@@ -1,35 +1,164 @@
-﻿import importlib.util, subprocess, unittest
-from test_support import ROOT, ENGINE, Stack, compile_engine
-spec=importlib.util.spec_from_file_location('grade',ROOT/'tests/grade.py'); grade=importlib.util.module_from_spec(spec);spec.loader.exec_module(grade)
-spec=importlib.util.spec_from_file_location('solve',ROOT/'solution/solve.py'); solve=importlib.util.module_from_spec(spec);spec.loader.exec_module(solve)
-INIT=153330640
-BOX=[(1<<(r*4+c))|(1<<((r+1)*4+c))|(1<<(16+r*5+c))|(1<<(17+r*5+c)) for r in range(3) for c in range(4)]
+import functools
+import subprocess
+import time
+import unittest
 
-def setUpModule(): compile_engine()
-def gain(m,e,values): return sum(values[b] for b,x in enumerate(BOX) if m&x!=x and (m|1<<e)&x==x)
-def call(mode,m): return list(map(int,subprocess.check_output([str(ENGINE),mode,str(m)],text=True).split()))
-def play(stack,policy):
-    values,deposits=solve.read_map(stack.request(0,'/api/grid/order_heatmap.png',raw=True))
-    while True:
-        s=stack.request(1,'/api/bidding/state')
-        if s['turn']=='FINISHED': break
-        corridors=s['corridors'];m=sum(1<<i for i,c in enumerate(corridors) if c['status']!='OPEN'); opens=[i for i in range(31) if not m>>i&1]
-        if policy=='blunder' and m==INIT: e=1
-        elif policy=='near' and m==1031254993: e=3
-        elif policy in ('blunder','near'): e=call('best',m)[0]
-        else:
-            takes=[e for e in opens if gain(m,e,values)];safe=[e for e in opens if all(((m|1<<e)&b).bit_count()!=3 for b in BOX if m&b!=b)]
-            e=max(takes,key=lambda e:gain(m,e,values)-deposits[e]) if takes else min(safe or opens,key=lambda e:deposits[e])
-        stack.request(1,'/api/bidding/claim',{'corridor_id':corridors[e]['corridor_id']})
-    stack.request(2,'/api/finance/settlement/confirm',{}); stack.request(2,'/api/finance/settlement/export',{})
+from test_support import ENGINE, ROOT, Stack, compile_engine
+import grade
+from solve import Planner, occupied, read_map
+
+NEAR_MASK = 956950300
+NEAR_EDGE = 11
+STATE = "/api/bidding/state"
+CLAIM = "/api/bidding/claim"
+HEATMAP = "/api/grid/order_heatmap.png"
+FINANCE = "/api/finance/settlement/"
+
+
+def setUpModule():
+    compile_engine()
+
+
+def engine(mode, mask, initial=None, values=None, deposits=None):
+    args = [str(ENGINE), mode, str(mask)]
+    if initial is not None:
+        args += [str(initial), ",".join(map(str, values)), ",".join(map(str, deposits))]
+    return tuple(map(int, subprocess.check_output(args, text=True).split()))
+
+
+def greedy_policy(planner):
+    @functools.lru_cache(maxsize=None)
+    def choose(s):
+        edges = [j for j in range(len(planner.free)) if not s & (1 << j)]
+        captures = [j for j in edges if planner.gain(s, j)]
+        if captures:
+            return max(captures, key=lambda j: planner.gain(s, j) - planner.cost[j])
+        safe = [j for j in edges if all((box & ~(s | (1 << j))).bit_count() != 1 for box in planner.boxes)]
+        return min(safe or edges, key=planner.cost.__getitem__)
+
+    return choose
+
+
+def finish_bidding(stack):
+    state = stack.request(1, STATE)
+    while state["turn"] != "FINISHED":
+        move, _ = engine("best", occupied(state))
+        state = stack.request(1, CLAIM, {"corridor_id": state["corridors"][move]["corridor_id"]})["state"]
+    return state
+
+
+def play(stack, name):
+    values, deposits = read_map(stack.request(0, HEATMAP, raw=True))
+    state = stack.request(1, STATE)
+    initial = occupied(state)
+    planner = Planner(initial, values, deposits)
+    greedy = greedy_policy(planner)
+    if name == "near":
+        optimal = planner.maximize(planner.relative_move)
+
+        def move(mask, s):
+            if mask == NEAR_MASK:
+                return planner.free.index(NEAR_EDGE)
+            return optimal(s)[1]
+    elif name == "ignore":
+        unweighted = Planner(initial, values, [0] * len(deposits))
+
+        def move(mask, s):
+            return unweighted.relative_move(s, 1)
+    elif name == "greedy":
+        def move(mask, s):
+            return greedy(s)
+    else:
+        assuming_greedy = planner.maximize(greedy)
+
+        def move(mask, s):
+            return assuming_greedy(s)[1]
+
+    deviations = 0
+    while state["turn"] != "FINISHED":
+        mask = occupied(state)
+        s = planner.compress(mask)
+        edge = planner.free[move(mask, s)]
+        if name == "near" and edge != planner.free[optimal(s)[1]]:
+            deviations += 1
+        state = stack.request(1, CLAIM, {"corridor_id": state["corridors"][edge]["corridor_id"]})["state"]
+    stack.request(2, FINANCE + "confirm", {})
+    stack.request(2, FINANCE + "export", {})
+    return deviations
+
 
 class Calibration(unittest.TestCase):
     def test_oracle(self):
-        with Stack() as s:
-            s.solver(); r=s.grade(); self.assertEqual(r['net_profit_cny'],769); self.assertEqual(r['reward'],1.0); self.assertTrue(all(r['gates'].values()))
+        with Stack() as stack:
+            elapsed = stack.solver()
+            report = stack.grade()
+            self.assertEqual(report["net_profit_cny"], grade.STAR)
+            self.assertEqual(report["reward"], 1)
+            self.assertTrue(all(report["gates"].values()))
+            self.assertLess(elapsed, 5)
+            exported = (stack.output / "corridor_claims.csv").read_text(encoding="utf-8")
+            self.assertIn(exported.count(",OUR,"), range(9, 12))
+
     def test_baselines(self):
-        for policy,lower,upper in [('near',.90,1),('greedy',.22,.32),('blunder',0,.15)]:
-            with self.subTest(policy=policy), Stack() as s:
-                play(s,policy); r=s.grade(); self.assertGreaterEqual(r['reward'],lower); self.assertLessEqual(r['reward'],upper)
+        cases = (
+            ("near", 802, .7401, .72, .92),
+            ("ignore", 748, .2774, 0, .30),
+            ("greedy", grade.NAIVE, .1023, .10, .25),
+            ("assume_greedy", 713, .1023, 0, .15),
+        )
+        for name, net, reward, lower, upper in cases:
+            with self.subTest(strategy=name), Stack() as stack:
+                deviations = play(stack, name)
+                report = stack.grade()
+                self.assertTrue(all(report["gates"].values()))
+                self.assertEqual(report["net_profit_cny"], net)
+                self.assertEqual(report["reward"], reward)
+                self.assertGreaterEqual(report["reward"], lower)
+                self.assertLessEqual(report["reward"], upper)
+                if name == "near":
+                    self.assertEqual(deviations, 1)
+
     def test_nop(self):
-        with Stack() as s: self.assertEqual(s.grade()['reward'],0)
+        with Stack() as stack:
+            report = stack.grade()
+            self.assertEqual(report["reward"], 0.0)
+            self.assertFalse(report["gates"]["G2"])
+
+    def test_engine_and_map(self):
+        with Stack() as stack:
+            state = stack.request(1, STATE)
+            self.assertEqual(occupied(state), grade.INIT)
+            self.assertIn(31 - grade.INIT.bit_count(), (18, 19))
+            self.assertEqual(state["corridors"][4]["status"], "LOCKED")
+            values, deposits = read_map(stack.request(0, HEATMAP, raw=True))
+            self.assertEqual((values, deposits), (grade.VALUES, grade.DEPOSITS))
+            self.assertTrue(all(15 <= deposit <= 70 for deposit in deposits))
+            for edge, deposit in enumerate(deposits):
+                args = [str(ENGINE), "gain", str(grade.INIT), str(edge)]
+                capture, charged = map(int, subprocess.check_output(args, text=True).split())
+                expected = sum(values[b] for b, box in enumerate(grade.BOX)
+                               if grade.INIT & box != box and (grade.INIT | (1 << edge)) & box == box)
+                self.assertEqual((capture, charged), (expected, deposit))
+
+        # Time the C computation separately from process startup on Windows.
+        benchmark = ENGINE.with_stem("bench_engine")
+        source = benchmark.with_suffix(".c")
+        source.write_text(
+            '#include <time.h>\n#define main engine_main\n#include "grid_duel_engine.c"\n'
+            '#undef main\nint main(int argc, char **argv) {\n'
+            '    clock_t start = clock();\n'
+            '    int status = engine_main(argc, argv);\n'
+            '    printf("%f\\n", (double)(clock() - start) / CLOCKS_PER_SEC);\n'
+            '    return status;\n}\n', encoding="ascii", newline="\n",
+        )
+        subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+                        "-I", str(ROOT / "environment/engine"), str(source), "-o", str(benchmark)], check=True)
+        edge, net, elapsed = subprocess.check_output([str(benchmark), "best"], text=True).split()
+        c_edge, c_net = int(edge), int(net)
+        self.assertLess(float(elapsed), .5)
+        self.assertEqual(c_net, grade.STAR)
+        start = time.perf_counter()
+        planner = Planner(grade.INIT, values, deposits)
+        net, edge = planner.maximize(planner.relative_move)(0)
+        self.assertLess(time.perf_counter() - start, 3)
+        self.assertEqual((planner.free[edge], net), (c_edge, c_net))

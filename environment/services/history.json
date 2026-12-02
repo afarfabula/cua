@@ -1,571 +1,729 @@
 [
   {
     "quarter": "M-5",
+    "initial_occupied": [
+      "H_0_2",
+      "H_1_0",
+      "H_1_1",
+      "H_1_2",
+      "H_2_1",
+      "H_3_0",
+      "H_3_2",
+      "V_0_4",
+      "V_1_0",
+      "V_1_2",
+      "V_1_3",
+      "V_1_4",
+      "V_2_1",
+      "V_2_2",
+      "V_2_3",
+      "V_2_4"
+    ],
+    "block_values": {
+      "B00": 250,
+      "B01": 110,
+      "B02": 235,
+      "B03": 95,
+      "B10": 175,
+      "B11": 240,
+      "B12": 180,
+      "B13": 165,
+      "B20": 200,
+      "B21": 150,
+      "B22": 90,
+      "B23": 155
+    },
+    "corridor_deposits": {
+      "H_0_0": 20,
+      "H_0_1": 53,
+      "H_0_2": 25,
+      "H_0_3": 67,
+      "H_1_0": 39,
+      "H_1_1": 51,
+      "H_1_2": 69,
+      "H_1_3": 34,
+      "H_2_0": 69,
+      "H_2_1": 27,
+      "H_2_2": 20,
+      "H_2_3": 20,
+      "H_3_0": 42,
+      "H_3_1": 55,
+      "H_3_2": 37,
+      "H_3_3": 56,
+      "V_0_0": 64,
+      "V_0_1": 64,
+      "V_0_2": 43,
+      "V_0_3": 20,
+      "V_0_4": 17,
+      "V_1_0": 66,
+      "V_1_1": 56,
+      "V_1_2": 56,
+      "V_1_3": 49,
+      "V_1_4": 47,
+      "V_2_0": 66,
+      "V_2_1": 31,
+      "V_2_2": 36,
+      "V_2_3": 57,
+      "V_2_4": 20
+    },
     "claims": [
       {
-        "corridor_id": "H_0_0",
+        "corridor_id": "H_2_2",
         "owner": "OUR",
-        "deposit_cny": 3,
+        "deposit_cny": 20,
         "captured": [
-          "B00"
+          "B12",
+          "B22"
         ]
       },
       {
         "corridor_id": "V_1_1",
         "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": [
-          "B10"
-        ]
-      },
-      {
-        "corridor_id": "V_2_2",
-        "owner": "OUR",
-        "deposit_cny": 3,
-        "captured": [
-          "B21"
-        ]
-      },
-      {
-        "corridor_id": "V_2_3",
-        "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_4",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_2",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_3_0",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_2_0",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": [
-          "B20"
-        ]
-      },
-      {
-        "corridor_id": "H_0_2",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B03"
-        ]
-      },
-      {
-        "corridor_id": "H_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_1_4",
-        "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": [
-          "B13"
-        ]
-      },
-      {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": [
-          "B23"
-        ]
-      },
-      {
-        "corridor_id": "H_0_1",
-        "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_1_1",
-        "owner": "RIVAL",
-        "deposit_cny": 5,
-        "captured": [
-          "B01"
-        ]
-      },
-      {
-        "corridor_id": "V_1_2",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
+        "deposit_cny": 56,
         "captured": [
           "B11"
         ]
       },
       {
-        "corridor_id": "H_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "corridor_id": "H_2_0",
+        "owner": "OUR",
+        "deposit_cny": 69,
         "captured": [
-          "B12"
+          "B10"
         ]
       },
       {
-        "corridor_id": "H_3_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "corridor_id": "V_2_0",
+        "owner": "OUR",
+        "deposit_cny": 66,
         "captured": [
-          "B22"
+          "B20"
+        ]
+      },
+      {
+        "corridor_id": "H_3_1",
+        "owner": "OUR",
+        "deposit_cny": 55,
+        "captured": [
+          "B21"
+        ]
+      },
+      {
+        "corridor_id": "H_0_0",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_3",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_2",
+        "owner": "OUR",
+        "deposit_cny": 43,
+        "captured": [
+          "B02"
+        ]
+      },
+      {
+        "corridor_id": "H_2_3",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_3_3",
+        "owner": "RIVAL",
+        "deposit_cny": 56,
+        "captured": [
+          "B23"
+        ]
+      },
+      {
+        "corridor_id": "H_0_3",
+        "owner": "RIVAL",
+        "deposit_cny": 67,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_1_3",
+        "owner": "OUR",
+        "deposit_cny": 34,
+        "captured": [
+          "B03",
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "H_0_1",
+        "owner": "OUR",
+        "deposit_cny": 53,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_1",
+        "owner": "RIVAL",
+        "deposit_cny": 64,
+        "captured": [
+          "B01"
+        ]
+      },
+      {
+        "corridor_id": "V_0_0",
+        "owner": "RIVAL",
+        "deposit_cny": 64,
+        "captured": [
+          "B00"
         ]
       }
     ]
   },
   {
     "quarter": "M-4",
+    "initial_occupied": [
+      "H_0_0",
+      "H_0_2",
+      "H_0_3",
+      "H_1_0",
+      "H_1_1",
+      "H_2_1",
+      "H_3_3",
+      "V_0_1",
+      "V_0_2",
+      "V_0_3",
+      "V_1_0",
+      "V_1_2",
+      "V_1_4",
+      "V_2_0",
+      "V_2_1",
+      "V_2_2",
+      "V_2_4"
+    ],
+    "block_values": {
+      "B00": 110,
+      "B01": 160,
+      "B02": 125,
+      "B03": 240,
+      "B10": 115,
+      "B11": 170,
+      "B12": 165,
+      "B13": 90,
+      "B20": 130,
+      "B21": 100,
+      "B22": 245,
+      "B23": 190
+    },
+    "corridor_deposits": {
+      "H_0_0": 46,
+      "H_0_1": 39,
+      "H_0_2": 43,
+      "H_0_3": 60,
+      "H_1_0": 44,
+      "H_1_1": 29,
+      "H_1_2": 26,
+      "H_1_3": 69,
+      "H_2_0": 18,
+      "H_2_1": 46,
+      "H_2_2": 51,
+      "H_2_3": 42,
+      "H_3_0": 56,
+      "H_3_1": 56,
+      "H_3_2": 56,
+      "H_3_3": 36,
+      "V_0_0": 35,
+      "V_0_1": 32,
+      "V_0_2": 36,
+      "V_0_3": 27,
+      "V_0_4": 48,
+      "V_1_0": 63,
+      "V_1_1": 19,
+      "V_1_2": 34,
+      "V_1_3": 28,
+      "V_1_4": 34,
+      "V_2_0": 34,
+      "V_2_1": 38,
+      "V_2_2": 16,
+      "V_2_3": 26,
+      "V_2_4": 25
+    },
     "claims": [
       {
-        "corridor_id": "H_0_1",
+        "corridor_id": "V_1_1",
         "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_0_0",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
+        "deposit_cny": 19,
         "captured": [
-          "B00"
+          "B11"
         ]
       },
       {
-        "corridor_id": "V_1_1",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "corridor_id": "H_0_1",
+        "owner": "OUR",
+        "deposit_cny": 39,
+        "captured": [
+          "B01"
+        ]
+      },
+      {
+        "corridor_id": "H_1_2",
+        "owner": "OUR",
+        "deposit_cny": 26,
+        "captured": [
+          "B02"
+        ]
+      },
+      {
+        "corridor_id": "H_2_0",
+        "owner": "OUR",
+        "deposit_cny": 18,
         "captured": [
           "B10"
         ]
       },
       {
-        "corridor_id": "V_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
+        "corridor_id": "H_3_0",
+        "owner": "OUR",
+        "deposit_cny": 56,
+        "captured": [
+          "B20"
+        ]
+      },
+      {
+        "corridor_id": "V_0_0",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": [
+          "B00"
+        ]
+      },
+      {
+        "corridor_id": "H_3_1",
+        "owner": "OUR",
+        "deposit_cny": 56,
         "captured": [
           "B21"
         ]
       },
       {
         "corridor_id": "H_3_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_1_1",
         "owner": "OUR",
-        "deposit_cny": 5,
+        "deposit_cny": 56,
         "captured": []
-      },
-      {
-        "corridor_id": "V_0_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B01"
-        ]
-      },
-      {
-        "corridor_id": "V_1_2",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B11"
-        ]
-      },
-      {
-        "corridor_id": "H_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B12"
-        ]
-      },
-      {
-        "corridor_id": "V_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 5,
-        "captured": [
-          "B22"
-        ]
-      },
-      {
-        "corridor_id": "H_0_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "OUR",
-        "deposit_cny": 9,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "H_3_0",
-        "owner": "OUR",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_2_0",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B20"
-        ]
       },
       {
         "corridor_id": "V_0_4",
         "owner": "RIVAL",
-        "deposit_cny": 3,
+        "deposit_cny": 48,
         "captured": []
       },
       {
-        "corridor_id": "H_0_3",
+        "corridor_id": "H_1_3",
         "owner": "OUR",
-        "deposit_cny": 9,
+        "deposit_cny": 69,
         "captured": [
           "B03"
         ]
       },
       {
-        "corridor_id": "V_1_4",
+        "corridor_id": "V_2_3",
         "owner": "OUR",
-        "deposit_cny": 5,
+        "deposit_cny": 26,
         "captured": []
+      },
+      {
+        "corridor_id": "H_2_2",
+        "owner": "RIVAL",
+        "deposit_cny": 51,
+        "captured": [
+          "B22"
+        ]
       },
       {
         "corridor_id": "H_2_3",
         "owner": "RIVAL",
-        "deposit_cny": 9,
+        "deposit_cny": 42,
         "captured": [
-          "B13"
+          "B23"
         ]
       },
       {
-        "corridor_id": "V_2_4",
+        "corridor_id": "V_1_3",
         "owner": "RIVAL",
-        "deposit_cny": 7,
+        "deposit_cny": 28,
         "captured": [
-          "B23"
+          "B12",
+          "B13"
         ]
       }
     ]
   },
   {
     "quarter": "M-3",
+    "initial_occupied": [
+      "H_0_0",
+      "H_0_1",
+      "H_0_2",
+      "H_1_0",
+      "H_3_1",
+      "H_3_2",
+      "V_0_0",
+      "V_0_3",
+      "V_0_4",
+      "V_1_2",
+      "V_1_4",
+      "V_2_0",
+      "V_2_2",
+      "V_2_3",
+      "V_2_4"
+    ],
+    "block_values": {
+      "B00": 245,
+      "B01": 260,
+      "B02": 110,
+      "B03": 190,
+      "B10": 115,
+      "B11": 155,
+      "B12": 220,
+      "B13": 240,
+      "B20": 205,
+      "B21": 135,
+      "B22": 235,
+      "B23": 210
+    },
+    "corridor_deposits": {
+      "H_0_0": 64,
+      "H_0_1": 47,
+      "H_0_2": 65,
+      "H_0_3": 39,
+      "H_1_0": 21,
+      "H_1_1": 53,
+      "H_1_2": 19,
+      "H_1_3": 37,
+      "H_2_0": 41,
+      "H_2_1": 50,
+      "H_2_2": 49,
+      "H_2_3": 17,
+      "H_3_0": 21,
+      "H_3_1": 38,
+      "H_3_2": 47,
+      "H_3_3": 15,
+      "V_0_0": 33,
+      "V_0_1": 28,
+      "V_0_2": 43,
+      "V_0_3": 31,
+      "V_0_4": 58,
+      "V_1_0": 61,
+      "V_1_1": 40,
+      "V_1_2": 36,
+      "V_1_3": 40,
+      "V_1_4": 48,
+      "V_2_0": 22,
+      "V_2_1": 67,
+      "V_2_2": 38,
+      "V_2_3": 51,
+      "V_2_4": 18
+    },
     "claims": [
       {
-        "corridor_id": "H_0_2",
+        "corridor_id": "V_0_1",
         "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_0_0",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
+        "deposit_cny": 28,
         "captured": [
           "B00"
         ]
       },
       {
-        "corridor_id": "V_1_1",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B10"
-        ]
-      },
-      {
-        "corridor_id": "V_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": [
-          "B21"
-        ]
-      },
-      {
-        "corridor_id": "H_0_1",
-        "owner": "RIVAL",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_2_3",
+        "corridor_id": "H_2_2",
         "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_4",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
+        "deposit_cny": 49,
+        "captured": [
+          "B22"
+        ]
       },
       {
         "corridor_id": "H_3_0",
         "owner": "OUR",
-        "deposit_cny": 3,
+        "deposit_cny": 21,
         "captured": []
       },
       {
-        "corridor_id": "V_2_0",
+        "corridor_id": "H_1_2",
         "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B20"
-        ]
-      },
-      {
-        "corridor_id": "H_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
+        "deposit_cny": 19,
         "captured": []
       },
       {
-        "corridor_id": "V_1_4",
+        "corridor_id": "V_1_3",
         "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": [
-          "B13"
-        ]
-      },
-      {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": [
-          "B23"
-        ]
-      },
-      {
-        "corridor_id": "H_1_1",
-        "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B01"
-        ]
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B03"
-        ]
-      },
-      {
-        "corridor_id": "V_1_2",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B11"
-        ]
-      },
-      {
-        "corridor_id": "H_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "deposit_cny": 40,
         "captured": [
           "B12"
         ]
       },
       {
-        "corridor_id": "H_3_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "corridor_id": "V_0_2",
+        "owner": "OUR",
+        "deposit_cny": 43,
         "captured": [
-          "B22"
+          "B02"
+        ]
+      },
+      {
+        "corridor_id": "H_1_1",
+        "owner": "OUR",
+        "deposit_cny": 53,
+        "captured": [
+          "B01"
+        ]
+      },
+      {
+        "corridor_id": "H_3_3",
+        "owner": "OUR",
+        "deposit_cny": 15,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_3",
+        "owner": "RIVAL",
+        "deposit_cny": 17,
+        "captured": [
+          "B23"
+        ]
+      },
+      {
+        "corridor_id": "H_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 37,
+        "captured": [
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "H_0_3",
+        "owner": "RIVAL",
+        "deposit_cny": 39,
+        "captured": [
+          "B03"
+        ]
+      },
+      {
+        "corridor_id": "V_1_0",
+        "owner": "RIVAL",
+        "deposit_cny": 61,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_1",
+        "owner": "OUR",
+        "deposit_cny": 40,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_0",
+        "owner": "RIVAL",
+        "deposit_cny": 41,
+        "captured": [
+          "B10"
+        ]
+      },
+      {
+        "corridor_id": "H_2_1",
+        "owner": "RIVAL",
+        "deposit_cny": 50,
+        "captured": [
+          "B11"
+        ]
+      },
+      {
+        "corridor_id": "V_2_1",
+        "owner": "RIVAL",
+        "deposit_cny": 67,
+        "captured": [
+          "B20",
+          "B21"
         ]
       }
     ]
   },
   {
     "quarter": "M-2",
+    "initial_occupied": [
+      "H_0_0",
+      "H_0_1",
+      "H_0_3",
+      "H_1_0",
+      "H_1_2",
+      "H_2_0",
+      "H_3_1",
+      "H_3_2",
+      "V_0_2",
+      "V_0_4",
+      "V_1_1",
+      "V_1_3",
+      "V_1_4",
+      "V_2_0",
+      "V_2_1",
+      "V_2_4"
+    ],
+    "block_values": {
+      "B00": 175,
+      "B01": 120,
+      "B02": 240,
+      "B03": 90,
+      "B10": 210,
+      "B11": 235,
+      "B12": 185,
+      "B13": 160,
+      "B20": 150,
+      "B21": 180,
+      "B22": 245,
+      "B23": 125
+    },
+    "corridor_deposits": {
+      "H_0_0": 35,
+      "H_0_1": 61,
+      "H_0_2": 54,
+      "H_0_3": 24,
+      "H_1_0": 42,
+      "H_1_1": 67,
+      "H_1_2": 21,
+      "H_1_3": 51,
+      "H_2_0": 59,
+      "H_2_1": 60,
+      "H_2_2": 27,
+      "H_2_3": 32,
+      "H_3_0": 37,
+      "H_3_1": 46,
+      "H_3_2": 27,
+      "H_3_3": 44,
+      "V_0_0": 36,
+      "V_0_1": 16,
+      "V_0_2": 27,
+      "V_0_3": 17,
+      "V_0_4": 70,
+      "V_1_0": 60,
+      "V_1_1": 68,
+      "V_1_2": 54,
+      "V_1_3": 35,
+      "V_1_4": 20,
+      "V_2_0": 36,
+      "V_2_1": 68,
+      "V_2_2": 42,
+      "V_2_3": 25,
+      "V_2_4": 51
+    },
     "claims": [
       {
-        "corridor_id": "V_1_1",
+        "corridor_id": "V_1_0",
         "owner": "OUR",
-        "deposit_cny": 7,
+        "deposit_cny": 60,
         "captured": [
           "B10"
         ]
       },
       {
-        "corridor_id": "H_0_0",
-        "owner": "OUR",
-        "deposit_cny": 3,
-        "captured": [
-          "B00"
-        ]
-      },
-      {
-        "corridor_id": "V_2_2",
-        "owner": "OUR",
-        "deposit_cny": 3,
-        "captured": [
-          "B21"
-        ]
-      },
-      {
-        "corridor_id": "V_2_3",
-        "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_4",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_2",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
         "corridor_id": "H_3_0",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_2_0",
         "owner": "OUR",
-        "deposit_cny": 7,
+        "deposit_cny": 37,
         "captured": [
           "B20"
         ]
       },
       {
-        "corridor_id": "H_0_2",
+        "corridor_id": "V_2_3",
         "owner": "OUR",
-        "deposit_cny": 7,
+        "deposit_cny": 25,
         "captured": []
       },
       {
-        "corridor_id": "V_0_3",
+        "corridor_id": "V_0_1",
         "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B03"
-        ]
-      },
-      {
-        "corridor_id": "H_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
+        "deposit_cny": 16,
         "captured": []
       },
       {
-        "corridor_id": "V_1_4",
+        "corridor_id": "V_0_0",
         "owner": "OUR",
-        "deposit_cny": 5,
+        "deposit_cny": 36,
         "captured": [
-          "B13"
+          "B00"
         ]
-      },
-      {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": [
-          "B23"
-        ]
-      },
-      {
-        "corridor_id": "H_0_1",
-        "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
       },
       {
         "corridor_id": "H_1_1",
-        "owner": "RIVAL",
-        "deposit_cny": 5,
+        "owner": "OUR",
+        "deposit_cny": 67,
         "captured": [
           "B01"
         ]
       },
       {
-        "corridor_id": "V_1_2",
+        "corridor_id": "H_3_3",
+        "owner": "OUR",
+        "deposit_cny": 44,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_3",
         "owner": "RIVAL",
-        "deposit_cny": 9,
+        "deposit_cny": 32,
         "captured": [
-          "B11"
+          "B23"
+        ]
+      },
+      {
+        "corridor_id": "H_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 51,
+        "captured": [
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "H_0_2",
+        "owner": "RIVAL",
+        "deposit_cny": 54,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_3",
+        "owner": "OUR",
+        "deposit_cny": 17,
+        "captured": [
+          "B02",
+          "B03"
         ]
       },
       {
         "corridor_id": "H_2_2",
+        "owner": "OUR",
+        "deposit_cny": 27,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_2",
         "owner": "RIVAL",
-        "deposit_cny": 7,
+        "deposit_cny": 54,
         "captured": [
           "B12"
         ]
       },
       {
-        "corridor_id": "H_3_2",
+        "corridor_id": "H_2_1",
         "owner": "RIVAL",
-        "deposit_cny": 7,
+        "deposit_cny": 60,
         "captured": [
+          "B11"
+        ]
+      },
+      {
+        "corridor_id": "V_2_2",
+        "owner": "RIVAL",
+        "deposit_cny": 42,
+        "captured": [
+          "B21",
           "B22"
         ]
       }
@@ -573,143 +731,177 @@
   },
   {
     "quarter": "M-1",
+    "initial_occupied": [
+      "H_0_0",
+      "H_0_1",
+      "H_0_3",
+      "H_1_0",
+      "H_1_1",
+      "H_2_0",
+      "H_2_2",
+      "H_3_1",
+      "H_3_2",
+      "H_3_3",
+      "V_0_0",
+      "V_0_2",
+      "V_0_4",
+      "V_1_2",
+      "V_1_4",
+      "V_2_3",
+      "V_2_4"
+    ],
+    "block_values": {
+      "B00": 135,
+      "B01": 220,
+      "B02": 130,
+      "B03": 200,
+      "B10": 180,
+      "B11": 165,
+      "B12": 190,
+      "B13": 145,
+      "B20": 105,
+      "B21": 175,
+      "B22": 225,
+      "B23": 95
+    },
+    "corridor_deposits": {
+      "H_0_0": 50,
+      "H_0_1": 49,
+      "H_0_2": 41,
+      "H_0_3": 35,
+      "H_1_0": 44,
+      "H_1_1": 44,
+      "H_1_2": 41,
+      "H_1_3": 31,
+      "H_2_0": 28,
+      "H_2_1": 56,
+      "H_2_2": 18,
+      "H_2_3": 37,
+      "H_3_0": 37,
+      "H_3_1": 47,
+      "H_3_2": 50,
+      "H_3_3": 65,
+      "V_0_0": 18,
+      "V_0_1": 16,
+      "V_0_2": 54,
+      "V_0_3": 22,
+      "V_0_4": 19,
+      "V_1_0": 20,
+      "V_1_1": 51,
+      "V_1_2": 23,
+      "V_1_3": 24,
+      "V_1_4": 29,
+      "V_2_0": 39,
+      "V_2_1": 45,
+      "V_2_2": 28,
+      "V_2_3": 42,
+      "V_2_4": 34
+    },
     "claims": [
       {
-        "corridor_id": "V_2_3",
+        "corridor_id": "V_0_1",
         "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_0_0",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
+        "deposit_cny": 16,
         "captured": [
-          "B00"
-        ]
-      },
-      {
-        "corridor_id": "V_1_1",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
-        "captured": [
-          "B10"
+          "B00",
+          "B01"
         ]
       },
       {
         "corridor_id": "V_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": [
-          "B21"
-        ]
-      },
-      {
-        "corridor_id": "V_0_4",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_2",
         "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_3_0",
-        "owner": "RIVAL",
-        "deposit_cny": 3,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_2_0",
-        "owner": "OUR",
-        "deposit_cny": 7,
+        "deposit_cny": 28,
         "captured": [
-          "B20"
-        ]
-      },
-      {
-        "corridor_id": "H_0_2",
-        "owner": "OUR",
-        "deposit_cny": 7,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": [
-          "B03"
+          "B22"
         ]
       },
       {
         "corridor_id": "H_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 9,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_1_4",
         "owner": "OUR",
-        "deposit_cny": 5,
-        "captured": [
-          "B13"
-        ]
-      },
-      {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 7,
+        "deposit_cny": 37,
         "captured": [
           "B23"
         ]
       },
       {
-        "corridor_id": "H_0_1",
+        "corridor_id": "H_3_0",
         "owner": "OUR",
-        "deposit_cny": 5,
+        "deposit_cny": 37,
         "captured": []
       },
       {
-        "corridor_id": "H_1_1",
+        "corridor_id": "H_0_2",
         "owner": "RIVAL",
-        "deposit_cny": 5,
+        "deposit_cny": 41,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_3",
+        "owner": "OUR",
+        "deposit_cny": 22,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_1_2",
+        "owner": "RIVAL",
+        "deposit_cny": 41,
         "captured": [
-          "B01"
+          "B02"
         ]
       },
       {
-        "corridor_id": "V_1_2",
+        "corridor_id": "H_1_3",
         "owner": "RIVAL",
-        "deposit_cny": 9,
+        "deposit_cny": 31,
+        "captured": [
+          "B03"
+        ]
+      },
+      {
+        "corridor_id": "V_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 24,
+        "captured": [
+          "B12",
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "V_1_0",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_1",
+        "owner": "OUR",
+        "deposit_cny": 51,
+        "captured": [
+          "B10"
+        ]
+      },
+      {
+        "corridor_id": "H_2_1",
+        "owner": "OUR",
+        "deposit_cny": 56,
         "captured": [
           "B11"
         ]
       },
       {
-        "corridor_id": "H_2_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "corridor_id": "V_2_1",
+        "owner": "OUR",
+        "deposit_cny": 45,
         "captured": [
-          "B12"
+          "B21"
         ]
       },
       {
-        "corridor_id": "H_3_2",
-        "owner": "RIVAL",
-        "deposit_cny": 7,
+        "corridor_id": "V_2_0",
+        "owner": "OUR",
+        "deposit_cny": 39,
         "captured": [
-          "B22"
+          "B20"
         ]
       }
     ]
