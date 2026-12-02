@@ -1,0 +1,42 @@
+{
+  "turn": {
+    "qwen4": 5
+  },
+  "jobs": {
+    "qwen4": [
+      {
+        "jobName": "r5-cc-qwen4-1",
+        "round": 5,
+        "count": 1,
+        "finalReward": 0.0059
+      },
+      {
+        "jobName": "r5-cc-qwen4-2",
+        "round": 5,
+        "count": 2,
+        "finalReward": 1.0
+      },
+      {
+        "jobName": "r5-cc-qwen4-3",
+        "round": 5,
+        "count": 3,
+        "finalReward": 0.2373
+      },
+      {
+        "jobName": "r5-cc-qwen4-4",
+        "round": 5,
+        "count": 4,
+        "finalReward": 0.4109
+      },
+      {
+        "jobName": "r5-cc-qwen4-5",
+        "round": 5,
+        "count": 5,
+        "finalReward": 0.9001
+      }
+    ]
+  },
+  "averages": {
+    "qwen4": 0.51084
+  }
+}
