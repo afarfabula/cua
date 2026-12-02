@@ -17,7 +17,7 @@ from environment.services.store import db_path, state, transaction
 
 COOKIE = "smt_session"
 USERNAME = "pmc_ops"
-PASSWORD = "SmtLock!2026"
+PASSWORD = os.environ["SMT_PORTAL_PASSWORD"]
 MAX_STRIKES = 3
 LIMITS = {"queries": 15, "confirms": 2, "exports": 3}
 

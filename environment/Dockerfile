@@ -16,7 +16,8 @@ ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
     PYTHONUTF8=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     SMT_ENGINE=/opt/services/engine/smt_bom_engine \
-    SMT_DB=/var/lib/smt-ops/smt.db
+    SMT_DB=/var/lib/smt-ops/smt.db \
+    SMT_PORTAL_PASSWORD=SmtLock!2026
 RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates fonts-noto-cjk sqlite3 supervisor curl procps \
