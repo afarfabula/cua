@@ -193,10 +193,16 @@ class PortalTests(unittest.TestCase):
         with live(PHASE2_TTL_SEC="1") as (client, root):
             client.login(3)
             self.assertIsNone(clocks(root)[2])
+            self.assertEqual(client.call(2, "/")[0], 200)
+            self.assertEqual(client.call(2, STATE)[0], 200)
             _, archive, _ = client.call(2, HISTORY)
             self.assertEqual([week["week"] for week in archive["weeks"]], ["WK-3", "WK-2", "WK-1"])
-            wait_for(archive["window"]["deadline_at"])
-            self.assertEqual(client.call(2, VOID, {"quote_id": "Q-C1-LEGACY"})[0], 410)
+            self.assertIsNone(clocks(root)[2])
+            status, voided, _ = client.call(2, VOID, {"quote_id": "Q-C1-LEGACY"})
+            self.assertEqual(status, 200)
+            self.assertIsNotNone(clocks(root)[2])
+            wait_for(voided["window"]["deadline_at"])
+            self.assertEqual(client.call(2, VOID, {"quote_id": "Q-C4-LEGACY"})[0], 410)
             self.assertEqual(client.call(2, LOCK, {"window": 1, "orders": []})[0], 410)
             for path in (STATE, HISTORY):
                 status, data, _ = client.call(2, path)

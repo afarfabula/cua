@@ -20,7 +20,7 @@ ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
 RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates fonts-noto-cjk sqlite3 supervisor curl procps \
-    && pip install --no-cache-dir fastapi==0.115.6 uvicorn==0.34.0 starlette==0.41.3 python-multipart==0.0.20 Pillow==11.0.0 playwright==1.51.0 \
+    && pip install --no-cache-dir fastapi==0.115.6 uvicorn==0.34.0 starlette==0.41.3 python-multipart==0.0.20 Pillow==11.0.0 numpy==2.1.3 scipy==1.14.1 playwright==1.51.0 \
     && playwright install --with-deps chromium \
     && chmod -R a+rX /opt/playwright \
     && rm -rf /var/lib/apt/lists/*

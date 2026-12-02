@@ -90,11 +90,11 @@ class ComplianceTests(unittest.TestCase):
         spec = tomllib.loads(task)
         self.assertEqual(spec["schema_version"], "1.3")
         self.assertEqual(spec["task"]["name"], "smt-ops/bom-kitting-lockin")
-        self.assertEqual(spec["task"]["version"], "0.2.2")
+        self.assertEqual(spec["task"]["version"], "0.2.3")
         self.assertEqual(spec["environment"]["network_mode"], "public")
         self.assertEqual(re.findall(r"^(?:rock_)?docker_image\s*=.*$", task, flags=re.M), [
             'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/'
-            'webide-label-l3-siriser-browserusepublic:4728-237995-v3"',
+            'webide-label-l3-siriser-browserusepublic:4728-237995-v4"',
             'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/'
             'siriser-browserusepublic:v1-4728_237995_instance"',
         ])

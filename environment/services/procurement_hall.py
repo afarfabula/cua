@@ -10,7 +10,6 @@ from environment.services.store import (
 )
 
 app = app_for("采购锁价大厅", 2, {
-    ("GET", "/"), ("GET", "/api/procurement/state"), ("GET", "/api/procurement/history"),
     ("POST", "/api/procurement/quotes/void"), ("POST", "/api/procurement/window/lock"),
 })
 TERMS = {"currency": "CNY", "standard_lead_increment_days": 1, "standard_price_increment_percent": 3,
