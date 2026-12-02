@@ -1,0 +1,1 @@
+{"score": 0.0, "hard_gates": {"G1": true, "G2": true, "G3": true, "G4": true, "G5": true}, "total_cents": 1306296, "anchors": {"C_opt": 707784, "C_naive": 867378, "FLOOR": 0, "EXP": 1.0}}
