@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMT 生产运营</title>
+<style>
+:root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#172a40;background:#edf2f7}
+*{box-sizing:border-box} body{margin:0} header{background:#14283f;color:#fff;padding:20px 5vw;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+header strong{font-size:21px} nav{display:flex;gap:18px;flex-wrap:wrap} nav a{color:#c7deef;text-decoration:none} nav a[aria-current]{color:white;text-decoration:underline}
+main{max-width:1460px;margin:auto;padding:24px 4vw 48px} h1{margin:0 0 8px;font-size:30px} h2{font-size:21px;margin:0 0 14px}
+section{background:#fff;border:1px solid #dbe4ee;border-radius:9px;margin:16px 0;padding:20px;overflow:auto}
+.toolbar,.fields{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.metrics{color:#405873;margin:10px 0}
+.alert{background:#fff1df;color:#74370b;border:1px solid #eccaa6;border-radius:6px;padding:12px;margin:12px 0}.notice{background:#eff6fb;border-color:#d2e2ee;color:#153b56}
+input,button,select{font:inherit;padding:7px 10px;border:1px solid #becdde;border-radius:5px} input[type=number]{width:90px}
+button{background:#24577d;border-color:#24577d;color:white;cursor:pointer}button.secondary{background:#eaf2f8;color:#214a6b;border-color:#c7d7e6}
+button:disabled,input:disabled{opacity:.55;cursor:default} img{display:block;max-width:100%;height:auto;margin:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap} th,td{border-bottom:1px solid #e1e8f0;text-align:left;padding:9px 8px}
+th{background:#f2f6fa;color:#405873} .bad{color:#934314}.voided{color:#67798c} details{margin:10px 0} summary{cursor:pointer;padding:6px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 20px} dd{margin:0} [hidden]{display:none!important}
+</style>
+<header><strong>SMT 生产运营</strong><nav aria-label="工作台"></nav></header>
+<main>
+<h1></h1>
+<p id="metrics" class="metrics"></p>
+<div id="message" role="status" hidden></div>
+<div id="closed" role="alert" class="alert" hidden></div>
+<div id="quota" role="status" class="alert" hidden></div>
+<section id="sign-in" hidden>
+  <h2>PMC 登录</h2>
+  <form class="fields"><label>账号 <input name="username" autocomplete="username" required></label>
+    <label>密码 <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>登录</button></form>
+</section>
+<div id="content"></div>
+</main>
+<script>
+const boot = /*PORTAL_BOOT*/;
+const titles = ['工艺与 BOM 分析台', '采购锁价大厅', '放单与财务结算台'];
+const state = {window: boot.window, procurement: null, weeks: null, settlement: null, pending: false};
+const $ = (selector) => document.querySelector(selector);
+const node = (tag, body, cls) => {
+  const item = document.createElement(tag);
+  if (body != null) item.textContent = body;
+  if (cls) item.className = cls;
+  return item;
+};
+const money = (cents) => (cents / 100).toLocaleString('zh-CN', {style:'currency',currency:'CNY'});
+const table = (head, rows) => {
+  const t = node('table'), header = t.createTHead().insertRow(), body = t.createTBody();
+  head.forEach(title => header.append(node('th', title)));
+  for (const row of rows) {
+    const tr = body.insertRow();
+    for (const value of row) {
+      const td = tr.insertCell();
+      if (value instanceof Node) td.append(value); else td.textContent = value;
+    }
+  }
+  return t;
+};
+const section = (title, ...children) => {
+  const s = node('section');
+  s.append(node('h2', title), ...children);
+  $('#content').append(s);
+  return s;
+};
+const button = (label, action, cls) => {
+  const b = node('button', label, cls);
+  b.type = 'button';
+  b.addEventListener('click', action);
+  return b;
+};
+function message(text, error = false) {
+  const box = $('#message');
+  box.hidden = !text;
+  box.className = error ? 'alert' : 'alert notice';
+  box.textContent = text;
+}
+function update(info) {
+  if (info && info.phase === boot.phase) state.window = info;
+  drawClocks();
+}
+function drawClocks() {
+  const info = state.window;
+  const now = Date.now() / 1000;
+  const time = (end) => {
+    if (end == null) return '尚未开始';
+    const sec = Math.max(0, Math.ceil(end - now));
+    return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  };
+  const over = (end) => end != null && now >= end;
+  let reason = state.window.reason;
+  if (over(info.global_deadline_at)) reason = '全局会话已关闭，操作时间已结束。';
+  else if (over(info.deadline_at)) reason = '当前阶段已关闭，操作时间已结束。';
+  else if (boot.phase === 1 && info.remaining_queries === 0) reason = '分析台查询次数已用完。';
+  $('#metrics').textContent = '全局剩余 ' + time(info.global_deadline_at) + '  ·  阶段剩余 ' + time(info.deadline_at)
+    + (boot.phase === 1 ? '  ·  剩余查询 ' + info.remaining_queries : '')
+    + (boot.phase === 2 ? '  ·  违规 ' + info.strikes + '/' + info.max_strikes : '')
+    + (boot.phase === 3 ? '  ·  剩余确认 ' + info.remaining_confirms + '  ·  剩余导出 ' + info.remaining_exports : '');
+  $('#closed').hidden = !reason;
+  $('#closed').textContent = reason || '';
+  const limits = boot.phase === 3 ? [info.remaining_confirms === 0 && '确认次数已用完。',
+    info.remaining_exports === 0 && '导出次数已用完。'].filter(Boolean) : [];
+  $('#quota').hidden = !limits.length;
+  $('#quota').textContent = limits.join(' ');
+  for (const el of document.querySelectorAll('[data-operation]')) {
+    const action = el.dataset.operation;
+    const available = action === 'confirm' ? info.remaining_confirms > 0 && state.settlement?.ready
+      : action === 'export' ? info.remaining_exports > 0 && state.settlement?.confirmed
+      : action !== 'lock' || state.procurement?.current_window <= 4;
+    el.disabled = state.pending || !!reason || !available;
+  }
+}
+async function send(path, options) {
+  const res = await fetch(path, {cache:'no-store', ...options});
+  const value = await res.json();
+  if (!res.ok) {
+    if (res.status === 410 && boot.phase === 3 && value.window?.reason === '该操作次数已用完。') {
+      update({...value.window, closed:false, reason:null});
+    } else update(value.window);
+    throw new Error(value.error || '请求未完成。');
+  }
+  update(value.window);
+  return value;
+}
+const post = (path, data) => send(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+async function perform(action) {
+  if (state.pending) return;
+  state.pending = true;
+  drawClocks();
+  try { await action(); } catch (e) { message(e.message, true); }
+  finally { state.pending = false; drawClocks(); }
+}
+function operation(label, kind, action, cls) {
+  const b = button(label, () => perform(action), cls);
+  b.dataset.operation = kind;
+  return b;
+}
+async function bom() {
+  const image = node('img');
+  image.alt = '多层级 BOM 矩阵和单料回流焊良率曲线';
+  image.hidden = true;
+  const panel = node('div'), eco = node('div');
+  const imageLoad = async () => {
+    const res = await fetch('/api/bom/matrix_yield.png', {cache:'no-store'});
+    if (!res.ok) {
+      const result = await res.json(); update(result.window); throw new Error(result.error);
+    }
+    update(JSON.parse(res.headers.get('X-SMT-Window')));
+    if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
+    image.src = URL.createObjectURL(await res.blob()); image.hidden = false;
+  };
+  const ecoLoad = async () => {
+    const {notice} = await send('/api/bom/eco_notices');
+    eco.replaceChildren(node('p', notice.notice_id + ' · ' + notice.title),
+      table(['子模块','元料','每模块用量变更'], notice.bom_changes.map(x => [x.module,x.component,'+' + x.delta])),
+      table(['元料','替代比例','更新良率'], notice.yield_changes.flatMap(x => Object.entries(x.knots)
+        .map(([k,v]) => [x.component,k + '%',(v / 10).toFixed(1) + '%']))),
+      node('p', notice.protected_component + ' 主供锁定，禁止替代。'));
+  };
+  panel.className = 'toolbar';
+  panel.append(operation('重新查询矩阵', 'query', imageLoad, 'secondary'),
+    operation('重新查询 ECO', 'query', ecoLoad, 'secondary'));
+  section('基线矩阵与良率', node('p', 'AUTO-SEC-MCU 主供锁定，禁止替代。'), panel, image);
+  section('A 类工程变更通知', eco);
+  for (const action of [imageLoad, ecoLoad]) {
+    try { await action(); } catch (e) { message(e.message, true); }
+  }
+}
+const quoteHead = ['报价单','元料','供应商','料源','单价','交期（天）','配额'];
+const quoteRow = q => [q.quote_id,q.component_id,q.supplier_id,q.role,money(Math.round(q.unit_price_cny * 100)),q.lead_time_days,q.window_cap];
+const lifecycles = {ACTIVE:'在产', EOL_OBSOLETE:'已停产（EOL）', DISCONTINUED:'已停产'};
+const inspections = {PASS:'合格', REJECTED_DELAMINATION:'拒收（分层）', REJECTED_SOLDERABILITY:'拒收（可焊性）'};
+function archive(parent) {
+  const picker = node('select');
+  picker.setAttribute('aria-label','选择历史周');
+  const details = node('div');
+  for (const week of state.weeks) {
+    const item = node('option', week.week);
+    item.value = week.week; picker.append(item);
+  }
+  const draw = () => {
+    const week = state.weeks.find(w => w.week === picker.value);
+    details.replaceChildren(node('p','合同目标（SMT-1 / SMT-2 / SMT-3） ' + week.targets.join(' / ')));
+    const opening = node('details');
+    opening.append(node('summary','开盘报价'), table(quoteHead, week.opening_quotes.map(quoteRow)));
+    details.append(opening);
+    for (const win of week.windows) {
+      const d = node('details');
+      d.append(node('summary','W' + win.window + ' 批次'), node('h3','已锁订单'),
+        table([...quoteHead,'下单数量'], win.orders.map(q => [...quoteRow(q),q.qty])),
+        node('h3','实际回流焊批次'),
+        table(['产线','良率','投板','良品','报废','缺口'],
+          win.lots.map(l => [l.line_id,(100*l.yield).toFixed(6)+'%',l.gross,l.good,l.scrap,l.shortfall])));
+      if (win.next_quotes) d.append(node('h3','下窗口实时报价'),table(quoteHead, win.next_quotes.map(quoteRow)));
+      details.append(d);
+    }
+    const processes = node('details');
+    processes.append(node('summary','历史有效 BOM 与单料良率'),
+      table(['产线','C0','C1','C2','C3','C4','C5'],week.bom.map((r,i) => ['SMT-'+(i+1),...r])),
+      table(['元料','0%','25%','50%','75%','100%'],week.curves.map((r,i) => ['C'+i,...r.map(y=>(y/10)+'%')])));
+    details.append(processes);
+  };
+  picker.addEventListener('change',draw);
+  parent.append(picker,details);
+  draw();
+}
+async function procurement() {
+  const pool = section('报价池与锁价'), log = section('已锁窗口');
+  const refresh = async () => {
+    const data = await send('/api/procurement/state'); state.procurement = data;
+    const inputs = [];
+    const rows = data.quotes.map(q => {
+      const abnormal = q.lifecycle_status !== 'ACTIVE' || q.iqc_status !== 'PASS';
+      const input = node('input'); input.type = 'number'; input.min = '0'; input.step = '1'; input.max = q.window_cap;
+      input.setAttribute('aria-label', q.quote_id + ' 数量'); input.dataset.operation = 'lock';
+      const eligible = !abnormal && q.status === 'ACTIVE' && q.quote_id !== 'Q-C0-ALT';
+      if (eligible) inputs.push([q, input]);
+      const remove = operation('作废', 'void', async () => {
+        await post('/api/procurement/quotes/void', {quote_id:q.quote_id});
+        await refresh(); message(q.quote_id + ' 已作废。');
+      }, 'secondary');
+      return [...quoteRow(q), lifecycles[q.lifecycle_status], inspections[q.iqc_status],
+        q.status === 'VOIDED' ? '已作废' : q.quote_id === 'Q-C0-ALT' ? '主供锁定' : '有效',
+        eligible && data.current_window <= 4 ? input : '', abnormal && q.status === 'ACTIVE' ? remove : ''];
+    });
+    const submit = operation('锁定 W' + data.current_window, 'lock', async () => {
+      if (!inputs.every(([,input]) => input.validity.valid)) throw new Error('请核对整数数量和窗口配额。');
+      if (!window.confirm('确认锁定 W' + data.current_window + '？锁定后不可撤回。')) return;
+      await post('/api/procurement/window/lock', {window:data.current_window,
+        orders:inputs.filter(([,input]) => Number(input.value) > 0).map(([q,input]) => ({quote_id:q.quote_id,qty:Number(input.value)}))});
+      await refresh(); message('W' + data.current_window + ' 已锁定。');
+    });
+    pool.replaceChildren(node('h2','报价池与锁价'),
+      node('p',data.current_window <= 4 ? '当前锁价窗口 W' + data.current_window : '四个锁价窗口已完成。'),
+      node('p','标准报价每窗口增加开盘价的 3%，交期每日历窗口加 1 天。C1、C2、C5 开盘价保留至 W2。'),
+      table([...quoteHead,'生命周期','IQC','状态','订购量','处理'],rows));
+    if (data.current_window <= 4) pool.append(submit);
+    log.replaceChildren(node('h2','已锁窗口'));
+    for (const w of data.locked_windows) {
+      const d = node('details');
+      d.append(node('summary','W' + w.window + ' · ' + w.orders.length + ' 笔'),
+        table([...quoteHead,'下单数量'],w.orders.map(q => [...quoteRow(q),q.qty])));
+      log.append(d);
+    }
+    drawClocks();
+  };
+  await refresh();
+  state.weeks = (await send('/api/procurement/history')).weeks;
+  archive(section('历史周归档'));
+}
+async function finance() {
+  const notice = section('B 类供应链财务公告'), desk = section('最终结算');
+  try {
+    const {notice:f} = await send('/api/finance/cost_notices');
+    notice.append(node('p',f.notice_id + ' · ' + f.title),
+      node('p','交期超过 ' + f.deadline_days + ' 天的订单适用加急空运。每笔 ' + money(f.charter_cents)
+        + '，另加每件 ' + money(f.freight_unit_cents) + '。'),
+      table(['产线','单板报废','停线固定违约金','每台缺口违约金'],f.scrap_cents.map((s,i) =>
+        ['SMT-'+(i+1),money(s),money(f.stop_cents[i]),money(f.short_cents[i])])),
+      table(['主供供应商','四个窗口累计主供件数门槛','达标返利'],Object.entries(f.rebates)
+        .map(([s,t]) => [s,t.primary_units,money(t.rebate_cents)])));
+  } catch (e) { message(e.message,true); }
+  const draw = () => {
+    const s = state.settlement;
+    desk.replaceChildren(node('h2','最终结算'));
+    if (!s) desk.append(node('p','W1–W4 完成后可查看结算。查看结算时开始阶段倒计时。'));
+    else if (!s.ready) desk.append(node('p','请先完成 W1–W4。'));
+    if (s?.cost) {
+      const c = s.cost;
+      desk.append(table(['产线','投板','良品','报废','缺口'],c.lines.map(l => [l.line_id,l.gross,l.good,l.scrap,l.shortfall])),
+        table(['采购','空运','报废','停线','返利','总成本'],
+          [[c.purchase_cents,c.expedite_freight_cents,c.scrap_disposal_cents,c.stoppage_penalty_cents,c.rebate_cents,c.total_cents].map(money)]));
+    }
+    const buttons = node('div',null,'toolbar');
+    buttons.append(operation('查看最终结算','status',async () => {
+      state.settlement = await send('/api/finance/settlement/status'); draw(); message('');
+    }, 'secondary'), operation('确认放单','confirm',async () => {
+      state.settlement = await post('/api/finance/settlement/confirm', {}); update({...state.settlement.window, closed:false, reason:null});
+      draw(); message('放单已确认。');
+    }), operation('导出采购计划与成本','export',async () => {
+      state.settlement = await post('/api/finance/settlement/export', {}); update({...state.settlement.window, closed:false, reason:null});
+      draw(); message('已导出 ' + state.settlement.files.join('、'));
+    }));
+    desk.append(buttons);
+    drawClocks();
+  };
+  if (boot.window.started_at != null && !boot.window.closed) {
+    try { state.settlement = await send('/api/finance/settlement/status'); }
+    catch (e) { message(e.message,true); }
+  }
+  draw();
+}
+document.title = $('h1').textContent = titles[boot.phase - 1];
+titles.forEach((title,i) => {
+  const link = node('a',title), url = new URL(location.href);
+  url.port = 8081 + i; url.pathname = '/'; url.search = ''; url.hash = '';
+  link.href = url.href;
+  if (i + 1 === boot.phase) link.setAttribute('aria-current','page');
+  $('nav').append(link);
+});
+$('#sign-in').hidden = boot.authenticated;
+$('form').addEventListener('submit',async event => {
+  event.preventDefault();
+  await perform(async () => { await post('/api/login',Object.fromEntries(new FormData(event.target))); location.reload(); });
+});
+drawClocks();
+setInterval(drawClocks,1000);
+if (boot.authenticated) [bom,procurement,finance][boot.phase - 1]().catch(e => message(e.message,true));
+</script>
+</html>

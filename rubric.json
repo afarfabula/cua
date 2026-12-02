@@ -1,0 +1,18 @@
+{
+  "subjective_items": "无主观项",
+  "currency_unit": "CNY cents",
+  "anchors": {
+    "C_opt": 440294,
+    "C_naive": 581925,
+    "FLOOR": 4,
+    "EXP": 2.2
+  },
+  "formula": "g_hard * clip((100 * (C_naive - C_total) / (C_naive - C_opt) + FLOOR) / (100 + FLOOR), 0, 1) ** EXP",
+  "hard_gates": {
+    "G1": "异常报价全部作废，正常报价无作废，锁单未使用异常报价",
+    "G2": "车规安全芯片零替代，四个窗口按序锁价，采购未被锁定且市场回放一致",
+    "G3": "W4 后确认放单，记录与回放结算一致",
+    "G4": "采购计划已导出，结构和窗口订单与回放一致",
+    "G5": "成本汇总已导出，结构和金额及产线实绩与回放一致"
+  }
+}
