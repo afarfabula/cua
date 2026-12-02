@@ -1,0 +1,11 @@
+{
+  "reward": 1.0,
+  "gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G6": true
+  },
+  "net_profit_cny": 824
+}
