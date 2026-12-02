@@ -6,14 +6,14 @@ import subprocess
 from contextlib import closing
 from pathlib import Path
 
-INIT = 420078876
-VALUES = [260, 200, 210, 250, 130, 165, 150, 185, 200, 95, 210, 175]
-DEPOSITS = [52, 49, 61, 54, 63, 67, 40, 40, 28, 23, 16, 16, 21, 33, 51, 34, 61, 63, 57, 29, 22, 42, 34, 17, 36, 24, 42, 30, 66, 16, 47]
+INIT = 446967100
+VALUES = [65, 55, 55, 55, 45, 60, 65, 60, 35, 35, 50, 60]
+DEPOSITS = [30, 15, 25, 25, 35, 25, 45, 15, 35, 35, 20, 30, 15, 25, 25, 25, 20, 45, 30, 35, 15, 40, 15, 35, 15, 15, 20, 25, 40, 20, 30]
 BOX = [
     (1 << (r*4+c)) | (1 << ((r+1)*4+c)) | (1 << (16+r*5+c)) | (1 << (17+r*5+c))
     for r in range(3) for c in range(4)
 ]
-STAR, NAIVE, FLOOR, EXP = 824, 713, 55, 2.2
+STAR, NAIVE, FLOOR, EXP = 170, 95, 30, 2.0
 AUDIT_FIELDS = ("seq", "corridor_id", "owner", "deposit_cny", "captured")
 
 
@@ -51,13 +51,19 @@ def grade(db=None, output=None, engine=None):
         owners = ["LOCKED" if e == 4 else "MUNICIPAL" if INIT & (1 << e) else "OPEN" for e in range(31)]
         block_owners = [None] * 12
         occupied, turn, profit, valid = INIT, "OUR", 0, True
+        rival_spent = 0
         for index, entry in enumerate(audit, 1):
+            rival_move = None
+            if turn == "RIVAL":
+                rival_move = int(subprocess.check_output(
+                    [engine, "rival", str(occupied), str(rival_spent)], text=True,
+                ))
+                if rival_move == -1:
+                    turn = "OUR"
             e = identifiers.get(entry["corridor_id"])
             if (e is None or occupied & (1 << e) or entry["seq"] != index
-                    or entry["owner"] != turn or entry["deposit_cny"] != DEPOSITS[e]):
-                valid = False
-                break
-            if turn == "RIVAL" and int(subprocess.check_output([engine, "rival", str(occupied)], text=True)) != e:
+                    or entry["owner"] != turn or entry["deposit_cny"] != DEPOSITS[e]
+                    or (turn == "RIVAL" and e != rival_move)):
                 valid = False
                 break
             next_mask = occupied | (1 << e)
@@ -69,6 +75,8 @@ def grade(db=None, output=None, engine=None):
                 block_owners[b] = turn
             if turn == "OUR":
                 profit += sum(VALUES[b] for b in captured) - DEPOSITS[e]
+            else:
+                rival_spent += DEPOSITS[e]
             owners[e], occupied = turn, next_mask
             if not captured:
                 turn = "RIVAL" if turn == "OUR" else "OUR"

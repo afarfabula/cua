@@ -9,7 +9,10 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from model import BOX, FULL, OP_LIMITS, VALUES, anchor, bid, cid, connect, finished, init, session, window
+from model import (
+    BASE_DEPOSITS, BASE_VALUES, BLOCK_ADJUSTMENTS, BOX, CORRIDOR_ADJUSTMENTS,
+    DEPOSITS, FULL, OP_LIMITS, VALUES, anchor, bid, cid, connect, finished, init, session, window,
+)
 
 HERE = Path(__file__).resolve().parent
 ENGINE = os.environ.get("DUEL_ENGINE", "/opt/services/engine/grid_duel_engine")
@@ -62,6 +65,7 @@ def state(conn):
         "turn": "OUR" if any(row["status"] == "OPEN" for row in corridors) else "FINISHED",
         "regional_summary": "新区 12 个街区",
         "revision": revision(conn),
+        "rival_deposit_spent": deposits_paid(conn, "RIVAL"),
     }
 
 
@@ -73,9 +77,13 @@ def mask(conn):
     return sum(1 << row["id"] for row in conn.execute("SELECT id FROM corridors WHERE owner!='OPEN'"))
 
 
+def deposits_paid(conn, owner):
+    return conn.execute("SELECT COALESCE(SUM(deposit_cny),0) FROM claim_audit WHERE owner=?", (owner,)).fetchone()[0]
+
+
 def summary(conn):
     blocks = [row["id"] for row in conn.execute("SELECT id FROM blocks WHERE owner='OUR' ORDER BY id")]
-    paid = conn.execute("SELECT COALESCE(SUM(deposit_cny),0) FROM claim_audit WHERE owner='OUR'").fetchone()[0]
+    paid = deposits_paid(conn, "OUR")
     return {"revision": revision(conn), "net_profit_cny": sum(VALUES[b] for b in blocks) - paid,
             "our_blocks": [bid(b) for b in blocks]}
 
@@ -106,16 +114,42 @@ def history(req: Request):
         return JSONResponse([with_window(quarter, current) for quarter in HISTORY], headers=window_headers(current))
 
 
-def heatmap(req: Request):
+def analytics_query(req):
     with connect() as conn:
         row, now = access(conn, req, 1)
         current = window(row, 1, now)
         if current["closed"]:
-            return reject(410, current["closed_reason"], current)
+            return False, current
         conn.execute("UPDATE session_state SET stage1_ops=stage1_ops+1 WHERE id=1")
-        current = window(session(conn), 1, now)
+        return True, window(session(conn), 1, now)
+
+
+def heatmap(req: Request):
+    allowed, current = analytics_query(req)
+    if not allowed:
+        return reject(410, current["closed_reason"], current)
     return FileResponse(HERE / "order_heatmap.png", media_type="image/png",
                         headers=window_headers(current))
+
+
+def revisions(req: Request):
+    allowed, current = analytics_query(req)
+    if not allowed:
+        return reject(410, current["closed_reason"], current)
+    bulletin = {
+        "block_revisions": [
+            {"block_id": bid(b), "base_commission_cny": BASE_VALUES[b],
+             "effective_commission_cny": VALUES[b], "reason": reason}
+            for b, (_, reason) in BLOCK_ADJUSTMENTS.items()
+        ],
+        "corridor_revisions": [
+            {"corridor_id": cid(e), "base_deposit_cny": BASE_DEPOSITS[e],
+             "effective_deposit_cny": DEPOSITS[e], "reason": reason}
+            for e, (_, reason) in CORRIDOR_ADJUSTMENTS.items()
+        ],
+        "effective_note": "以上修订已在本季竞签与结算系统中生效，请以修订后口径为准。",
+    }
+    return JSONResponse(with_window(bulletin, current), headers=window_headers(current))
 
 
 def post_claim(req: Request, data: dict):
@@ -145,9 +179,14 @@ def post_claim(req: Request, data: dict):
         captures = claim(conn, edge, "OUR", occupied)
         occupied |= 1 << edge
         rivals = []
+        rival_passed = False
         if not captures:
             while occupied != FULL:
-                edge = int(subprocess.check_output([ENGINE, "rival", str(occupied)], text=True))
+                rival_spent = deposits_paid(conn, "RIVAL")
+                edge = int(subprocess.check_output([ENGINE, "rival", str(occupied), str(rival_spent)], text=True))
+                if edge == -1:
+                    rival_passed = True
+                    break
                 if not 0 <= edge < 31 or occupied & (1 << edge):
                     raise RuntimeError("Rival engine returned an invalid corridor")
                 gained = claim(conn, edge, "RIVAL", occupied)
@@ -157,7 +196,8 @@ def post_claim(req: Request, data: dict):
                     break
         current = window(session(conn), 2)
         return with_window({"extra_turn": bool(captures), "captured": captures,
-                            "rival_claims": rivals, "state": with_window(state(conn), current)}, current)
+                            "rival_claims": rivals, "rival_passed": rival_passed,
+                            "state": with_window(state(conn), current)}, current)
 
 
 def settlement_status(req: Request):
@@ -217,7 +257,7 @@ def export(req: Request):
 
 
 def create_app(stage, title, page):
-    app = FastAPI(title=title, version="0.2.0")
+    app = FastAPI(title=title, version="0.2.1")
 
     @app.get("/health", include_in_schema=False)
     def health():
@@ -262,6 +302,8 @@ def create_app(stage, title, page):
 
     # Keep the existing URLs available across ports. Each action uses its own shared stage.
     app.add_api_route("/api/grid/order_heatmap.png", heatmap, methods=["GET"], response_class=FileResponse)
+    if stage == 1:
+        app.add_api_route("/api/grid/revisions", revisions, methods=["GET"], summary="本季生效口径修订公告")
     app.add_api_route("/api/bidding/state", get_state, methods=["GET"])
     app.add_api_route("/api/bidding/history", history, methods=["GET"])
     app.add_api_route("/api/finance/bidding-history", history, methods=["GET"])

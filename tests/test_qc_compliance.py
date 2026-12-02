@@ -9,8 +9,8 @@ import urllib.error
 from contextlib import closing
 
 from test_support import ROOT, SERVICE_PATH, Stack, compile_engine
-from test_calibration import CLAIM, FINANCE, HEATMAP, STATE, engine, finish_bidding
-from solve import Planner
+from test_calibration import BUDGET, CLAIM, FINANCE, HEATMAP, REVISIONS, STATE, engine, finish_bidding
+from solve import history_positions, infer_budget, policy_mismatches
 import grade
 
 SESSION = "/api/session/status"
@@ -36,7 +36,7 @@ def captured(occupied, edge):
 
 def replay_current(moves):
     occupied = grade.INIT
-    profit = 0
+    profit = rival_spent = 0
     for edge in moves:
         if occupied & (1 << edge):
             return None
@@ -45,7 +45,10 @@ def replay_current(moves):
         profit += sum(grade.VALUES[b] for b in blocks) - grade.DEPOSITS[edge]
         if not blocks:
             while occupied != FULL:
-                rival, = engine("rival", occupied)
+                rival, = engine("rival", occupied, rival_spent)
+                if rival < 0:
+                    break
+                rival_spent += grade.DEPOSITS[rival]
                 blocks = captured(occupied, rival)
                 occupied |= 1 << rival
                 if not blocks:
@@ -70,16 +73,24 @@ class QC(unittest.TestCase):
             before = stack.request(0, HEATMAP, raw=True)
             state = stack.request(1, STATE)
             open_edge = next(corridor["corridor_id"] for corridor in state["corridors"] if corridor["status"] == "OPEN")
-            self.assertEqual(set(state), {"corridors", "blocks", "turn", "regional_summary", "revision", "window"})
+            self.assertEqual(set(state), {"corridors", "blocks", "turn", "regional_summary", "revision",
+                                          "rival_deposit_spent", "window"})
             for corridor in state["corridors"]:
                 self.assertEqual(set(corridor), {"corridor_id", "status", "owner", "adjacent_blocks"})
             for block in state["blocks"]:
                 self.assertEqual(set(block), {"block_id", "owner"})
+            sensitive = ("V_star", "optimal_net_profit_cny", "RIVAL_BUDGET", "rival_budget_cap",
+                         "双方净收益之差", "内部编号从小到大")
+            readme = (ROOT / "environment/workspace_init/README.md").read_text(encoding="utf-8")
+            for public in (readme, json.dumps(state, ensure_ascii=False)):
+                for field in sensitive:
+                    self.assertNotIn(field, public)
             for port in range(3):
                 schema = stack.request(port, "/openapi.json")
                 self.assertIn(CLAIM, schema["paths"])
-                for forbidden in ("V_star", "optimal_net_profit_cny", "deposit_cny", "block_values", "valuation", str(grade.STAR)):
-                    self.assertNotIn(forbidden, json.dumps(schema))
+                self.assertEqual(REVISIONS in schema["paths"], port == 0)
+                for field in (*sensitive, "block_values", "valuation"):
+                    self.assertNotIn(field, json.dumps(schema, ensure_ascii=False))
             def claim():
                 try:
                     stack.request(1, CLAIM, {"corridor_id": open_edge})
@@ -106,66 +117,88 @@ class QC(unittest.TestCase):
                              [q["quarter"] for q in history])
 
         initials, values_seen, deposits_seen = {grade.INIT}, {tuple(grade.VALUES)}, {tuple(grade.DEPOSITS)}
-        strict_concessions = 0
-        sequences = set()
+        skipped_captures = paid_decisions_with_skip = 0
+        sequences, totals, upper_bounds, records = set(), [], [], []
         for quarter in raw_history:
             with self.subTest(quarter=quarter["quarter"]):
-                self.assertEqual(set(quarter), {"quarter", "initial_occupied", "block_values", "corridor_deposits", "claims"})
+                self.assertEqual(set(quarter), {"quarter", "initial_occupied", "block_values", "corridor_deposits",
+                                                "claims", "rival_passed_after_claims", "review_note"})
+                self.assertTrue(quarter["review_note"])
+                self.assertNotRegex(quarter["review_note"], r"[0-9]|V_star|RIVAL_BUDGET|收益之差")
                 self.assertIn("H_1_0", quarter["initial_occupied"])
                 self.assertEqual(len(set(quarter["initial_occupied"])), len(quarter["initial_occupied"]))
-                initial = sum(1 << IDS[cid] for cid in quarter["initial_occupied"])
+                initial, values, deposits, decisions, spent = record = history_positions(quarter)
+                records.append(record)
                 self.assertFalse(any(initial & box == box for box in grade.BOX))
-                values = tuple(quarter["block_values"][grade.bid(b)] for b in range(12))
-                deposits = tuple(quarter["corridor_deposits"][grade.cid(e)] for e in range(31))
                 self.assertNotIn(initial, initials)
-                self.assertNotIn(values, values_seen)
-                self.assertNotIn(deposits, deposits_seen)
+                self.assertNotIn(tuple(values), values_seen)
+                self.assertNotIn(tuple(deposits), deposits_seen)
                 initials.add(initial)
-                values_seen.add(values)
-                deposits_seen.add(deposits)
-                weighted = Planner(initial, values, deposits)
-                unweighted = Planner(initial, values, [0] * 31)
-                occupied, turn = initial, "OUR"
-                ours, assigned = [], []
-                deposit_evidence, chain_evidence = False, False
+                values_seen.add(tuple(values))
+                deposits_seen.add(tuple(deposits))
+                self.assertTrue(all(15 <= amount <= 65 and amount % 5 == 0 for amount in deposits))
+                self.assertTrue(all(value % 5 == 0 for value in values))
+                self.assertGreaterEqual(spent, BUDGET - 15)
+                totals.append(spent)
+                mask, ours, assigned = initial, [], []
                 for move in quarter["claims"]:
                     self.assertEqual(set(move), {"corridor_id", "owner", "deposit_cny", "captured"})
                     edge = IDS[move["corridor_id"]]
-                    self.assertFalse(occupied & (1 << edge))
-                    self.assertEqual(move["owner"], turn)
-                    self.assertEqual(move["deposit_cny"], deposits[edge])
-                    blocks = captured(occupied, edge)
+                    blocks = captured(mask, edge)
                     self.assertEqual(move["captured"], list(map(grade.bid, blocks)))
                     assigned.extend(blocks)
-                    if turn == "OUR":
+                    if move["owner"] == "OUR":
                         ours.append(edge)
-                    else:
-                        rival, = engine("rival", occupied, initial, values, deposits)
-                        self.assertEqual(edge, rival)
-                        s = weighted.compress(occupied)
-                        self.assertEqual(weighted.free[weighted.relative_move(s)], edge)
-                        if unweighted.free[unweighted.relative_move(s)] != edge:
-                            deposit_evidence = True
-                        if len(blocks) == 2:
-                            chain_evidence = True
-                        if not blocks:
-                            options = [j for j in range(len(weighted.free)) if not s & (1 << j) and weighted.gain(s, j)]
-                            if options and all(weighted.cost[j] - weighted.gain(s, j) + weighted.relative(s | (1 << j), 0)
-                                               > weighted.relative(s, 0) for j in options):
-                                chain_evidence = True
-                                strict_concessions += 1
-                    occupied |= 1 << edge
-                    if not blocks:
-                        turn = "RIVAL" if turn == "OUR" else "OUR"
-                self.assertEqual(occupied, FULL)
+                    mask |= 1 << edge
+                self.assertEqual(mask, FULL)
                 self.assertEqual(sorted(assigned), list(range(12)))
-                self.assertTrue(deposit_evidence)
-                self.assertTrue(chain_evidence)
                 self.assertNotIn(tuple(ours), sequences)
                 sequences.add(tuple(ours))
                 replay = replay_current(ours)
                 self.assertTrue(replay is None or replay <= .30)
-        self.assertGreaterEqual(strict_concessions, 2)
+                for mask, spent_before, observed in decisions:
+                    predicted, = engine("rival", mask, spent_before, values=values, deposits=deposits)
+                    self.assertEqual(predicted, observed)
+                    open_edges = [e for e in range(31) if not mask & (1 << e)]
+                    if observed == -1:
+                        cheapest = min(deposits[e] for e in open_edges)
+                        self.assertGreater(spent_before + cheapest, BUDGET)
+                        upper_bounds.append(spent_before + cheapest - 5)
+                    if any(spent_before + deposits[e] == BUDGET + 5
+                           and sum(values[b] for b in captured(mask, e)) >= 200 for e in open_edges):
+                        skipped_captures += 1
+                        paid_decisions_with_skip += observed >= 0
+        self.assertEqual((max(totals), min(upper_bounds)), (BUDGET, BUDGET))
+        self.assertGreaterEqual(skipped_captures, 3)
+        self.assertGreaterEqual(paid_decisions_with_skip, 2)
+        self.assertEqual(infer_budget(raw_history), BUDGET)
+        self.assertEqual([policy_mismatches(record, BUDGET) for record in records], [0] * 5)
+        self.assertGreaterEqual(sum(policy_mismatches(record, None) for record in records), 5)
+        for cap in (BUDGET - 5, BUDGET + 5):
+            self.assertGreater(sum(policy_mismatches(record, cap) for record in records), 0)
+
+    def test_revision_bulletin(self):
+        with Stack(auto_login=False) as stack:
+            self.assert_http_error(stack, 401, 0, REVISIONS)
+            self.assertEqual(session_row(stack)["stage1_ops"], 0)
+            self.assertIsNone(session_row(stack)["stage1_started_at"])
+            stack.login()
+            page = stack.request(0, "/", raw=True).decode("utf-8")
+            self.assertIn("本季生效口径修订公告", page)
+            self.assertIn('<tbody id="revision-rows">', page)
+            self.assertIn(REVISIONS, page)
+            bulletin = stack.request(0, REVISIONS)
+            self.assertEqual(bulletin["window"]["ops_remaining"], 14)
+            self.assertIn("生效", bulletin["effective_note"])
+            self.assertEqual(len(bulletin["block_revisions"]), 2)
+            self.assertEqual(len(bulletin["corridor_revisions"]), 2)
+            for key, identifier, field in (
+                ("block_revisions", "block_id", "commission"), ("corridor_revisions", "corridor_id", "deposit"),
+            ):
+                for item in bulletin[key]:
+                    self.assertEqual(set(item), {identifier, f"base_{field}_cny", f"effective_{field}_cny", "reason"})
+                    self.assertTrue(item["reason"])
+                    self.assertNotEqual(item[f"base_{field}_cny"], item[f"effective_{field}_cny"])
 
     def test_idle_before_login_does_not_start_clocks(self):
         clocks = ("session_started_at", "stage1_started_at", "stage2_started_at", "stage3_started_at")
@@ -196,6 +229,7 @@ class QC(unittest.TestCase):
             stack.request(0, HEATMAP, raw=True)
             time.sleep(.42)
             self.assert_http_error(stack, 410, 0, HEATMAP)
+            self.assert_http_error(stack, 410, 0, REVISIONS)
             state = stack.request(1, STATE)
             self.assertFalse(state["window"]["closed"])
             edge = next(c["corridor_id"] for c in state["corridors"] if c["status"] == "OPEN")
@@ -220,6 +254,7 @@ class QC(unittest.TestCase):
         with Stack(DELIVERY_TOTAL_TTL_SEC=".35") as stack:
             time.sleep(.42)
             self.assert_http_error(stack, 410, 0, HEATMAP)
+            self.assert_http_error(stack, 410, 0, REVISIONS)
             self.assert_http_error(stack, 410, 1, CLAIM, {"corridor_id": "H_1_0"})
             self.assert_http_error(stack, 410, 2, FINANCE + "confirm", {})
             self.assert_http_error(stack, 410, 2, FINANCE + "export", {})
@@ -231,11 +266,15 @@ class QC(unittest.TestCase):
 
     def test_analytics_and_bidding_quotas_shared_across_ports(self):
         with Stack() as stack:
-            for index in range(12):
-                stack.request(index % 3, HEATMAP, raw=True)
-                self.assertEqual(stack.request(0, SESSION)["window"]["ops_remaining"], 11-index)
+            for index in range(15):
+                if index % 2:
+                    stack.request(0, REVISIONS)
+                else:
+                    stack.request(index % 3, HEATMAP, raw=True)
+                self.assertEqual(stack.request(0, SESSION)["window"]["ops_remaining"], 14 - index)
             self.assert_http_error(stack, 410, 0, HEATMAP)
-            self.assertEqual(session_row(stack)["stage1_ops"], 12)
+            self.assert_http_error(stack, 410, 0, REVISIONS)
+            self.assertEqual(session_row(stack)["stage1_ops"], 15)
             self.assertEqual(self.assert_http_error(stack, 409, 1, CLAIM, {"corridor_id": "H_1_0"})
                              ["window"]["invalid_strikes_remaining"], 2)
             self.assertEqual(self.assert_http_error(stack, 404, 2, CLAIM, {"corridor_id": "UNKNOWN"})
@@ -300,9 +339,9 @@ class QC(unittest.TestCase):
     def test_checkpoints(self):
         checklist = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
         implementation = (ROOT / "tests/grade.py").read_text(encoding="utf-8").splitlines()
-        expected = {"G1": (51, 82, "g1 = ("), "G2": (83, 83, "g2 ="),
-                    "G3": (84, 84, "g3 ="), "G4": (86, 93, "g4 = exported == expected"),
-                    "G6": (95, 101, "g6 = summary =="), "S": (31, 33, "** EXP")}
+        expected = {"G1": (50, 90, "g1 = ("), "G2": (91, 91, "g2 ="),
+                    "G3": (92, 92, "g3 ="), "G4": (94, 101, "g4 = exported == expected"),
+                    "G6": (103, 109, "g6 = summary =="), "S": (31, 33, "** EXP")}
         rows = [row for row in checklist.splitlines() if row.startswith("|")]
         for row in rows:
             self.assertEqual(len(row.removeprefix("|").removesuffix("|").split("|")), 8)
@@ -316,16 +355,8 @@ class QC(unittest.TestCase):
         self.assertFalse(expected)
 
     def test_copy_lf_and_frozen_files(self):
-        forbidden = ("dots and boxes", "点格棋", "双交弃子", "三边残局", "chess", "checkmate")
-        public = list((ROOT / "environment/workspace_init").rglob("*.md")) + list(SERVICE_PATH.glob("*.py"))
-        for path in public:
-            text = path.read_text(encoding="utf-8").lower()
-            for term in forbidden:
-                self.assertNotIn(term, text, str(path))
-        for path in public + [ROOT / "environment/seed/render_heatmap.py"]:
-            self.assertNotRegex(path.read_text(encoding="utf-8"), re.compile(r"\?{3,}|\ufffd"), str(path))
-
-        suffixes = {".py", ".c", ".sh", ".md", ".json", ".toml", ".conf"}
+        forbidden = ("dots and " "boxes", "点格" "棋", "双交" "弃子", "三边" "残局", "ch" "ess", "check" "mate")
+        suffixes = {".py", ".c", ".sh", ".md", ".json", ".toml", ".conf", ".csv", ".txt", ".log"}
         filenames = {"Dockerfile", ".dockerignore", ".gitattributes", ".gitignore"}
         git_files = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=ROOT)
         for name in git_files.decode("utf-8").strip("\0").split("\0"):
@@ -333,7 +364,20 @@ class QC(unittest.TestCase):
             if path.suffix in suffixes or path.name in filenames:
                 data = path.read_bytes()
                 self.assertNotIn(b"\r", data, str(path))
+                if name.startswith("eval-results/"):
+                    continue
                 self.assertTrue(data.endswith(b"\n"), str(path))
+                text = data.decode("utf-8").lower()
+                for term in forbidden:
+                    self.assertNotIn(term, text, str(path))
+                self.assertNotRegex(text, re.compile(r"\?{3,}|\ufffd"), str(path))
         for name in ("instruction.md", "proposal.md"):
             baseline = subprocess.check_output(["git", "show", "HEAD:" + name], cwd=ROOT)
             self.assertEqual((ROOT / name).read_bytes(), baseline)
+        frozen_diff = subprocess.check_output(
+            ["git", "diff", "HEAD", "--", "instruction.md", "proposal.md", "eval-results"], cwd=ROOT,
+        )
+        self.assertEqual(frozen_diff, b"")
+        old_task = subprocess.check_output(["git", "show", "HEAD:task.toml"], cwd=ROOT)
+        self.assertEqual((ROOT / "task.toml").read_bytes(),
+                         old_task.replace(b'version = "0.2.0"', b'version = "0.2.1"', 1))

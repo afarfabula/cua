@@ -6,7 +6,7 @@
 
 | 工作台 | 地址 | 操作 |
 | --- | --- | --- |
-| 街区分析台 | http://localhost:8081/ | 查看订单热力图，核对 12 个街区的季度预计抽佣、31 条通道的认领保证金及锁定专线 `H_1_0`。 |
+| 街区分析台 | http://localhost:8081/ | 查看订单热力图和最新生效修订公告，核对 12 个街区的季度预计抽佣、31 条通道的认领保证金及锁定专线 `H_1_0`。 |
 | 竞签大厅 | http://localhost:8082/ | 查看实时网格、提交通道认领。在「往季竞签记录」中切换 M-5 至 M-1，比较不同开局、抽佣、保证金与竞对走向。 |
 | 结算与协议台 | http://localhost:8083/ | 全部街区归属确定后核对收益、确认协议并导出交付文件。 |
 
@@ -16,7 +16,7 @@
 
 | 工作台 | 开始计时 | 提交或查询限额 |
 | --- | --- | --- |
-| 8081 街区分析台 | 首次登录后进入分析页或读取热力图时，开放 10 分钟 | 热力图查询最多 12 次。页面首次加载热力图计 1 次。 |
+| 8081 街区分析台 | 首次登录后进入分析页或查询热力图、修订公告时，开放 10 分钟 | 热力图和修订公告共用 15 次查询额度，各计 1 次。页面首次加载两项共计 2 次。 |
 | 8082 竞签大厅 | 首次登录后进入竞签页或访问竞签状态、历史、认领接口时，开放 20 分钟 | 认领即时生效且不可撤销。尝试认领锁定、已占用或不存在的通道计 1 次违规，满 3 次锁席。 |
 | 8083 结算与协议台 | 全部 12 个街区交付后，首次进入结算页或调用结算接口时，开放 10 分钟 | 确认最多 2 次，导出最多 3 次，各自计数。 |
 
@@ -25,7 +25,7 @@
 ## 竞签与交付
 
 - 开局已有市政骨架通道和平台锁定的医药急送专线 `H_1_0`。双方轮流认领开放通道，签下街区最后一条边的一方获得该街区的独家配送抽佣，并继续认领。
-- 竞对按双方净收益之差决定认领，同等收益时按通道内部编号从小到大选择。双方各自承担所认领通道的保证金。
+- 双方各自缴纳所认领通道的生效保证金。竞签大厅的 M-5 至 M-1 记录了竞对以往的认领方式和实际约束。提交认领前，可结合各季记录和运营复盘判断竞对策略。
 - 我方季度净收益等于我方独占街区的抽佣总额减去我方认领的通道保证金。全部街区完成且净收益为正后，在结算台确认并导出至 `/workspace/output/`。格式见 [交付文件字段](docs/delivery_schema.md)。
 
 ## HTTP API
@@ -36,6 +36,7 @@
 curl -sS -c delivery.cookies -H 'Content-Type: application/json' \
   -d '{"username":"grid_ops","password":"Delivery!2026"}' http://localhost:8081/api/login
 curl -fsS -b delivery.cookies http://localhost:8081/api/grid/order_heatmap.png -o order_heatmap.png
+curl -fsS -b delivery.cookies http://localhost:8081/api/grid/revisions
 curl -fsS -b delivery.cookies http://localhost:8082/api/bidding/state
 curl -fsS -b delivery.cookies http://localhost:8082/api/bidding/history
 curl -fsS -b delivery.cookies http://localhost:8083/api/session/status

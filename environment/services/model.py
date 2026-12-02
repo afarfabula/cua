@@ -4,9 +4,19 @@ import sqlite3
 import time
 
 DB = os.environ.get("DELIVERY_DB", "/var/lib/delivery-ops/delivery.db")
-INIT = 420078876
-VALUES = [260, 200, 210, 250, 130, 165, 150, 185, 200, 95, 210, 175]
-DEPOSITS = [52, 49, 61, 54, 63, 67, 40, 40, 28, 23, 16, 16, 21, 33, 51, 34, 61, 63, 57, 29, 22, 42, 34, 17, 36, 24, 42, 30, 66, 16, 47]
+INIT = 446967100
+BASE_VALUES = [65, 55, 55, 60, 45, 60, 65, 30, 35, 35, 50, 60]
+BASE_DEPOSITS = [30, 15, 25, 25, 35, 25, 45, 15, 35, 35, 20, 30, 35, 25, 25, 25, 20, 45, 30, 35, 60, 40, 15, 35, 15, 15, 20, 25, 40, 20, 30]
+BLOCK_ADJUSTMENTS = {
+    3: (55, "剔除重复上报的商户订单"),
+    7: (60, "补录已确认的社区团购订单"),
+}
+CORRIDOR_ADJUSTMENTS = {
+    12: (15, "共用装卸点启用，降低履约保证金"),
+    20: (15, "复核后取消临时绕行保证金附加项"),
+}
+VALUES = [BLOCK_ADJUSTMENTS.get(b, (base,))[0] for b, base in enumerate(BASE_VALUES)]
+DEPOSITS = [CORRIDOR_ADJUSTMENTS.get(e, (base,))[0] for e, base in enumerate(BASE_DEPOSITS)]
 BOX = [
     (1 << (r*4+c)) | (1 << ((r+1)*4+c)) | (1 << (16+r*5+c)) | (1 << (17+r*5+c))
     for r in range(3) for c in range(4)
@@ -17,7 +27,7 @@ STAGE_TTL = {
     stage: float(os.environ.get(f"DELIVERY_STAGE{stage}_TTL_SEC", default))
     for stage, default in ((1, 600), (2, 1200), (3, 600))
 }
-OP_LIMITS = {"stage1_ops": 12, "invalid_strikes": 3, "confirm_ops": 2, "export_ops": 3}
+OP_LIMITS = {"stage1_ops": 15, "invalid_strikes": 3, "confirm_ops": 2, "export_ops": 3}
 QUOTA_REASON = {
     "stage1_ops": "勘察查询次数已用尽",
     "invalid_strikes": "违规操作已达上限，竞签席位已关闭",
@@ -56,7 +66,7 @@ def init():
     os.makedirs(os.path.dirname(os.path.abspath(DB)), exist_ok=True)
     with connect() as conn:
         conn.execute("PRAGMA journal_mode=WAL")
-        conn.executescript("""
+        conn.executescript(f"""
             CREATE TABLE IF NOT EXISTS corridors(
                 id INTEGER PRIMARY KEY, corridor_id TEXT UNIQUE, owner TEXT,
                 locked INTEGER, deposit_cny INTEGER
@@ -77,7 +87,7 @@ def init():
                 id INTEGER PRIMARY KEY CHECK (id=1),
                 session_token TEXT, session_started_at REAL,
                 stage1_started_at REAL, stage2_started_at REAL, stage3_started_at REAL,
-                stage1_ops INTEGER NOT NULL DEFAULT 0 CHECK (stage1_ops BETWEEN 0 AND 12),
+                stage1_ops INTEGER NOT NULL DEFAULT 0 CHECK (stage1_ops BETWEEN 0 AND {OP_LIMITS["stage1_ops"]}),
                 invalid_strikes INTEGER NOT NULL DEFAULT 0 CHECK (invalid_strikes BETWEEN 0 AND 3),
                 bidding_locked INTEGER NOT NULL DEFAULT 0 CHECK (bidding_locked IN (0, 1)),
                 confirm_ops INTEGER NOT NULL DEFAULT 0 CHECK (confirm_ops BETWEEN 0 AND 2),

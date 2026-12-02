@@ -19,6 +19,7 @@ MARKUP = """
   <div id="history-body" hidden>
     <div class="action-row history-filter"><label for="quarter">季度</label><select id="quarter"></select></div>
     <p id="preset" class="caption"></p>
+    <p id="review-note" class="caption"></p>
     <details class="history-filter"><summary>街区抽佣与通道保证金</summary><p id="past-values"></p><p id="past-deposits"></p></details>
     <div class="table-scroll"><table><thead><tr><th>顺序</th><th>通道</th><th>认领方</th><th>保证金（元）</th><th>交付街区</th></tr></thead><tbody id="history-claims"></tbody></table></div>
   </div>
@@ -111,7 +112,8 @@ async function submit(identifier) {
     const result = await api('/api/bidding/claim', {corridor_id:identifier});
     draw(result.state);
     const rival = result.rival_claims.map(item => item.corridor_id).join('、');
-    message('已认领 ' + identifier + (rival ? ' · 竞对认领 ' + rival : result.extra_turn ? ' · 我方继续认领' : ''));
+    message('已认领 ' + identifier + (rival ? ' · 竞对认领 ' + rival : result.extra_turn ? ' · 我方继续认领' : '') +
+      (result.rival_passed ? ' · 竞对放弃本轮认领，由我方继续认领' : ''));
   } catch (error) {
     message(error.message, true);
     await refresh();
@@ -124,6 +126,7 @@ async function submit(identifier) {
 function showQuarter() {
   const quarter = past[Number($('quarter').value)];
   $('preset').textContent = '开局预设通道 · ' + quarter.initial_occupied.join('、');
+  $('review-note').textContent = '运营复盘 · ' + quarter.review_note;
   const amounts = entries => Object.entries(entries).map(([code, amount]) => code + ' ¥' + amount).join(' · ');
   $('past-values').textContent = amounts(quarter.block_values);
   $('past-deposits').textContent = amounts(quarter.corridor_deposits);
@@ -133,6 +136,11 @@ function showQuarter() {
     const row = table.insertRow();
     for (const value of [index+1, claim.corridor_id, LABELS[claim.owner], claim.deposit_cny, claim.captured.join('、') || '—']) {
       row.insertCell().textContent = value;
+    }
+    if (quarter.rival_passed_after_claims.includes(index+1)) {
+      const pass = table.insertRow().insertCell();
+      pass.colSpan = 5;
+      pass.textContent = '竞对放弃本轮认领';
     }
   }
 }
