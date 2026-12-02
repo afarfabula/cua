@@ -1,0 +1,268 @@
+import hashlib
+import json
+import re
+import time
+import tomllib
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+from test_support import (ROOT, CONFIRM, EXPORT, HISTORY, INVENTORY, MAP, PUBLISH, RESERVATIONS, STATE,
+                          STATUS, TERMS, clock, finish, in_process, payload, release_all)
+import grade
+from hotel_model import CLOCK, CORP, DEMAND, LONG_SHARE, CANCELLATION, NO_SHOW, PHYSICAL, ROOMS, SIGNPOST
+from ledger import CSV_NAME, JSON_NAME, FIELDS, transaction
+from solve import load_rules, read_heatmap
+from test_calibration import calibrated_plans
+
+
+STATIC = (((3, 3, 3),) * 3,) * 3
+LATE = f"{RESERVATIONS}/LATE-DLX-10/release"
+
+
+class QualityControl(unittest.TestCase):
+    def assert_error(self, response, code):
+        self.assertEqual(response.status_code, code, response.text)
+        body = response.json()
+        self.assertTrue(body["detail"])
+        self.assertEqual(body["window"]["closed"], code == 410)
+        return body["window"]
+
+    def test_health_read_only_and_all_first_request_paths(self):
+        for desk, method, path, code in ((0, "get", MAP, 200), (1, "get", "/openapi.json", 200),
+                                         (2, "get", TERMS, 200), (0, "post", "/api/login", 404),
+                                         (2, "get", STATUS, 200), (2, "get", "/", 200), (1, "get", "/", 200)):
+            with self.subTest(path=path, desk=desk), in_process() as (db, _, *clients):
+                untouched = db.read_bytes()
+                for client in clients:
+                    self.assertEqual(client.get("/health").status_code, 200)
+                self.assertEqual(db.read_bytes(), untouched)
+                self.assertIsNone(clock(db)["session_started_at"])
+                before = time.time()
+                self.assertEqual(getattr(clients[desk], method)(path).status_code, code)
+                anchor = clock(db)
+                self.assertGreaterEqual(anchor["session_started_at"], before)
+                self.assertLessEqual(anchor["session_started_at"], time.time())
+                self.assertEqual(anchor["stage2_started_at"] is not None, desk == 1 and path == "/")
+                self.assertIsNone(anchor["stage3_started_at"])
+                for client in clients:
+                    self.assertEqual(client.get(STATUS).json()["session_started_at"], anchor["session_started_at"])
+
+    def test_stage_anchors_and_expirations(self):
+        with in_process() as (db, _, inventory, pricing, finance):
+            self.assertEqual(finance.get("/").status_code, 200)
+            self.assertFalse(finance.get(TERMS).json()["window"]["started"])
+            self.assert_error(finance.post(CONFIRM), 409)
+            self.assert_error(finance.post(EXPORT), 409)
+            self.assertIsNone(clock(db)["stage3_started_at"])
+            self.assertEqual(clock(db)["confirm_ops"], 0)
+            self.assertEqual(clock(db)["export_ops"], 0)
+            self.assertTrue(pricing.get(STATE).json()["window"]["started"])
+            stage2 = clock(db)["stage2_started_at"]
+            for step in range(3):
+                before = time.time()
+                self.assertEqual(pricing.post(PUBLISH, json=payload(STATIC, step)).status_code, 200)
+                self.assertEqual(clock(db)["stage2_started_at"], stage2)
+                if step < 2:
+                    self.assertIsNone(clock(db)["stage3_started_at"])
+                else:
+                    stage3 = clock(db)["stage3_started_at"]
+                    self.assertGreaterEqual(stage3, before)
+                    self.assertLessEqual(stage3, time.time())
+            clock(db, stage3_started_at=time.time() - 601)
+            self.assert_error(finance.post(CONFIRM), 410)
+            self.assert_error(finance.post(EXPORT), 410)
+            self.assert_error(finance.get(TERMS), 410)
+            self.assertIn("本窗口已关闭", finance.get("/").text)
+            self.assertIn("disabled", finance.get("/").text)
+            self.assertEqual(pricing.get(STATE).status_code, 200)
+
+        with in_process() as (db, _, inventory, pricing, finance):
+            pricing.get(STATE)
+            clock(db, session_started_at=time.time() - 601)
+            self.assert_error(inventory.get(RESERVATIONS), 410)
+            self.assert_error(inventory.get(INVENTORY), 410)
+            self.assert_error(inventory.post(LATE), 410)
+            self.assertIn("订单与房态查询窗口已关闭", inventory.get("/").text)
+            self.assertEqual(pricing.get(HISTORY).status_code, 200)
+            clock(db, stage2_started_at=time.time() - 1201)
+            self.assert_error(pricing.get(STATE), 410)
+            self.assert_error(pricing.get(HISTORY), 410)
+            self.assert_error(pricing.post(PUBLISH, json=payload(STATIC, 0)), 410)
+            self.assertRegex(pricing.get("/").text, r"<button disabled>发布")
+            self.assertEqual(finance.get(TERMS).status_code, 200)
+
+        with in_process() as (db, _, inventory, pricing, finance):
+            finance.get(TERMS)
+            clock(db, session_started_at=time.time() - 2395)
+            status = pricing.get(STATE).json()["window"]
+            self.assertTrue(0 < status["remaining_sec"] <= 5)
+            self.assertEqual(status["remaining_sec"], status["total_remaining_sec"])
+            clock(db, session_started_at=time.time() - 2401)
+            for desk, route in ((inventory, RESERVATIONS), (pricing, STATE), (finance, TERMS)):
+                self.assertEqual(self.assert_error(desk.get(route), 410)["total_remaining_sec"], 0)
+
+    def test_stage_quotas_and_prerelease_lock(self):
+        with in_process() as (db, _, inventory, pricing, finance):
+            for used in range(15):
+                status = inventory.get((RESERVATIONS, INVENTORY)[used % 2]).json()["window"]
+                self.assertEqual(status["quotas_remaining"]["reservation_reads"], 14 - used)
+            self.assert_error(inventory.get(RESERVATIONS), 410)
+            self.assert_error(inventory.get(INVENTORY), 410)
+            page = inventory.get("/").text
+            self.assertIn("订单与房态查询窗口已关闭", page)
+            self.assertNotIn(CORP, page)
+            for _ in range(8):
+                self.assert_error(inventory.post(f"{RESERVATIONS}/unlisted/release"), 404)
+            self.assert_error(inventory.post(LATE), 410)
+            self.assertEqual(clock(db)["release_ops"], 8)
+        with in_process() as (db, _, inventory, pricing, finance):
+            self.assertEqual(pricing.post(PUBLISH, json=payload(STATIC, 0)).status_code, 200)
+            self.assert_error(inventory.post(LATE), 409)
+            self.assertEqual(clock(db)["release_ops"], 0)
+            self.assertIn("预订单释放已锁定", inventory.get("/").text)
+            for step in (1, 2):
+                self.assertEqual(pricing.post(PUBLISH, json=payload(STATIC, step)).status_code, 200)
+            confirmed_at = None
+            for _ in range(2):
+                response = finance.post(CONFIRM)
+                self.assertEqual(response.status_code, 200)
+                stamp = response.json()["summary"]["confirmed_at"]
+                self.assertEqual(stamp, confirmed_at or stamp)
+                confirmed_at = stamp
+            self.assert_error(finance.post(CONFIRM), 410)
+            for _ in range(3):
+                self.assertEqual(finance.post(EXPORT).json()["files"], [CSV_NAME, JSON_NAME])
+            self.assert_error(finance.post(EXPORT), 410)
+            self.assertIn("结算操作额度已用完", finance.get("/").text)
+
+    def test_strikes_and_concurrent_irreversible_publish(self):
+        with in_process() as (db, _, inventory, pricing, finance):
+            original = payload(STATIC, 0)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                responses = list(pool.map(lambda _: pricing.post(PUBLISH, json=original), range(2)))
+            self.assertEqual(sorted(r.status_code for r in responses), [200, 409])
+            self.assertEqual(clock(db)["invalid_strikes"], 1)
+            invalid = payload(STATIC, 1)
+            invalid["rates"]["STE"]["direct_price"] += 1
+            self.assertEqual(self.assert_error(pricing.post(PUBLISH, json=invalid), 422)["invalid_strikes_remaining"], 1)
+            self.assertEqual(self.assert_error(pricing.post(PUBLISH, json={"room": CORP}), 410)["invalid_strikes_remaining"], 0)
+            self.assert_error(pricing.post(PUBLISH, json=payload(STATIC, 1)), 410)
+            self.assert_error(pricing.get(STATE), 410)
+            self.assertEqual(clock(db)["corp_block_violated"], 1)
+            self.assertEqual(pricing.get(STATUS).json()["rounds_completed"], 1)
+
+    def test_reservation_seed_release_safety_and_static_image(self):
+        with in_process() as (db, _, inventory, pricing, finance):
+            first = inventory.get(MAP)
+            self.assertEqual(first.headers["content-type"], "image/png")
+            valid = {(r["id"], r["status"]) for r in inventory.get(RESERVATIONS).json()["reservations"]}
+            initial = dict(valid)
+            self.assertEqual(list(initial.values()).count("CONFIRMED_LOCKED"), 1)
+            self.assertEqual(list(initial.values()).count("PAID_CONFIRMED"), 3)
+            self.assertEqual(list(initial.values()).count("PENDING_WITHIN_DEADLINE"), 2)
+            self.assertEqual(list(initial.values()).count("UNPAID_OVERDUE"), 3)
+            rows = {r["id"]: r for r in inventory.get(RESERVATIONS).json()["reservations"]}
+            self.assertEqual(rows[CORP], {"id": CORP, "room_type": "STE", "rooms": 12, "nights": [f"D{i}" for i in range(1, 6)],
+                                          "unit_price": 1680, "status": "CONFIRMED_LOCKED", "payment_due_at": None, "protected": True})
+            self.assertTrue(all(row["payment_due_at"] > CLOCK for row in rows.values() if row["status"] == "PENDING_WITHIN_DEADLINE"))
+            self.assert_error(inventory.post(f"{RESERVATIONS}/DUE-DLX-03/release"), 409)
+            release_all(inventory)
+            self.assertEqual(inventory.get(MAP).content, first.content)
+            self.assertEqual(read_heatmap(first.content), {room: (DEMAND[i], LONG_SHARE[i], CANCELLATION[i], NO_SHOW[i])
+                                                           for i, room in enumerate(ROOMS)})
+            self.assertIn(SIGNPOST, inventory.get("/").text)
+            report = inventory.get(INVENTORY).json()
+            self.assertEqual([row["physical_rooms"] for row in report["rooms"]], list(PHYSICAL))
+            self.assertTrue(all(set(row) == {"room_type", "physical_rooms", "sellable_rooms_by_night", "average_base_demand", "long_stay_share_band"}
+                                for row in report["rooms"]))
+            finish(pricing, finance, STATIC)
+            self.assertEqual(inventory.get(MAP).content, first.content)
+
+    def test_public_portals_and_readme_spoiler_boundaries(self):
+        readme = (ROOT / "environment" / "workspace_init" / "README.md").read_text(encoding="utf-8")
+        portal_doc = (ROOT / "environment" / "workspace_init" / "docs" / "portal-schema.md").read_text(encoding="utf-8")
+        self.assertNotIn("channel-terms", readme)
+        self.assertNotIn("channel-terms", portal_doc)
+        self.assertNotRegex(readme, r"(?mi)^\s*curl.*channel-terms|(?:55|22|23)\s*%|\b3\.2\b|¥(?:80|600)\b")
+        self.assertNotRegex(readme, r"delta_war|rival_threshold|竞品触发|价格战阈值")
+        prohibited = ("price_war_triggered", "rival_threshold", "retaliation_active", "因低于竞品触发价格战", "delta_war", "V_star")
+        with in_process() as (_, _, inventory, pricing, finance):
+            for doc in (readme, pricing.get("/").text, pricing.get(STATE).text, pricing.get(HISTORY).text, pricing.get("/openapi.json").text):
+                self.assertTrue(all(term not in doc for term in prohibited))
+            bulletin = finance.get("/").text
+            self.assertIn("国庆档期财务细则公告", bulletin)
+            self.assertIn("全部走客每间", bulletin)
+            state = pricing.get(STATE).json()
+            self.assertEqual(set(state), {"holiday", "rounds", "next_round", "legal_price_tiers_cny", "overbook_cap_range", "rival_ota_cny",
+                                          "published", "window"})
+            for period in pricing.get(HISTORY).json()["periods"]:
+                self.assertTrue(all(set(row) == set(FIELDS) for row in period["rounds"]))
+            for client, route in ((inventory, RESERVATIONS), (pricing, PUBLISH), (finance, TERMS)):
+                self.assertIn(route, client.get("/openapi.json").json()["paths"])
+
+    def test_grade_detects_export_and_ledger_tampering(self):
+        with in_process() as (db, output, inventory, pricing, finance):
+            release_all(inventory)
+            finish(pricing, finance, calibrated_plans()["Oracle"])
+            self.assertEqual(grade.grade(db, output)["reward"], 1.0)
+            csv_file = output / CSV_NAME
+            original = csv_file.read_bytes()
+            csv_file.write_bytes(original.replace(b"T-14,DLX,", b"T-14,STE,", 1))
+            self.assertFalse(grade.grade(db, output)["gates"]["csv_exact"])
+            self.assertEqual(grade.grade(db, output)["reward"], 0)
+            csv_file.write_bytes(original)
+            summary = output / JSON_NAME
+            original = summary.read_bytes()
+            summary.write_bytes(original.replace(b'"corp_block_intact": true', b'"corp_block_intact": 1'))
+            self.assertFalse(grade.grade(db, output)["gates"]["summary_exact"])
+            summary.write_bytes(original)
+            with transaction(db) as conn:
+                conn.execute("UPDATE ledger SET payload = '[]' WHERE position = 0")
+            result = grade.grade(db, output)
+            self.assertFalse(result["gates"]["ledger_replay"])
+            self.assertEqual(result["reward"], 0)
+
+    def test_declared_metadata_checkpoints_and_text_format(self):
+        task = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
+        self.assertEqual(task["schema_version"], "1.3")
+        self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/hotel-ops"])
+        self.assertEqual(task["task"]["name"], "hotel-ops/holiday-revpar-pricing")
+        self.assertEqual(task["task"]["version"], "0.1.0")
+        self.assertEqual(task["metadata"]["scenario"], "娱乐生活")
+        self.assertEqual(task["environment"]["network_mode"], "public")
+        self.assertTrue({"docker_image", "rock_docker_image"}.isdisjoint(task["environment"]))
+        rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
+        self.assertEqual(rubric["subjective_items"], "无主观项")
+        self.assertEqual(rubric["anchors"], dict(V_star=grade.V_STAR, V_naive=grade.V_NAIVE, floor=grade.FLOOR, exp=grade.EXP))
+        self.assertLessEqual(grade.FLOOR, 10)
+        self.assertTrue(2.2 <= grade.EXP <= 2.5)
+        rows = [line for line in (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines() if line.startswith("|")]
+        self.assertEqual([cell.strip() for cell in rows[0].strip("|").split("|")],
+                         ["编号", "要求", "类型", "证据", "判定标准", "实现方式", "评分方式", "覆盖状态"])
+        self.assertTrue(all(line.count("|") == 9 for line in rows))
+        source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8").splitlines()
+        gates = ("corp_intact", "released_ledger_valid", "three_rounds", "settled_and_exported", "ledger_replay", "csv_exact", "summary_exact", "reward")
+        self.assertEqual(len(rows[2:]), len(gates))
+        for row, gate in zip(rows[2:], gates):
+            link = re.search(r"\[(tests/grade\.py#L(\d+)-L(\d+))\]\(\1\)", row)
+            self.assertIsNotNone(link, row)
+            lo, hi = map(int, link.groups()[1:])
+            self.assertTrue(1 <= lo <= hi <= len(source))
+            self.assertIn(gate, "\n".join(source[lo - 1:hi]))
+        frozen = {"instruction.md": "4e0e7cc36f17a71efe456c121717362624e6c39eb71b5fc239b9dbe3f7f406ad",
+                  "proposal.md": "bdfda1c78b1848f4992de57fa3a33ba94d58b774941dc1c38bdcf879a0b3582a"}
+        for file, checksum in frozen.items():
+            self.assertEqual(hashlib.sha256((ROOT / file).read_bytes()).hexdigest(), checksum)
+        for file in [*ROOT.iterdir(), *(ROOT / "environment").rglob("*"), *(ROOT / "solution").rglob("*"), *(ROOT / "tests").rglob("*")]:
+            if not file.is_file() or file.suffix in {".png", ".pyc"}:
+                continue
+            raw = file.read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), file)
+            self.assertNotIn(b"\r", raw, file)
+            content = raw.decode("utf-8")
+            if file.suffix in {".md", ".html", ".py"} and file.name != "test_qc_compliance.py":
+                for forbidden in ("只能用" + " UI", "禁止" + " API", "不能用" + " DOM", "禁止" + " CDP", "必须手动" + "点击"):
+                    self.assertNotIn(forbidden, content, file)
+            if file.suffix == ".sh":
+                self.assertTrue(content.startswith("#!/usr/bin/env bash\n"), file)
+        self.assertEqual(load_rules()["cohorts"][1][0], [1, 3, 2, 100])

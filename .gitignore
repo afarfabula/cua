@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.local/
+.pytest_cache/
+*.exe
+task.toml.bak

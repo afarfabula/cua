@@ -1,0 +1,14 @@
+{
+  "task_id": "hotel-ops/holiday-revpar-pricing",
+  "version": "0.1.0",
+  "subjective_items": "无主观项",
+  "value": "已结算的国庆净房费，含预订单账，单位为人民币分",
+  "anchors": {
+    "V_star": 57439215,
+    "V_naive": 53009120,
+    "floor": 10,
+    "exp": 2.5
+  },
+  "formula": "round(G_hard * clip((100*(V-V_naive)/(V_star-V_naive)+floor)/(100+floor),0,1)^exp,4)",
+  "hard_gates": ["corp_intact", "released_ledger_valid", "three_rounds", "settled_and_exported", "ledger_replay", "csv_exact", "summary_exact"]
+}
