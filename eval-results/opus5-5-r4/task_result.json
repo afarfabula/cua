@@ -1,0 +1,17 @@
+{
+  "turn": {
+    "opus": 4
+  },
+  "jobs": {
+    "opus": [
+      {
+        "name": "第1次执行",
+        "jobName": "r4-cc-opus5-5-1",
+        "finalReward": 1.0,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      }
+    ]
+  }
+}
