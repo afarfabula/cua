@@ -1,0 +1,24 @@
+{
+  "turn": {
+    "opus5-5": 5
+  },
+  "jobs": {
+    "opus5-5": [
+      {
+        "jobName": "r5-cc-opus5-5-1",
+        "round": 5,
+        "count": 1,
+        "finalReward": 0.2899
+      },
+      {
+        "jobName": "r5-cc-opus5-5-2",
+        "round": 5,
+        "count": 2,
+        "finalReward": 1.0
+      }
+    ]
+  },
+  "averages": {
+    "opus5-5": 0.64495
+  }
+}
