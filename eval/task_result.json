@@ -1,14 +1,14 @@
 {
   "turn": {
-    "opus": 5,
-    "qwen": 4
+    "opus": 8,
+    "qwen": 8
   },
   "jobs": {
     "opus": [
       {
         "name": "第1次执行",
-        "jobName": "r5-cc-opus5-5-1",
-        "finalReward": 0.0,
+        "jobName": "r8-cc-opus5-5-1",
+        "finalReward": 1.0,
         "kindScores": {},
         "kindCriteriaCounts": {},
         "criteriaTotal": 0
@@ -17,8 +17,8 @@
     "qwen": [
       {
         "name": "第1次执行",
-        "jobName": "r4-cc-qwen4-1",
-        "finalReward": 0.0,
+        "jobName": "r8-cc-qwen4-1",
+        "finalReward": 0.598050692807,
         "kindScores": {},
         "kindCriteriaCounts": {},
         "criteriaTotal": 0
