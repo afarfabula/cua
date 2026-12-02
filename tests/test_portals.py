@@ -6,8 +6,9 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
-from environment.seed.instance import BASE_BOM, CURVES, LINE_MODULES, TARGETS
+from environment.seed.instance import BASE_BOM, CURVES, LINE_MODULES, RULES, TARGETS, effective
 from solution.dashboard import decode
+from solution.planner import infer_thermal
 
 from harness import (
     CONFIRM, ECO, EXPORT, HISTORY, LOCK, NOTICE, PILOT, PILOT_RUNS, PNG, SESSION, SETTLEMENT, STATE, VOID, live, script,
@@ -131,20 +132,38 @@ class PortalTests(unittest.TestCase):
             self.assertEqual(client.call(1, PILOT_RUNS)[1]["pilots_used"], 0)
 
             pilots = []
-            for expected in range(1, 4):
-                status, result, _ = client.call(1, PILOT, {"ratios": PILOT_RATIOS})
+            recipes = [
+                ({"C0": 0, **PILOT_RATIOS},
+                 ["电源区(MOD-PWR)焊点空洞率偏高", "通信区(MOD-NET)焊点润湿偏弱"]),
+                (dict.fromkeys(("C0", *PILOT_RATIOS), 0), ["三条产线 AOI 抽检外观正常"]),
+                ({"C0": 0, **PILOT_RATIOS, "C1": 0}, ["通信区(MOD-NET)焊点润湿偏弱"]),
+            ]
+            for expected, (ratios, notes) in enumerate(recipes, 1):
+                status, result, _ = client.call(1, PILOT, {"ratios": ratios})
                 self.assertEqual(status, 200)
                 self.assert_clock(result["clock"])
                 self.assertIsNotNone(clocks(root)[1])
                 paid = result["pilot"]
                 self.assertEqual(paid["pilot_id"], expected)
-                self.assertEqual(paid["ratios"], {"C0": 0, **PILOT_RATIOS})
+                self.assertEqual(paid["ratios"], ratios)
                 self.assertEqual((paid["fee_cents"], paid["fee_cny"]), (18000, 180.0))
                 self.assertEqual((result["pilots_used"], result["pilots_remaining"], result["total_pilot_cents"]),
                                  (expected, 3 - expected, 18000 * expected))
-                self.assertEqual({item["module"]: item["status"] for item in paid["module_diagnostics"]},
-                                 {"MOD-PWR": "THERMAL_DERATE", "MOD-NET": "THERMAL_DERATE"})
+                self.assertEqual(set(paid), {"pilot_id", "ratios", "fee_cents", "fee_cny",
+                                             "measured_line_yields", "aoi_observations"})
+                wire = json.dumps(result)
+                for spoiler in ("nominal_line_yields", "measured_factor", "THERMAL_DERATE"):
+                    self.assertNotIn(spoiler, wire)
+                self.assertEqual(set(paid["measured_line_yields"]), {"SMT-1", "SMT-2", "SMT-3"})
+                self.assertEqual(paid["aoi_observations"], notes)
                 pilots.append(paid)
+
+            bom, curves = effective(BASE_BOM, CURVES)
+            self.assertEqual(infer_thermal(pilots[0], bom, curves),
+                             {key: RULES[key] for key in ("crit", "pwr", "net")})
+            readings = {**pilots[0]["measured_line_yields"], "SMT-2": 1.0}
+            with self.assertRaises(ValueError):
+                infer_thermal({**pilots[0], "measured_line_yields": readings}, bom, curves)
 
             self.assertEqual(client.call(1, PILOT, {"ratios": PILOT_RATIOS})[0], 410)
             for _ in range(2):

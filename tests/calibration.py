@@ -6,6 +6,7 @@ from time import perf_counter
 
 from environment.seed.instance import BASE_BOM, CURVES, FINANCE, QUOTES, RULES, TARGETS, abnormal, effective
 from environment.services.engine import market, pilot, settle
+from solution.planner import exact_plan
 
 MARKET_FIELDS = ("unit_price_cny", "window_cap", "lead_time_days")
 
@@ -88,7 +89,7 @@ def net_kitting(quotes, oracle, counts, bom):
         component = int(quote["component_id"][1:])
         primary, alternate = counts[component]
         qty = targets[component]
-        alt_qty = (qty + 1) // 2 if primary and alternate else qty if alternate else 0
+        alt_qty = round(qty * alternate / (primary + alternate))
         net[quote["quote_id"]] = alt_qty if quote["role"] == "ALTERNATE" else qty - alt_qty
 
     plan = []
@@ -126,9 +127,15 @@ def max_substitution(quotes, bom, curves):
     return plan
 
 
-def profiles():
-    from solution.planner import exact_plan
+def semi_naive_baseline():
+    """Replay a conservative C4 substitute mix with a packed first window."""
+    bom, curves = effective(BASE_BOM, CURVES)
+    orders, _, _ = exact_plan(QUOTES, TARGETS, bom, curves, FINANCE, RULES,
+                              mix=(50, 50, 50, 12, 0), pilot_count=3)
+    return replay(QUOTES, orders, bom, curves, 3)
 
+
+def profiles():
     quotes = [q for q in QUOTES if not abnormal(q) and q["quote_id"] != "Q-C0-ALT"]
     bom, curves = effective(BASE_BOM, CURVES)
     base_bom, base_curves = effective(BASE_BOM, CURVES, {"bom_changes": [], "yield_changes": []})
@@ -146,7 +153,8 @@ def profiles():
 
     policies = {
         "oracle": (oracle, 1),
-        "near_optimal": (oracle, 2),
+        "near_optimal": (plan(mix=(25, 50, 25, 50, 50)), 2),
+        "qwen_r8_style": (plan(mix=(50, 50, 50, 22, 0)), 3),
         "no_pilot_blind": (plan(rules={**RULES, "pwr": 0, "net": 0}, pilot_count=0), 0),
         "over_pilot_suboptimal": (even, 3),
         "miss_surge_rule": (plan(greedy=True), 1),

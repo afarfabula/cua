@@ -54,7 +54,6 @@ def solve():
     pilot = request(0, "/api/bom/pilot_run", {"ratios": dict.fromkeys(COMPONENTS[1:], 50)})
     if pilot["pilots_used"] != 1:
         raise RuntimeError("The solver requires a fresh pilot session")
-    thermal = infer_thermal(pilot)
     finance = request(2, "/api/finance/cost_notices")["notice"]
     opening = request(1, "/api/procurement/state")
     archive = request(1, "/api/procurement/history")["weeks"]
@@ -62,7 +61,7 @@ def solve():
         raise RuntimeError("The solver requires an uncommitted opening window")
     start = time.perf_counter()
     bom, curves = effective(chart, eco)
-    rules = fit_market(archive) | thermal
+    rules = fit_market(archive) | infer_thermal(pilot, bom, curves)
     plan, _, expected = exact_plan(opening["quotes"], chart["targets"], bom, curves, finance, rules, pilot_count=1)
     elapsed = time.perf_counter() - start
     for quote in opening["quotes"]:

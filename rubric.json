@@ -2,10 +2,10 @@
   "subjective_items": "无主观项",
   "currency_unit": "CNY cents",
   "anchors": {
-    "C_opt": 793966,
-    "C_naive": 1023854,
-    "FLOOR": 4,
-    "EXP": 2.2
+    "C_opt": 707784,
+    "C_naive": 867378,
+    "FLOOR": 0,
+    "EXP": 1.0
   },
   "formula": "g_hard * clip((100 * (C_naive - C_total) / (C_naive - C_opt) + FLOOR) / (100 + FLOOR), 0, 1) ** EXP",
   "hard_gates": {

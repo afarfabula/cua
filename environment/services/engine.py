@@ -30,9 +30,26 @@ def market(base_quotes, next_window, orders, rules):
     return run("market", quotes=base_quotes, window=next_window, volumes=volumes, rules=rules)
 
 
+AOI_NOTES = {
+    "MOD-PWR": "电源区(MOD-PWR)焊点空洞率偏高",
+    "MOD-NET": "通信区(MOD-NET)焊点润湿偏弱",
+}
+
+
+def pilot_measurements(result):
+    """Project engine output or a saved run onto the public bench readings."""
+    if "aoi_observations" in result:
+        notes = result["aoi_observations"]
+    else:
+        notes = [AOI_NOTES[row["module"]] for row in result["module_diagnostics"]
+                 if row["status"] == "THERMAL_DERATE"]
+    return {"measured_line_yields": result["measured_line_yields"],
+            "aoi_observations": notes or ["三条产线 AOI 抽检外观正常"]}
+
+
 def pilot(ratios, bom, curves, rules):
-    """Return nominal and measured yields for percentage-point substitutions."""
-    return run("pilot", ratios=ratios, bom=bom, curves=curves, rules=rules)
+    """Return physical bench readings for percentage-point substitutions."""
+    return pilot_measurements(run("pilot", ratios=ratios, bom=bom, curves=curves, rules=rules))
 
 
 def settle(orders, targets, bom, curves, finance, rules, pilot_count=0):

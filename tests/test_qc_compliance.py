@@ -57,7 +57,7 @@ class ComplianceTests(unittest.TestCase):
         spoilers = re.compile(
             r"T_(?:sup|win)|R_crit|delta_(?:pwr|net)|(?:pwr|net)_delta|surge|contraction_pct|slip_days|"
             r"spot[_\s]+(?:squeeze|pct|days)|thermal[_\s]+(?:pair|derate|penalty)|"
-            r"联动热惩罚|热耦合|阈值|\b0\.9[34]0*\b|\b(?:793966|1023854)\b", re.IGNORECASE,
+            r"联动热惩罚|热耦合|阈值|\b0\.9[34]0*\b|\b(?:707784|867378|793966|1023854)\b", re.IGNORECASE,
         )
         self.assertIsNone(spoilers.search(readme))
         weeks = set(re.findall(r"\bWK-\d+\b", readme))
@@ -90,11 +90,11 @@ class ComplianceTests(unittest.TestCase):
         spec = tomllib.loads(task)
         self.assertEqual(spec["schema_version"], "1.3")
         self.assertEqual(spec["task"]["name"], "smt-ops/bom-kitting-lockin")
-        self.assertEqual(spec["task"]["version"], "0.2.0")
+        self.assertEqual(spec["task"]["version"], "0.2.1")
         self.assertEqual(spec["environment"]["network_mode"], "public")
         self.assertEqual(re.findall(r"^(?:rock_)?docker_image\s*=.*$", task, flags=re.M), [
             'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/'
-            'webide-label-l3-siriser-browserusepublic:4728-237995-v1"',
+            'webide-label-l3-siriser-browserusepublic:4728-237995-v2"',
             'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/'
             'siriser-browserusepublic:v1-4728_237995_instance"',
         ])
@@ -126,7 +126,7 @@ class ComplianceTests(unittest.TestCase):
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["currency_unit"], "CNY cents")
         self.assertEqual(rubric["anchors"], json.loads(ANCHORS.read_text(encoding="utf-8")))
-        self.assertEqual(rubric["anchors"], {"C_opt": 793966, "C_naive": 1023854, "FLOOR": 4, "EXP": 2.2})
+        self.assertEqual(rubric["anchors"], {"C_opt": 707784, "C_naive": 867378, "FLOOR": 0, "EXP": 1.0})
         self.assertEqual(set(rubric["hard_gates"]), {f"G{i}" for i in range(1, 6)})
         test = (ROOT / "tests" / "test.sh").read_text(encoding="utf-8")
         cleanup = test.index("rm -f")

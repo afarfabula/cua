@@ -5,7 +5,7 @@ from fastapi import Request
 from fastapi.responses import Response
 
 from environment.services.common import app_for, authorized, body, clock, closed, error, login_required, page, window
-from environment.services.engine import pilot
+from environment.services.engine import pilot, pilot_measurements
 from environment.services.store import add_pilot_run, config, pilot_runs, record, state, transaction
 
 app = app_for("工艺与 BOM 分析台", 1, {
@@ -62,7 +62,11 @@ def list_pilots(request: Request):
         row = state(db)
         if not authorized(request, row):
             return login_required(row)
-        runs = pilot_runs(db)
+        runs = [
+            {**{key: run[key] for key in ("pilot_id", "ratios", "fee_cents", "fee_cny")},
+             **pilot_measurements(run)}
+            for run in pilot_runs(db)
+        ]
         return {"pilot_runs": runs, **pilot_totals(runs, config(db)["max_pilots"]), "window": window(row, 1)}
 
 

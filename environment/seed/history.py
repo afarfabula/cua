@@ -1,4 +1,4 @@
-"""Reproducible observations of the three historical window transitions."""
+"""Reproducible WK-3 through WK-1 observations under the unified market rules."""
 
 from environment.seed.instance import RULES, SUPPLIERS
 from environment.services.engine import market

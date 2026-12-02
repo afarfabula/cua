@@ -1,9 +1,10 @@
 """Infer market and thermal rules, then optimize discrete four-window orders."""
 
+from bisect import bisect_right
 from collections import deque
-from heapq import heappop, heappush
+from functools import lru_cache
 from itertools import product
-from math import ceil, inf, prod
+from math import ceil, inf, log, prod
 
 SUPPLIERS = ("SUP-ALPHA", "SUP-BETA", "SUP-GAMMA", "SUP-DELTA")
 MODULES = ("MOD-PWR", "MOD-CTL", "MOD-NET", "MOD-ISP")
@@ -142,20 +143,20 @@ def fit_market(history):
 fit = fit_market
 
 
-def infer_thermal(pilot_response):
-    """Read the active pair penalties from the all-half pilot."""
+def infer_thermal(pilot_response, bom, curves):
+    """Isolate each pair's derating on its single-module line and verify SMT-2."""
     pilot = pilot_response.get("pilot", pilot_response)
-    ratios = pilot.get("ratios")
-    if ratios is not None and any(ratios.get(component) != 50 for component in COMPONENTS[1:]):
+    ratios = pilot["ratios"]
+    if any(ratios.get(component) != 50 for component in COMPONENTS[1:]):
         raise ValueError("Thermal inference requires all alternate ratios at 50%")
-    factors = {row["module"]: row["measured_factor"] for row in pilot["module_diagnostics"]}
-    result = {"crit": 500}
-    for module, key in (("MOD-PWR", "pwr"), ("MOD-NET", "net")):
-        factor = factors.get(module)
-        if factor is None or not 0 <= factor <= 1:
-            raise ValueError(f"Missing or invalid thermal factor for {module}")
-        result[key] = 1000 - round(1000 * factor)
-    return result
+    percentages = [ratios.get(component, 0) for component in COMPONENTS]
+    nominal = yields([(100 - ratio, ratio) for ratio in percentages], bom, curves)
+    measured = pilot["measured_line_yields"]
+    factors = [measured[f"SMT-{line}"] / value for line, value in enumerate(nominal, 1)]
+    pwr, both, net = factors
+    if any(not -EPSILON <= value <= 1 + EPSILON for value in factors) or abs(pwr * net - both) > EPSILON:
+        raise ValueError("Measured pilot yields do not match the line-module layout")
+    return {"crit": 500, "pwr": 1000 - round(1000 * pwr), "net": 1000 - round(1000 * net)}
 
 
 def curve(knots, primary, alternate):
@@ -178,15 +179,6 @@ def yields(counts, bom, curves, rules=None):
     return result
 
 
-def material_counts(recipe, gross, columns):
-    counts = []
-    for ratio, column in zip(recipe, columns, strict=True):
-        total = sum(g * units for g, units in zip(gross, column, strict=True))
-        alternate = (ratio * total + 99) // 100
-        counts.append((total - alternate, alternate))
-    return tuple(counts)
-
-
 def quantity_tables(quotes, finance, rules):
     """Precompute legal cap, marginal cost, and per-order freight charge."""
     quiet = [market(quotes, w + 1, [0] * 4, rules) for w in WINDOWS]
@@ -206,11 +198,10 @@ def quantity_tables(quotes, finance, rules):
     return tables
 
 
-def independent_costs(table):
-    """Lower bound for a quote when all windows open without supplier surge."""
+def independent_costs(lanes):
+    """Minimum cost to buy each quantity without aggregate window limits."""
     costs = [0]
-    for quiet, _ in table:
-        cap, unit, fixed = quiet
+    for cap, unit, fixed in lanes:
         updated = costs + [inf] * cap
         for qty in range(1, cap + 1):
             value = unit * qty + fixed
@@ -334,107 +325,208 @@ def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
                mix="free", greedy=False, even_split=False):
     """Return four quote-to-quantity maps, component counts, and modeled cents.
 
-    The default solves the actual market. The greedy policy plans against
-    unsurcharged windows. The even-split policy redistributes the chosen mix.
+    Free mixes allow every integer count. Five fixed percentages select a
+    rounded recipe for calibration. Greedy uses unsurcharged windows and
+    even_split redistributes the chosen mix.
     """
-    recipes = {"free": (0, 50, 100), "primary": (0,), "alternate": (100,)}
-    if mix not in recipes:
-        raise ValueError(f"Unknown substitution policy: {mix}")
+    if mix == "primary":
+        ratios = (0,) * len(COMPONENTS)
+    elif mix == "alternate":
+        ratios = (0,) + (100,) * (len(COMPONENTS) - 1)
+    elif mix == "free":
+        ratios = (0,) + (None,) * (len(COMPONENTS) - 1)
+    else:
+        if isinstance(mix, str):
+            raise ValueError(f"Unknown substitution policy: {mix}")
+        ratios = (0,) + tuple(mix)
+        if len(ratios) != len(COMPONENTS) or any(not 0 <= ratio <= 100 for ratio in ratios):
+            raise ValueError("Expected five substitution percentages")
+
     quotes = [q for q in quotes if not abnormal(q) and q.get("status", "ACTIVE") == "ACTIVE"
               and (q["component_id"], q["role"]) != ("C0", "ALTERNATE")]
-    quote_positions = [(int(q["component_id"][1:]), int(q["role"] == "ALTERNATE")) for q in quotes]
-    if len(set(quote_positions)) != len(quotes):
+    positions = {(int(q["component_id"][1:]), int(q["role"] == "ALTERNATE")): i
+                 for i, q in enumerate(quotes)}
+    if len(positions) != len(quotes):
         raise ValueError("Expected one eligible quote per component and supply role")
     tables = quantity_tables(quotes, finance, rules)
-    relaxed = [independent_costs(table) for table in tables]
+    relaxed = [independent_costs([quiet for quiet, _ in table]) for table in tables]
+    by_component = [(relaxed[positions[c, 0]] if (c, 0) in positions else [0],
+                     relaxed[positions[c, 1]] if (c, 1) in positions else [0])
+                    for c in range(len(COMPONENTS))]
     groups = [[i for i, q in enumerate(quotes) if q["supplier_id"] == supplier] for supplier in SUPPLIERS]
     columns = tuple(zip(*bom, strict=True))
-    threshold = rules["T_win"]
-    if greedy:
-        threshold = sum(len(costs) for costs in relaxed)
+    threshold = sum(map(len, relaxed)) if greedy else rules["T_win"]
 
     def scrap_cost(gross):
         return sum((g - d) * fee for g, d, fee in zip(gross, targets, finance["scrap_cents"], strict=True))
 
     def needed(line_yields):
-        gross = []
-        for target, factor in zip(targets, line_yields, strict=True):
-            if not target:
-                gross.append(0)
-            else:
-                gross.append(ceil((target - EPSILON) / factor) if factor else inf)
-        return tuple(gross)
+        return tuple(ceil((target - EPSILON) / value) if target and value else inf if target else 0
+                     for target, value in zip(targets, line_yields, strict=True))
 
-    def candidate(recipe, gross, minimum_scrap):
-        counts = material_counts(recipe, gross, columns)
-        amounts = tuple(counts[c][role] for c, role in quote_positions)
-        if sum(amounts) != sum(p + a for p, a in counts):
-            return None
-        if any(qty >= len(costs) for qty, costs in zip(amounts, relaxed, strict=True)):
-            return None
-        return minimum_scrap + sum(costs[qty] for qty, costs in zip(amounts, relaxed, strict=True)), amounts
-
-    # Round-up never improves a recipe's nominal yield on the descending
-    # curves. Increasing gross never reduces either role's order quantity.
-    # The heap uses both facts to bound gross quantities above the first
-    # feasible rounded recipe, where a change in parity can improve yield.
+    # Excess purchases can be trimmed to the settled gross requirements by
+    # dropping alternates first. This improves yields and can only relax market
+    # terms. Repeating after any resulting drop in gross gives a solution whose
+    # purchases and settled gross match exactly.
     if any(a < b or b < c for a, b, c in curves):
-        raise ValueError("Recipe bounds require nonincreasing yield knots")
-    pending, seen = [], set()
-    for ratios in product(recipes[mix], repeat=5):
-        recipe = (0,) + ratios
-        nominal = tuple((100 - percent, percent) for percent in recipe)
-        gross = needed(yields(nominal, bom, curves, rules))
-        if inf in gross:
+        raise ValueError("Integer bounds require nonincreasing yield knots")
+    minimum = needed(yields([(1, 0)] * len(COMPONENTS), bom, curves))
+    maximum = needed(yields([(1, 0)] + [(0, 1)] * (len(COMPONENTS) - 1), bom, curves, rules))
+    crit = rules.get("crit", 500)
+    factors = [(1000 - rules.get(key, 0)) / 1000 for key in ("pwr", "net")]
+    nominal = yields([(1, 0)] * len(COMPONENTS), bom, curves)
+
+    @lru_cache(None)
+    def component_options(c, total):
+        ratio = ratios[c]
+        primary, alternate = by_component[c]
+        low, high = max(0, total - len(primary) + 1), min(total, len(alternate) - 1)
+        choices = range(low, high + 1) if ratio is None else (round(total * ratio / 100),)
+        rows = []
+        for a in choices:
+            if low <= a <= high:
+                value = curve(curves[c], total - a, a) * 1000 / curves[c][0]
+                rows.append((primary[total - a] + alternate[a], a, value, total > 0 and 1000 * a >= crit * total))
+        return sorted(rows)
+
+    @lru_cache(None)
+    def pair_options(first, second, first_total, second_total, factor):
+        choices = []
+        for p, a, ya, above_a in component_options(first, first_total):
+            for q, b, yb, above_b in component_options(second, second_total):
+                derate = factor if above_a and above_b else 1
+                choices.append((p + q, ya * yb * derate, yb, a, b))
+        return sorted(choices)
+
+    # For a line, the sum of logarithmic yield losses is bounded. Pricing
+    # those losses gives an independent material lower bound for each gross.
+    # Several multipliers help near both steep and shallow parts of the curves.
+    weights = (150_000, 400_000, 750_000)
+    penalties = tuple(product(range(len(bom)), weights))
+
+    @lru_cache(None)
+    def priced_options(c, total):
+        return {weight: min(price - weight * log(value) for price, _, value, _ in component_options(c, total))
+                for weight in weights}
+
+    gross_options = []
+    for gross in product(*(range(low, high + 1) for low, high in zip(minimum, maximum, strict=True))):
+        totals = [sum(g * units for g, units in zip(gross, column, strict=True)) for column in columns]
+        options = [component_options(c, total) for c, total in enumerate(totals)]
+        if not all(options):
             continue
-        minimum_scrap = scrap_cost(gross)
-        options = candidate(recipe, gross, minimum_scrap)
-        if options is not None:
-            bound, amounts = options
-            heappush(pending, (bound, recipe, gross, minimum_scrap, amounts))
-            seen.add((recipe, gross))
+        limits = tuple((d - EPSILON) / (g * y) - EPSILON if g else 0
+                       for d, g, y in zip(targets, gross, nominal, strict=True))
+        overhead = scrap_cost(gross)
+        direct = [rows[0][0] for rows in options]
+        bound = overhead + sum(direct)
+        priced = [priced_options(c, total) for c, total in enumerate(totals)]
+        log_limits = [log(limit) if limit > 0 else -inf for limit in limits]
+        for line, weight in penalties:
+            line_bound = overhead + weight * log_limits[line] + sum(
+                adjusted[weight] if used else price
+                for used, price, adjusted in zip(bom[line], direct, priced, strict=True))
+            bound = max(bound, line_bound)
+        gross_options.append((bound, gross, totals, overhead, overhead + direct[0], limits))
 
     cache = {}
     best_cost, best = inf, None
-    while pending:
-        bound, recipe, gross, minimum_scrap, amounts = heappop(pending)
-        if bound >= best_cost:
-            break
-        counts = material_counts(recipe, gross, columns)
-        actual = needed(yields(counts, bom, curves, rules))
-        if all(quantity >= minimum for quantity, minimum in zip(gross, actual, strict=True)):
-            schedule = [{} for _ in WINDOWS]
-            spent = scrap_cost(actual)
-            for group in groups:
-                picks = tuple(i for i in group if amounts[i])
-                if not picks:
-                    continue
-                requested = tuple(amounts[i] for i in picks)
-                key = picks, requested
-                if key not in cache:
-                    cache[key] = supplier_plan(requested, [tables[i] for i in picks], threshold)
-                cost, orders = cache[key]
-                spent += cost
-                if spent >= best_cost:
-                    break
-                for q, w, qty, _ in orders:
-                    schedule[w][quotes[picks[q]]["quote_id"]] = qty
-            if spent < best_cost:
-                best_cost, best = spent, (schedule, counts, amounts)
 
-        # Extra kits can only help by changing a rounded half ratio.
-        adjustable = [line for line, row in enumerate(bom)
-                      if any(units and ratio == 50 for units, ratio in zip(row, recipe, strict=True))]
-        for line in adjustable:
-            more = gross[:line] + (gross[line] + 1,) + gross[line + 1:]
-            key = recipe, more
-            if key in seen:
+    def allocate(counts, spent):
+        nonlocal best_cost, best
+        amounts = tuple(counts[c][role] for c, role in positions)
+        schedule = [{} for _ in WINDOWS]
+        for group in groups:
+            picks = tuple(i for i in group if amounts[i])
+            if not picks:
                 continue
-            seen.add(key)
-            options = candidate(recipe, more, minimum_scrap)
-            if options is not None and options[0] < best_cost:
-                next_bound, next_amounts = options
-                heappush(pending, (next_bound, recipe, more, minimum_scrap, next_amounts))
+            requested = tuple(amounts[i] for i in picks)
+            key = picks, requested
+            if key not in cache:
+                cache[key] = supplier_plan(requested, [tables[i] for i in picks], threshold)
+            cost, orders = cache[key]
+            spent += cost
+            if spent >= best_cost:
+                return
+            for q, w, qty, _ in orders:
+                schedule[w][quotes[picks[q]]["quote_id"]] = qty
+        best_cost, best = spent, (schedule, counts, amounts)
+
+    def candidates(floor, ceiling):
+        # Relative to primary-only yield, SMT-1 uses PWR and C2.
+        # SMT-2 adds NET, and SMT-3 uses NET and C5.
+        for bound, gross, totals, overhead, base_cost, (l1, l2, l3) in gross_options:
+            if bound >= ceiling:
+                break
+            net_min, shared_min = max(l2, l3), max(l1, l2)
+            net = [row for row in pair_options(3, 4, totals[3], totals[4], factors[1]) if row[1] >= net_min]
+            pwr = [row for row in pair_options(1, 5, totals[1], totals[5], factors[0])
+                   if row[1] >= shared_min and row[2] >= l3]
+            capacitors = [row for row in component_options(2, totals[2]) if row[2] >= shared_min]
+            if not net or not pwr or not capacitors or base_cost + net[0][0] + pwr[0][0] + capacitors[0][0] >= ceiling:
+                continue
+            # For each minimum NET yield, index the cheapest pair that attains it.
+            # This gives a coupled cost bound before enumerating NET integer counts.
+            net_losses, net_prices = [], []
+            minimum_cost = inf
+            for price, value, _, _, _ in sorted(net, key=lambda row: -row[1]):
+                if price < minimum_cost:
+                    net_losses.append(-value)
+                    net_prices.append(price)
+                    minimum_cost = price
+
+            best_net = -net_losses[0]
+            best_c2 = max(row[2] for row in capacitors)
+            min_c2_cost = capacitors[0][0]
+            min_net_cost = net[0][0]
+            for pwr_cost, pwr_yield, c5_yield, c1, c5 in pwr:
+                pwr_spent = base_cost + pwr_cost
+                if pwr_spent + min_c2_cost + min_net_cost >= ceiling:
+                    break
+                c2_minimum = max(l1, l2 / best_net) / pwr_yield
+                if best_c2 < c2_minimum:
+                    continue
+                net_minimum = l3 / c5_yield
+                index = bisect_right(net_losses, -max(net_minimum, l2 / (pwr_yield * best_c2))) - 1
+                if index < 0 or pwr_spent + min_c2_cost + net_prices[index] >= ceiling:
+                    continue
+                for c2_cost, c2, c2_yield, _ in capacitors:
+                    spent = pwr_spent + c2_cost
+                    if spent + min_net_cost >= ceiling:
+                        break
+                    if c2_yield < c2_minimum:
+                        continue
+                    min_net = max(net_minimum, l2 / (pwr_yield * c2_yield))
+                    index = bisect_right(net_losses, -min_net) - 1
+                    if index < 0 or spent + net_prices[index] >= ceiling:
+                        continue
+                    for net_cost, net_yield, _, c3, c4 in net:
+                        if spent + net_cost >= ceiling:
+                            break
+                        if net_yield < min_net:
+                            continue
+                        alternates = (0, c1, c2, c3, c4, c5)
+                        lower_cost = spent + net_cost
+                        if lower_cost >= floor:
+                            quantities = [(total - alt, alt) for total, alt in zip(totals, alternates, strict=True)]
+                            if needed(yields(quantities, bom, curves, rules)) == gross:
+                                yield lower_cost, overhead, quantities
+
+    # Route the cheapest relaxed candidates first. A narrow initial cost band
+    # avoids solving expensive supplier subproblems before finding an incumbent.
+    gross_options.sort()
+    if gross_options:
+        floor = gross_options[0][0]
+        step = max(1, ceil(floor * 0.01))
+        ceiling = floor + step
+        maximum_cost = 1 + scrap_cost(maximum) + sum(
+            max(cap * unit + fee for cap, unit, fee in lanes) for table in tables for lanes in table)
+        while floor < min(best_cost, maximum_cost):
+            for bound, overhead, quantities in sorted(candidates(floor - EPSILON, min(ceiling, best_cost))):
+                if bound >= best_cost:
+                    break
+                allocate(quantities, overhead)
+            floor, ceiling = ceiling, min(ceiling + step, maximum_cost)
 
     if best is None:
         raise ValueError("No full-kitting recipe has a feasible four-window schedule")

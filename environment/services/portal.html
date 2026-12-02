@@ -205,17 +205,13 @@ async function bom() {
     cards.replaceChildren();
     if (!runs.length) cards.append(node('p', '暂无打样记录。'));
     for (const run of runs) {
-      const card = node('article', null, 'pilot-card'), badges = node('div', null, 'toolbar');
-      for (const diagnostic of run.module_diagnostics) {
-        const derated = diagnostic.status === 'THERMAL_DERATE';
-        badges.append(node('span', diagnostic.module + (derated ? ' · 热降额 ' : ' · 正常 ')
-          + percent(diagnostic.measured_factor), derated ? 'badge attention' : 'badge'));
-      }
+      const card = node('article', null, 'pilot-card');
+      const observations = node('ul');
+      for (const note of run.aoi_observations) observations.append(node('li', note));
       card.append(node('h3', '打样 #' + run.pilot_id + ' · ' + money(run.fee_cents)),
         node('p', Object.entries(run.ratios).map(([key, ratio]) => key + ' ' + ratio + '%').join('  ·  ')),
-        badges, table(['产线', '名义良率', '实测良率'],
-          Object.entries(run.nominal_line_yields).map(([line, nominal]) =>
-            [line, percent(nominal), percent(run.measured_line_yields[line])])));
+        observations, table(['产线', '实测良率'],
+          Object.entries(run.measured_line_yields).map(([line, measured]) => [line, percent(measured)])));
       cards.append(card);
     }
   };
