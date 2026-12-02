@@ -6,14 +6,14 @@ import subprocess
 from contextlib import closing
 from pathlib import Path
 
-INIT = 446967100
-VALUES = [65, 55, 55, 55, 45, 60, 65, 60, 35, 35, 50, 60]
-DEPOSITS = [30, 15, 25, 25, 35, 25, 45, 15, 35, 35, 20, 30, 15, 25, 25, 25, 20, 45, 30, 35, 15, 40, 15, 35, 15, 15, 20, 25, 40, 20, 30]
+INIT = 1393926167
+VALUES = [60, 45, 40, 45, 55, 65, 65, 65, 60, 60, 65, 60]
+DEPOSITS = [35, 45, 20, 25, 20, 45, 25, 40, 25, 15, 20, 30, 35, 30, 25, 25, 30, 40, 15, 40, 25, 30, 30, 45, 40, 35, 20, 35, 30, 15, 20]
 BOX = [
     (1 << (r*4+c)) | (1 << ((r+1)*4+c)) | (1 << (16+r*5+c)) | (1 << (17+r*5+c))
     for r in range(3) for c in range(4)
 ]
-STAR, NAIVE, FLOOR, EXP = 170, 95, 30, 2.0
+STAR, NAIVE, FLOOR, EXP = 155, 85, 10, 2.5
 AUDIT_FIELDS = ("seq", "corridor_id", "owner", "deposit_cny", "captured")
 
 

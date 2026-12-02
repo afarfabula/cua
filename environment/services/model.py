@@ -4,16 +4,16 @@ import sqlite3
 import time
 
 DB = os.environ.get("DELIVERY_DB", "/var/lib/delivery-ops/delivery.db")
-INIT = 446967100
-BASE_VALUES = [65, 55, 55, 60, 45, 60, 65, 30, 35, 35, 50, 60]
-BASE_DEPOSITS = [30, 15, 25, 25, 35, 25, 45, 15, 35, 35, 20, 30, 35, 25, 25, 25, 20, 45, 30, 35, 60, 40, 15, 35, 15, 15, 20, 25, 40, 20, 30]
+INIT = 1393926167
+BASE_VALUES = [60, 45, 40, 30, 55, 65, 65, 65, 60, 60, 15, 60]
+BASE_DEPOSITS = [35, 45, 20, 25, 20, 45, 25, 40, 25, 15, 65, 30, 35, 30, 25, 25, 30, 40, 15, 40, 25, 65, 30, 45, 40, 35, 20, 35, 30, 15, 20]
 BLOCK_ADJUSTMENTS = {
-    3: (55, "剔除重复上报的商户订单"),
-    7: (60, "补录已确认的社区团购订单"),
+    3: (45, "补计已复核的商户配送订单"),
+    10: (65, "补录已确认的社区团购订单"),
 }
 CORRIDOR_ADJUSTMENTS = {
-    12: (15, "共用装卸点启用，降低履约保证金"),
-    20: (15, "复核后取消临时绕行保证金附加项"),
+    10: (20, "共用装卸点启用，降低履约保证金"),
+    21: (30, "复核后取消临时绕行保证金附加项"),
 }
 VALUES = [BLOCK_ADJUSTMENTS.get(b, (base,))[0] for b, base in enumerate(BASE_VALUES)]
 DEPOSITS = [CORRIDOR_ADJUSTMENTS.get(e, (base,))[0] for e, base in enumerate(BASE_DEPOSITS)]
@@ -113,16 +113,20 @@ def finished(conn):
     return not conn.execute("SELECT 1 FROM blocks WHERE owner IS NULL LIMIT 1").fetchone()
 
 
+def start_session(now):
+    with connect() as conn:
+        if session(conn)["session_started_at"] is None:
+            conn.execute("UPDATE session_state SET session_started_at=? WHERE id=1 AND session_started_at IS NULL",
+                         (now,))
+
+
 def anchor(conn, row, stage, now):
-    if row["session_started_at"] is None:
-        conn.execute("UPDATE session_state SET session_started_at=? WHERE id=1", (now,))
-    if stage is not None:
-        column = f"stage{stage}_started_at"
-        if (row[column] is None
-                and (row["session_started_at"] is None or now < row["session_started_at"] + TOTAL_TTL)
-                and (stage != 3 or finished(conn))):
-            conn.execute(f"UPDATE session_state SET {column}=? WHERE id=1", (now,))
-    return session(conn)
+    column = f"stage{stage}_started_at"
+    if (row[column] is None and now < row["session_started_at"] + TOTAL_TTL
+            and (stage != 3 or finished(conn))):
+        conn.execute(f"UPDATE session_state SET {column}=? WHERE id=1", (now,))
+        return session(conn)
+    return row
 
 
 def window(row, stage, now=None, operation=None):

@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define INIT 446967100u
+#define INIT 1393926167u
 #define RIVAL_BUDGET 180
 #define EDGE_COUNT 31
 #define BLOCK_COUNT 12
@@ -17,8 +17,8 @@
 
 enum { EXACT, LOWER, UPPER };
 
-static const int VALUES[BLOCK_COUNT] = {65, 55, 55, 55, 45, 60, 65, 60, 35, 35, 50, 60};
-static const int DEPOSITS[EDGE_COUNT] = {30, 15, 25, 25, 35, 25, 45, 15, 35, 35, 20, 30, 15, 25, 25, 25, 20, 45, 30, 35, 15, 40, 15, 35, 15, 15, 20, 25, 40, 20, 30};
+static const int VALUES[BLOCK_COUNT] = {60, 45, 40, 45, 55, 65, 65, 65, 60, 60, 65, 60};
+static const int DEPOSITS[EDGE_COUNT] = {35, 45, 20, 25, 20, 45, 25, 40, 25, 15, 20, 30, 35, 30, 25, 25, 30, 40, 15, 40, 25, 30, 30, 45, 40, 35, 20, 35, 30, 15, 20};
 static unsigned full, affordable[RIVAL_BUDGET / UNIT + 2];
 static int open_count, edges[MAX_OPEN], costs[MAX_OPEN];
 static unsigned needed[MAX_OPEN][2];

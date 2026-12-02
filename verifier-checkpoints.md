@@ -1,4 +1,4 @@
-# Verifier Checkpoints (`delivery-ops/grid-franchise-duel` v0.2.1)
+# Verifier Checkpoints (`delivery-ops/grid-franchise-duel` v0.2.2)
 
 | 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |
 |---|---|---|---|---|---|---|---|

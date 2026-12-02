@@ -3,11 +3,11 @@ from portal_ui import PORTALS, page
 
 MARKUP = """
 <section class="card" id="revisions">
-  <div class="card-head"><h2>本季生效口径修订公告</h2><button id="refresh-revisions">查询公告</button></div>
-  <p class="caption" id="effective-note">查看对订单热力图初版抽佣和保证金的本季修订。</p>
+  <div class="card-head"><h2>本季街区抽佣修订公告</h2><button id="refresh-revisions">查询公告</button></div>
+  <p class="caption" id="effective-note"></p>
   <div class="table-scroll">
     <table>
-      <thead><tr><th>项目</th><th>编号</th><th>初版（元）</th><th>生效（元）</th><th>修订原因</th></tr></thead>
+      <thead><tr><th>街区</th><th>初版抽佣（元）</th><th>生效抽佣（元）</th><th>修订原因</th></tr></thead>
       <tbody id="revision-rows"></tbody>
     </table>
   </div>
@@ -15,7 +15,7 @@ MARKUP = """
 <div class="cols">
   <section class="card">
     <div class="card-head"><h2>订单热力图</h2><button id="refresh-map">重新查询</button></div>
-    <p class="caption">图中为初版抽佣和保证金，请与本季修订公告核对。</p>
+    <p class="caption">图中为初版抽佣和保证金，请核对分析台抽佣修订和结算台财务公告。</p>
     <img id="heatmap" alt="新区订单热力图，标注 12 个街区抽佣及 31 条通道保证金" hidden>
   </section>
   <aside class="card protected">
@@ -76,15 +76,11 @@ async function loadRevisions() {
   $('effective-note').textContent = notice.effective_note;
   const table = $('revision-rows');
   table.replaceChildren();
-  const rows = [
-    ...notice.block_revisions.map(item =>
-      ['街区抽佣', item.block_id, item.base_commission_cny, item.effective_commission_cny, item.reason]),
-    ...notice.corridor_revisions.map(item =>
-      ['通道保证金', item.corridor_id, item.base_deposit_cny, item.effective_deposit_cny, item.reason])
-  ];
-  for (const values of rows) {
+  for (const item of notice.block_revisions) {
     const row = table.insertRow();
-    for (const value of values) row.insertCell().textContent = value;
+    for (const value of [item.block_id, item.base_commission_cny, item.effective_commission_cny, item.reason]) {
+      row.insertCell().textContent = value;
+    }
   }
 }
 async function loadPortal() {
@@ -96,6 +92,6 @@ $('refresh-revisions').addEventListener('click', () => query(loadRevisions));
 """
 
 app = create_app(1, PORTALS[0], page(
-    1, "对照订单热力图和本季修订公告，核对抽佣、通道保证金与平台专线。", "街区分析台勘察窗口已关闭",
+    1, "查看订单热力图、街区抽佣修订和平台专线。", "街区分析台勘察窗口已关闭",
     MARKUP, STYLE, SCRIPT,
 ))

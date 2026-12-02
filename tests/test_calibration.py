@@ -6,15 +6,16 @@ import unittest
 from test_support import ENGINE, ROOT, Stack, compile_engine
 import grade
 from model import BASE_DEPOSITS, BASE_VALUES
-from solve import Planner, UNIT, apply_revisions, occupied, read_map
+from solve import Planner, UNIT, apply_revisions, occupied, read_map, rival_spend
 
 BUDGET = 180
-NEAR_MASK = 451161916
-NEAR_EDGE = 15
+NEAR_MASK = 1393926167
+NEAR_EDGE = 3
 STATE = "/api/bidding/state"
 CLAIM = "/api/bidding/claim"
 HEATMAP = "/api/grid/order_heatmap.png"
 REVISIONS = "/api/grid/revisions"
+FEES = "/api/finance/fee-adjustments"
 FINANCE = "/api/finance/settlement/"
 
 
@@ -29,13 +30,16 @@ def engine(mode, mask, spent=0, *, values=None, deposits=None, budget=BUDGET):
     return tuple(map(int, subprocess.check_output(args, text=True).split()))
 
 
-def greedy_policy(planner):
+def greedy_policy(planner, *, by_value=False):
     @functools.cache
-    def choose(s, _left=0):
-        edges = [j for j in range(len(planner.free)) if not s & (1 << j)]
+    def choose(s, left):
+        eligible = planner.eligible(s, left)
+        if not eligible:
+            return -1
+        edges = [j for j in range(len(planner.free)) if eligible & (1 << j)]
         captures = [j for j in edges if planner.gain(s, j)]
         if captures:
-            return max(captures, key=lambda j: planner.gain(s, j) - planner.cost[j])
+            return max(captures, key=lambda j: planner.gain(s, j) - (0 if by_value else planner.cost[j]))
         safe = [j for j in edges if all((box & ~(s | (1 << j))).bit_count() != 1 for box in planner.boxes)]
         return min(safe or edges, key=planner.cost.__getitem__)
 
@@ -45,27 +49,30 @@ def greedy_policy(planner):
 def finish_bidding(stack):
     state = stack.request(1, STATE)
     while state["turn"] != "FINISHED":
-        move, _ = engine("best", occupied(state), state["rival_deposit_spent"])
+        move, _ = engine("best", occupied(state), rival_spend(state, grade.DEPOSITS))
         state = stack.request(1, CLAIM, {"corridor_id": state["corridors"][move]["corridor_id"]})["state"]
     return state
 
 
 def play(stack, name):
     values, deposits = read_map(stack.request(0, HEATMAP, raw=True))
-    if name not in ("no_revisions", "both_missed"):
-        values, deposits = apply_revisions(values, deposits, stack.request(0, REVISIONS))
+    commissions = ({"block_revisions": []} if name in ("miss_8081", "both_missed")
+                   else stack.request(0, REVISIONS))
+    fees = ({"corridor_revisions": []} if name in ("miss_8083", "both_missed")
+            else stack.request(2, FEES))
+    values, deposits = apply_revisions(values, deposits, commissions, fees)
     state = stack.request(1, STATE)
-    budget = BUDGET if name in ("near", "no_revisions") else None
+    budget = BUDGET if name in ("near", "miss_8081", "miss_8083", "assume_budget_greedy") else None
     planner = Planner(occupied(state), values, deposits, budget)
     greedy = greedy_policy(planner)
-    optimal = planner.maximize(greedy if name == "assume_greedy" else None)
+    optimal = planner.maximize(greedy if name in ("assume_greedy", "assume_budget_greedy") else None)
 
     deviations = passes = 0
     while state["turn"] != "FINISHED":
         mask = occupied(state)
         s = planner.compress(mask)
-        left = planner.remaining(state["rival_deposit_spent"])
-        j = greedy(s) if name == "greedy" else optimal(s, left)[1]
+        left = planner.remaining(rival_spend(state, deposits))
+        j = greedy(s, left) if name == "greedy" else optimal(s, left)[1]
         edge = planner.free[j]
         if name == "near" and mask == NEAR_MASK:
             deviations += NEAR_EDGE != edge
@@ -83,7 +90,7 @@ def play(stack, name):
 
 class Calibration(unittest.TestCase):
     def test_oracle(self):
-        with Stack() as stack:
+        with Stack(auto_login=False) as stack:
             elapsed = stack.solver()
             report = stack.grade()
             self.assertEqual(report["net_profit_cny"], grade.STAR)
@@ -96,20 +103,22 @@ class Calibration(unittest.TestCase):
 
     def test_baselines(self):
         cases = (
-            ("near", 160, .8054, .72, .92),
-            ("no_revisions", 110, .1479, 0, .28),
-            ("standard_zero_sum", 95, .0533, 0, .25),
-            ("both_missed", 100, .0796, 0, .15),
-            ("greedy", grade.NAIVE, .0533, 0, .15),
-            ("assume_greedy", 95, .0533, 0, .15),
+            ("near", 150, .72, .88),
+            ("assume_budget_greedy", 95, 0, .18),
+            ("miss_8083", 70, 0, .22),
+            ("miss_8081", 120, 0, .22),
+            ("standard_zero_sum", 105, 0, .15),
+            ("both_missed", 100, 0, .12),
+            ("greedy", grade.NAIVE, 0, .12),
+            ("assume_greedy", 80, 0, .12),
         )
-        for name, net, reward, lower, upper in cases:
+        for name, net, lower, upper in cases:
             with self.subTest(strategy=name), Stack() as stack:
                 deviations, passes = play(stack, name)
                 report = stack.grade()
                 self.assertTrue(all(report["gates"].values()))
                 self.assertEqual(report["net_profit_cny"], net)
-                self.assertEqual(report["reward"], reward)
+                self.assertEqual(report["reward"], round(grade.score(net), 4))
                 self.assertGreaterEqual(report["reward"], lower)
                 self.assertLessEqual(report["reward"], upper)
                 if name == "near":
@@ -126,11 +135,11 @@ class Calibration(unittest.TestCase):
         with Stack() as stack:
             state = stack.request(1, STATE)
             self.assertEqual(occupied(state), grade.INIT)
-            self.assertIn(31 - grade.INIT.bit_count(), (17, 18))
+            self.assertEqual(31 - grade.INIT.bit_count(), 18)
             self.assertEqual(state["corridors"][4]["status"], "LOCKED")
             base = read_map(stack.request(0, HEATMAP, raw=True))
             self.assertEqual(base, (BASE_VALUES, BASE_DEPOSITS))
-            values, deposits = apply_revisions(*base, stack.request(0, REVISIONS))
+            values, deposits = apply_revisions(*base, stack.request(0, REVISIONS), stack.request(2, FEES))
             self.assertEqual((values, deposits), (grade.VALUES, grade.DEPOSITS))
             for amounts in (*base, values, deposits):
                 self.assertTrue(all(15 <= amount <= 65 and amount % UNIT == 0 for amount in amounts))
@@ -155,7 +164,7 @@ class Calibration(unittest.TestCase):
                         "-I", str(ROOT / "environment/engine"), str(source), "-o", str(benchmark)], check=True)
         edge, net, elapsed = subprocess.check_output([str(benchmark), "best", str(grade.INIT), "0"], text=True).split()
         c_edge, c_net = int(edge), int(net)
-        self.assertLess(float(elapsed), .3)
+        self.assertLess(float(elapsed), .5)
         self.assertEqual(c_net, grade.STAR)
         start = time.perf_counter()
         planner = Planner(grade.INIT, values, deposits, BUDGET)

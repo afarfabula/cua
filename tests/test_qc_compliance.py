@@ -9,8 +9,10 @@ import urllib.error
 from contextlib import closing
 
 from test_support import ROOT, SERVICE_PATH, Stack, compile_engine
-from test_calibration import BUDGET, CLAIM, FINANCE, HEATMAP, REVISIONS, STATE, engine, finish_bidding
-from solve import history_positions, infer_budget, policy_mismatches
+from test_calibration import (
+    BUDGET, CLAIM, FEES, FINANCE, HEATMAP, REVISIONS, STATE, engine, finish_bidding, greedy_policy,
+)
+from solve import Planner, history_positions, infer_budget, policy_mismatches
 import grade
 
 SESSION = "/api/session/status"
@@ -73,15 +75,15 @@ class QC(unittest.TestCase):
             before = stack.request(0, HEATMAP, raw=True)
             state = stack.request(1, STATE)
             open_edge = next(corridor["corridor_id"] for corridor in state["corridors"] if corridor["status"] == "OPEN")
-            self.assertEqual(set(state), {"corridors", "blocks", "turn", "regional_summary", "revision",
-                                          "rival_deposit_spent", "window"})
+            self.assertEqual(set(state), {"corridors", "blocks", "turn", "regional_summary", "revision", "window"})
             for corridor in state["corridors"]:
                 self.assertEqual(set(corridor), {"corridor_id", "status", "owner", "adjacent_blocks"})
             for block in state["blocks"]:
                 self.assertEqual(set(block), {"block_id", "owner"})
-            sensitive = ("V_star", "optimal_net_profit_cny", "RIVAL_BUDGET", "rival_budget_cap",
+            sensitive = ("V_star", "optimal_net_profit_cny", "RIVAL_BUDGET", "rival_budget_cap", "rival_deposit_spent",
                          "双方净收益之差", "内部编号从小到大")
             readme = (ROOT / "environment/workspace_init/README.md").read_text(encoding="utf-8")
+            self.assertNotRegex(readme, r"(?m)^curl[^\n]*(?:/revisions|/fee-adjustments)")
             for public in (readme, json.dumps(state, ensure_ascii=False)):
                 for field in sensitive:
                     self.assertNotIn(field, public)
@@ -89,6 +91,7 @@ class QC(unittest.TestCase):
                 schema = stack.request(port, "/openapi.json")
                 self.assertIn(CLAIM, schema["paths"])
                 self.assertEqual(REVISIONS in schema["paths"], port == 0)
+                self.assertEqual(FEES in schema["paths"], port == 2)
                 for field in (*sensitive, "block_values", "valuation"):
                     self.assertNotIn(field, json.dumps(schema, ensure_ascii=False))
             def claim():
@@ -117,14 +120,15 @@ class QC(unittest.TestCase):
                              [q["quarter"] for q in history])
 
         initials, values_seen, deposits_seen = {grade.INIT}, {tuple(grade.VALUES)}, {tuple(grade.DEPOSITS)}
-        skipped_captures = paid_decisions_with_skip = 0
+        skipped_captures = other_noncaptures = pass_quarters = 0
+        greedy_mismatches = [0, 0]
         sequences, totals, upper_bounds, records = set(), [], [], []
         for quarter in raw_history:
             with self.subTest(quarter=quarter["quarter"]):
                 self.assertEqual(set(quarter), {"quarter", "initial_occupied", "block_values", "corridor_deposits",
-                                                "claims", "rival_passed_after_claims", "review_note"})
+                                                "claims", "review_note"})
                 self.assertTrue(quarter["review_note"])
-                self.assertNotRegex(quarter["review_note"], r"[0-9]|V_star|RIVAL_BUDGET|收益之差")
+                self.assertNotRegex(quarter["review_note"], r"\d|V_star|RIVAL_BUDGET|收益之差|授信|预算|额度|上限")
                 self.assertIn("H_1_0", quarter["initial_occupied"])
                 self.assertEqual(len(set(quarter["initial_occupied"])), len(quarter["initial_occupied"]))
                 initial, values, deposits, decisions, spent = record = history_positions(quarter)
@@ -152,59 +156,101 @@ class QC(unittest.TestCase):
                     mask |= 1 << edge
                 self.assertEqual(mask, FULL)
                 self.assertEqual(sorted(assigned), list(range(12)))
+                pass_quarters += any(
+                    first["owner"] == second["owner"] == "OUR" and not first["captured"]
+                    for first, second in zip(quarter["claims"], quarter["claims"][1:])
+                )
                 self.assertNotIn(tuple(ours), sequences)
                 sequences.add(tuple(ours))
                 replay = replay_current(ours)
                 self.assertTrue(replay is None or replay <= .30)
+                planner = Planner(initial, values, deposits, BUDGET)
+                greedy_policies = (greedy_policy(planner), greedy_policy(planner, by_value=True))
                 for mask, spent_before, observed in decisions:
                     predicted, = engine("rival", mask, spent_before, values=values, deposits=deposits)
                     self.assertEqual(predicted, observed)
                     open_edges = [e for e in range(31) if not mask & (1 << e)]
+                    for i, choose in enumerate(greedy_policies):
+                        move = choose(planner.compress(mask), planner.remaining(spent_before))
+                        greedy_mismatches[i] += (planner.free[move] if move >= 0 else -1) != observed
                     if observed == -1:
                         cheapest = min(deposits[e] for e in open_edges)
                         self.assertGreater(spent_before + cheapest, BUDGET)
                         upper_bounds.append(spent_before + cheapest - 5)
-                    if any(spent_before + deposits[e] == BUDGET + 5
-                           and sum(values[b] for b in captured(mask, e)) >= 200 for e in open_edges):
-                        skipped_captures += 1
-                        paid_decisions_with_skip += observed >= 0
-        self.assertEqual((max(totals), min(upper_bounds)), (BUDGET, BUDGET))
-        self.assertGreaterEqual(skipped_captures, 3)
-        self.assertGreaterEqual(paid_decisions_with_skip, 2)
+                    elif not captured(mask, observed):
+                        if any(spent_before + deposits[e] <= BUDGET
+                               and sum(values[b] for b in captured(mask, e)) > deposits[e] for e in open_edges):
+                            skipped_captures += 1
+                        elif not any(spent_before + deposits[e] <= BUDGET and captured(mask, e) for e in open_edges):
+                            other_noncaptures += 1
+        self.assertGreaterEqual(pass_quarters, 2)
+        self.assertEqual(max(totals), BUDGET)
+        self.assertGreaterEqual(min(upper_bounds), BUDGET + 5)
+        # Each skipped profitable capture contradicts every affordable-capture-first policy.
+        self.assertGreaterEqual(skipped_captures, 6)
+        self.assertGreaterEqual(other_noncaptures, 2)
+        self.assertGreaterEqual(min(greedy_mismatches), 6)
         self.assertEqual(infer_budget(raw_history), BUDGET)
         self.assertEqual([policy_mismatches(record, BUDGET) for record in records], [0] * 5)
-        self.assertGreaterEqual(sum(policy_mismatches(record, None) for record in records), 5)
+        self.assertGreaterEqual(sum(policy_mismatches(record, None) for record in records), 15)
         for cap in (BUDGET - 5, BUDGET + 5):
-            self.assertGreater(sum(policy_mismatches(record, cap) for record in records), 0)
+            self.assertGreaterEqual(sum(policy_mismatches(record, cap) for record in records), 5)
 
     def test_revision_bulletin(self):
         with Stack(auto_login=False) as stack:
             self.assert_http_error(stack, 401, 0, REVISIONS)
+            self.assert_http_error(stack, 401, 2, FEES)
             self.assertEqual(session_row(stack)["stage1_ops"], 0)
             self.assertIsNone(session_row(stack)["stage1_started_at"])
             stack.login()
             page = stack.request(0, "/", raw=True).decode("utf-8")
-            self.assertIn("本季生效口径修订公告", page)
+            self.assertIn("本季街区抽佣修订公告", page)
             self.assertIn('<tbody id="revision-rows">', page)
             self.assertIn(REVISIONS, page)
             bulletin = stack.request(0, REVISIONS)
             self.assertEqual(bulletin["window"]["ops_remaining"], 14)
-            self.assertIn("生效", bulletin["effective_note"])
-            self.assertEqual(len(bulletin["block_revisions"]), 2)
-            self.assertEqual(len(bulletin["corridor_revisions"]), 2)
-            for key, identifier, field in (
-                ("block_revisions", "block_id", "commission"), ("corridor_revisions", "corridor_id", "deposit"),
+            self.assertEqual(bulletin["effective_note"],
+                             "本台公示本季街区抽佣修订；通道保证金补贴与调价请核对结算与协议台（8083）本季财务费用公告。")
+            page = stack.request(2, "/", raw=True).decode("utf-8")
+            self.assertIn("本季通道保证金财务调整公告", page)
+            self.assertIn('<tbody id="fee-adjustment-rows">', page)
+            self.assertIn(FEES, page)
+            adjustments = stack.request(2, FEES)
+            self.assertFalse(adjustments["window"]["started"])
+            self.assertGreater(adjustments["window"]["total_remaining_sec"], 0)
+            self.assertIsNone(session_row(stack)["stage3_started_at"])
+            self.assertEqual(session_row(stack)["stage1_ops"], 1)
+            for payload, key, identifier, field in (
+                (bulletin, "block_revisions", "block_id", "commission"),
+                (adjustments, "corridor_revisions", "corridor_id", "deposit"),
             ):
-                for item in bulletin[key]:
+                self.assertEqual(set(payload), {key, "effective_note", "window"})
+                self.assertTrue(payload["effective_note"])
+                self.assertEqual(len(payload[key]), 2)
+                for item in payload[key]:
                     self.assertEqual(set(item), {identifier, f"base_{field}_cny", f"effective_{field}_cny", "reason"})
                     self.assertTrue(item["reason"])
                     self.assertNotEqual(item[f"base_{field}_cny"], item[f"effective_{field}_cny"])
 
-    def test_idle_before_login_does_not_start_clocks(self):
+    def test_first_request_starts_total_clock_and_health_has_no_side_effects(self):
         clocks = ("session_started_at", "stage1_started_at", "stage2_started_at", "stage3_started_at")
-        with Stack(auto_login=False, DELIVERY_TOTAL_TTL_SEC="1", DELIVERY_STAGE1_TTL_SEC="1",
-                   DELIVERY_STAGE2_TTL_SEC="1", DELIVERY_STAGE3_TTL_SEC="1") as stack:
-            time.sleep(1.1)
+        for port, path in ((0, "/openapi.json"), (1, "/"), (2, SESSION)):
+            with self.subTest(port=port, path=path), Stack(auto_login=False) as stack:
+                for i in range(3):
+                    self.assertTrue(stack.request(i, "/health")["ok"])
+                self.assertTrue(all(session_row(stack)[column] is None for column in clocks))
+                if path == SESSION:
+                    self.assert_http_error(stack, 401, port, path)
+                else:
+                    self.assertTrue(stack.request(port, path, raw=True))
+                started = session_row(stack)
+                self.assertIsNotNone(started["session_started_at"])
+                self.assertTrue(all(started[column] is None for column in clocks[1:]))
+                self.assertTrue(stack.login()["ok"])
+                active = session_row(stack)
+                self.assertEqual([active[column] for column in clocks], [started[column] for column in clocks])
+
+        with Stack(auto_login=False) as stack:
             self.assertTrue(all(session_row(stack)[column] is None for column in clocks))
             self.assert_http_error(stack, 401, 0, HEATMAP)
             self.assertTrue(stack.login()["ok"])
@@ -240,6 +286,8 @@ class QC(unittest.TestCase):
         with Stack(DELIVERY_STAGE3_TTL_SEC=".35") as stack:
             stack.request(2, FINANCE + "status")
             finish_bidding(stack)
+            stack.request(2, "/", raw=True)
+            self.assertFalse(stack.request(2, FEES)["window"]["started"])
             self.assertIsNone(session_row(stack)["stage3_started_at"])
             status = stack.request(2, FINANCE + "status")
             self.assertTrue(status["window"]["started"])
@@ -248,13 +296,17 @@ class QC(unittest.TestCase):
             for action in ("confirm", "export"):
                 self.assert_http_error(stack, 410, 2, FINANCE + action, {})
             self.assertEqual(session_row(stack)["confirm_ops"], 0)
+            self.assertEqual(len(stack.request(2, FEES)["corridor_revisions"]), 2)
             self.assertIsInstance(stack.request(0, HEATMAP, raw=True), bytes)
 
     def test_total_timeout_closes_all_stages(self):
-        with Stack(DELIVERY_TOTAL_TTL_SEC=".35") as stack:
+        with Stack(auto_login=False, DELIVERY_TOTAL_TTL_SEC=".35") as stack:
+            stack.request(2, "/openapi.json")
             time.sleep(.42)
+            self.assertEqual(stack.login()["window"]["total_remaining_sec"], 0)
             self.assert_http_error(stack, 410, 0, HEATMAP)
             self.assert_http_error(stack, 410, 0, REVISIONS)
+            self.assert_http_error(stack, 410, 2, FEES)
             self.assert_http_error(stack, 410, 1, CLAIM, {"corridor_id": "H_1_0"})
             self.assert_http_error(stack, 410, 2, FINANCE + "confirm", {})
             self.assert_http_error(stack, 410, 2, FINANCE + "export", {})
@@ -380,4 +432,4 @@ class QC(unittest.TestCase):
         self.assertEqual(frozen_diff, b"")
         old_task = subprocess.check_output(["git", "show", "HEAD:task.toml"], cwd=ROOT)
         self.assertEqual((ROOT / "task.toml").read_bytes(),
-                         old_task.replace(b'version = "0.2.0"', b'version = "0.2.1"', 1))
+                         old_task.replace(b'version = "0.2.1"', b'version = "0.2.2"', 1))

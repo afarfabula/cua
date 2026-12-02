@@ -137,11 +137,6 @@ function showQuarter() {
     for (const value of [index+1, claim.corridor_id, LABELS[claim.owner], claim.deposit_cny, claim.captured.join('、') || '—']) {
       row.insertCell().textContent = value;
     }
-    if (quarter.rival_passed_after_claims.includes(index+1)) {
-      const pass = table.insertRow().insertCell();
-      pass.colSpan = 5;
-      pass.textContent = '竞对放弃本轮认领';
-    }
   }
 }
 

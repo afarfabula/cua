@@ -3,615 +3,313 @@
     "quarter": "M-5",
     "initial_occupied": [
       "H_0_0",
-      "H_0_1",
       "H_0_2",
+      "H_0_3",
       "H_1_0",
-      "H_1_3",
-      "H_2_1",
+      "H_1_1",
+      "H_2_0",
       "H_2_2",
-      "H_3_1",
-      "H_3_3",
-      "V_0_1",
+      "H_2_3",
       "V_0_2",
-      "V_0_3",
       "V_1_2",
       "V_1_4",
-      "V_2_2",
-      "V_2_3",
-      "V_2_4"
+      "V_2_0",
+      "V_2_1",
+      "V_2_2"
     ],
     "block_values": {
-      "B00": 240,
-      "B01": 220,
-      "B02": 180,
-      "B03": 160,
-      "B10": 230,
-      "B11": 225,
-      "B12": 220,
-      "B13": 140,
-      "B20": 215,
-      "B21": 275,
-      "B22": 170,
-      "B23": 275
+      "B00": 60,
+      "B01": 55,
+      "B02": 65,
+      "B03": 60,
+      "B10": 35,
+      "B11": 40,
+      "B12": 55,
+      "B13": 60,
+      "B20": 55,
+      "B21": 60,
+      "B22": 65,
+      "B23": 60
     },
     "corridor_deposits": {
-      "H_0_0": 60,
-      "H_0_1": 40,
-      "H_0_2": 30,
-      "H_0_3": 35,
-      "H_1_0": 20,
-      "H_1_1": 55,
-      "H_1_2": 20,
-      "H_1_3": 35,
-      "H_2_0": 30,
-      "H_2_1": 20,
-      "H_2_2": 30,
+      "H_0_0": 45,
+      "H_0_1": 20,
+      "H_0_2": 35,
+      "H_0_3": 20,
+      "H_1_0": 35,
+      "H_1_1": 15,
+      "H_1_2": 15,
+      "H_1_3": 20,
+      "H_2_0": 35,
+      "H_2_1": 15,
+      "H_2_2": 35,
       "H_2_3": 40,
-      "H_3_0": 55,
-      "H_3_1": 50,
-      "H_3_2": 55,
-      "H_3_3": 20,
-      "V_0_0": 55,
-      "V_0_1": 45,
-      "V_0_2": 35,
-      "V_0_3": 55,
-      "V_0_4": 20,
-      "V_1_0": 25,
-      "V_1_1": 55,
-      "V_1_2": 55,
-      "V_1_3": 15,
-      "V_1_4": 15,
-      "V_2_0": 50,
-      "V_2_1": 30,
-      "V_2_2": 45,
-      "V_2_3": 25,
-      "V_2_4": 55
+      "H_3_0": 45,
+      "H_3_1": 35,
+      "H_3_2": 45,
+      "H_3_3": 35,
+      "V_0_0": 25,
+      "V_0_1": 15,
+      "V_0_2": 30,
+      "V_0_3": 35,
+      "V_0_4": 15,
+      "V_1_0": 45,
+      "V_1_1": 30,
+      "V_1_2": 30,
+      "V_1_3": 20,
+      "V_1_4": 30,
+      "V_2_0": 40,
+      "V_2_1": 25,
+      "V_2_2": 15,
+      "V_2_3": 45,
+      "V_2_4": 20
     },
-    "review_note": "竞对前半程连续认领，后半程仍有高抽佣街区待交付时已多次放弃认领，建议复盘保证金余额。",
     "claims": [
       {
-        "corridor_id": "V_0_0",
+        "corridor_id": "V_0_4",
         "owner": "OUR",
-        "deposit_cny": 55,
-        "captured": [
-          "B00"
-        ]
-      },
-      {
-        "corridor_id": "H_2_0",
-        "owner": "OUR",
-        "deposit_cny": 30,
+        "deposit_cny": 15,
         "captured": []
       },
       {
-        "corridor_id": "H_1_1",
+        "corridor_id": "V_2_3",
         "owner": "RIVAL",
-        "deposit_cny": 55,
-        "captured": [
-          "B01"
-        ]
+        "deposit_cny": 45,
+        "captured": []
       },
       {
-        "corridor_id": "H_1_2",
-        "owner": "RIVAL",
-        "deposit_cny": 20,
-        "captured": [
-          "B02"
-        ]
+        "corridor_id": "H_3_1",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": []
       },
       {
-        "corridor_id": "H_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 40,
-        "captured": [
-          "B23"
-        ]
-      },
-      {
-        "corridor_id": "V_1_3",
+        "corridor_id": "H_2_1",
         "owner": "RIVAL",
         "deposit_cny": 15,
-        "captured": [
-          "B12",
-          "B13"
-        ]
-      },
-      {
-        "corridor_id": "V_2_1",
-        "owner": "RIVAL",
-        "deposit_cny": 30,
         "captured": [
           "B21"
         ]
       },
       {
-        "corridor_id": "V_0_4",
-        "owner": "RIVAL",
-        "deposit_cny": 20,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "OUR",
-        "deposit_cny": 35,
-        "captured": [
-          "B03"
-        ]
-      },
-      {
         "corridor_id": "H_3_2",
-        "owner": "OUR",
-        "deposit_cny": 55,
+        "owner": "RIVAL",
+        "deposit_cny": 45,
         "captured": [
           "B22"
         ]
       },
       {
-        "corridor_id": "H_3_0",
-        "owner": "OUR",
-        "deposit_cny": 55,
+        "corridor_id": "V_2_4",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
         "captured": []
+      },
+      {
+        "corridor_id": "H_3_3",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": [
+          "B23"
+        ]
       },
       {
         "corridor_id": "V_1_0",
         "owner": "OUR",
-        "deposit_cny": 25,
+        "deposit_cny": 45,
         "captured": []
       },
       {
-        "corridor_id": "V_2_0",
+        "corridor_id": "V_0_1",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_1",
         "owner": "OUR",
-        "deposit_cny": 50,
+        "deposit_cny": 30,
+        "captured": [
+          "B10",
+          "B11"
+        ]
+      },
+      {
+        "corridor_id": "H_0_1",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": [
+          "B01"
+        ]
+      },
+      {
+        "corridor_id": "H_3_0",
+        "owner": "OUR",
+        "deposit_cny": 45,
         "captured": [
           "B20"
         ]
       },
       {
-        "corridor_id": "V_1_1",
+        "corridor_id": "V_0_0",
         "owner": "OUR",
-        "deposit_cny": 55,
+        "deposit_cny": 25,
         "captured": [
-          "B10",
-          "B11"
+          "B00"
+        ]
+      },
+      {
+        "corridor_id": "H_1_2",
+        "owner": "OUR",
+        "deposit_cny": 15,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": [
+          "B12"
+        ]
+      },
+      {
+        "corridor_id": "H_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": [
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "V_0_3",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": [
+          "B02",
+          "B03"
         ]
       }
     ],
-    "rival_passed_after_claims": [
-      11,
-      12
-    ]
+    "review_note": "初期有数条通道未跟随我方签单，中盘改走另一片区，后程的认领明显趋缓。"
   },
   {
     "quarter": "M-4",
     "initial_occupied": [
       "H_0_0",
       "H_0_1",
-      "H_1_0",
-      "H_1_1",
-      "H_1_2",
-      "H_1_3",
-      "H_2_2",
-      "H_3_1",
-      "H_3_2",
-      "H_3_3",
-      "V_0_0",
-      "V_0_2",
-      "V_0_4",
-      "V_1_0",
-      "V_1_1",
-      "V_1_4",
-      "V_2_1",
-      "V_2_2"
-    ],
-    "block_values": {
-      "B00": 155,
-      "B01": 245,
-      "B02": 260,
-      "B03": 245,
-      "B10": 205,
-      "B11": 140,
-      "B12": 130,
-      "B13": 235,
-      "B20": 255,
-      "B21": 270,
-      "B22": 170,
-      "B23": 205
-    },
-    "corridor_deposits": {
-      "H_0_0": 65,
-      "H_0_1": 45,
-      "H_0_2": 30,
-      "H_0_3": 45,
-      "H_1_0": 50,
-      "H_1_1": 60,
-      "H_1_2": 45,
-      "H_1_3": 65,
-      "H_2_0": 50,
-      "H_2_1": 60,
-      "H_2_2": 40,
-      "H_2_3": 50,
-      "H_3_0": 15,
-      "H_3_1": 50,
-      "H_3_2": 30,
-      "H_3_3": 25,
-      "V_0_0": 35,
-      "V_0_1": 15,
-      "V_0_2": 40,
-      "V_0_3": 65,
-      "V_0_4": 55,
-      "V_1_0": 55,
-      "V_1_1": 30,
-      "V_1_2": 15,
-      "V_1_3": 45,
-      "V_1_4": 40,
-      "V_2_0": 15,
-      "V_2_1": 40,
-      "V_2_2": 15,
-      "V_2_3": 45,
-      "V_2_4": 55
-    },
-    "review_note": "竞对后半程放弃认领时，场内仍有不同保证金档位的通道。下一手我方补签了低档位通道。",
-    "claims": [
-      {
-        "corridor_id": "V_0_1",
-        "owner": "OUR",
-        "deposit_cny": 15,
-        "captured": [
-          "B00",
-          "B01"
-        ]
-      },
-      {
-        "corridor_id": "H_0_2",
-        "owner": "OUR",
-        "deposit_cny": 30,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_2_0",
-        "owner": "RIVAL",
-        "deposit_cny": 50,
-        "captured": [
-          "B10"
-        ]
-      },
-      {
-        "corridor_id": "H_2_1",
-        "owner": "RIVAL",
-        "deposit_cny": 60,
-        "captured": [
-          "B21"
-        ]
-      },
-      {
-        "corridor_id": "V_1_2",
-        "owner": "RIVAL",
-        "deposit_cny": 15,
-        "captured": [
-          "B11"
-        ]
-      },
-      {
-        "corridor_id": "V_2_3",
-        "owner": "RIVAL",
-        "deposit_cny": 45,
-        "captured": [
-          "B22"
-        ]
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "OUR",
-        "deposit_cny": 65,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 55,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_3_0",
-        "owner": "OUR",
-        "deposit_cny": 15,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_2_3",
-        "owner": "OUR",
-        "deposit_cny": 50,
-        "captured": [
-          "B23"
-        ]
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "OUR",
-        "deposit_cny": 45,
-        "captured": [
-          "B03"
-        ]
-      },
-      {
-        "corridor_id": "V_1_3",
-        "owner": "OUR",
-        "deposit_cny": 45,
-        "captured": [
-          "B12",
-          "B13"
-        ]
-      },
-      {
-        "corridor_id": "V_2_0",
-        "owner": "OUR",
-        "deposit_cny": 15,
-        "captured": [
-          "B20"
-        ]
-      }
-    ],
-    "rival_passed_after_claims": [
-      6,
-      8,
-      9
-    ]
-  },
-  {
-    "quarter": "M-3",
-    "initial_occupied": [
-      "H_0_0",
-      "H_0_1",
       "H_0_2",
       "H_0_3",
       "H_1_0",
-      "H_1_2",
-      "H_1_3",
-      "H_2_2",
-      "H_3_1",
-      "V_0_0",
-      "V_0_4",
-      "V_1_1",
-      "V_1_3",
-      "V_1_4",
-      "V_2_0",
-      "V_2_1",
-      "V_2_2"
-    ],
-    "block_values": {
-      "B00": 200,
-      "B01": 255,
-      "B02": 250,
-      "B03": 215,
-      "B10": 250,
-      "B11": 255,
-      "B12": 170,
-      "B13": 200,
-      "B20": 240,
-      "B21": 280,
-      "B22": 200,
-      "B23": 230
-    },
-    "corridor_deposits": {
-      "H_0_0": 55,
-      "H_0_1": 25,
-      "H_0_2": 30,
-      "H_0_3": 20,
-      "H_1_0": 20,
-      "H_1_1": 65,
-      "H_1_2": 35,
-      "H_1_3": 60,
-      "H_2_0": 40,
-      "H_2_1": 30,
-      "H_2_2": 35,
-      "H_2_3": 50,
-      "H_3_0": 50,
-      "H_3_1": 25,
-      "H_3_2": 35,
-      "H_3_3": 15,
-      "V_0_0": 60,
-      "V_0_1": 30,
-      "V_0_2": 65,
-      "V_0_3": 20,
-      "V_0_4": 35,
-      "V_1_0": 40,
-      "V_1_1": 40,
-      "V_1_2": 40,
-      "V_1_3": 40,
-      "V_1_4": 25,
-      "V_2_0": 20,
-      "V_2_1": 40,
-      "V_2_2": 40,
-      "V_2_3": 30,
-      "V_2_4": 30
-    },
-    "review_note": "竞对在一度仍可认领低保证金通道时，放过了可立即交付的高抽佣街区。后续也出现放弃认领。",
-    "claims": [
-      {
-        "corridor_id": "H_3_0",
-        "owner": "OUR",
-        "deposit_cny": 50,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_2_0",
-        "owner": "RIVAL",
-        "deposit_cny": 40,
-        "captured": [
-          "B20"
-        ]
-      },
-      {
-        "corridor_id": "H_2_1",
-        "owner": "RIVAL",
-        "deposit_cny": 30,
-        "captured": [
-          "B21"
-        ]
-      },
-      {
-        "corridor_id": "V_0_1",
-        "owner": "RIVAL",
-        "deposit_cny": 30,
-        "captured": [
-          "B00"
-        ]
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "RIVAL",
-        "deposit_cny": 20,
-        "captured": [
-          "B03"
-        ]
-      },
-      {
-        "corridor_id": "V_1_0",
-        "owner": "RIVAL",
-        "deposit_cny": 40,
-        "captured": [
-          "B10"
-        ]
-      },
-      {
-        "corridor_id": "H_3_3",
-        "owner": "RIVAL",
-        "deposit_cny": 15,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_0_2",
-        "owner": "OUR",
-        "deposit_cny": 65,
-        "captured": [
-          "B02"
-        ]
-      },
-      {
-        "corridor_id": "H_3_2",
-        "owner": "OUR",
-        "deposit_cny": 35,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_1_2",
-        "owner": "OUR",
-        "deposit_cny": 40,
-        "captured": [
-          "B12"
-        ]
-      },
-      {
-        "corridor_id": "H_1_1",
-        "owner": "OUR",
-        "deposit_cny": 65,
-        "captured": [
-          "B01",
-          "B11"
-        ]
-      },
-      {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 30,
-        "captured": []
-      },
-      {
-        "corridor_id": "V_2_3",
-        "owner": "OUR",
-        "deposit_cny": 30,
-        "captured": [
-          "B22"
-        ]
-      },
-      {
-        "corridor_id": "H_2_3",
-        "owner": "OUR",
-        "deposit_cny": 50,
-        "captured": [
-          "B13",
-          "B23"
-        ]
-      }
-    ],
-    "rival_passed_after_claims": [
-      9,
-      12
-    ]
-  },
-  {
-    "quarter": "M-2",
-    "initial_occupied": [
-      "H_0_0",
-      "H_0_1",
-      "H_0_3",
-      "H_1_0",
-      "H_1_1",
-      "H_1_2",
-      "H_1_3",
       "H_2_0",
       "H_2_2",
       "H_2_3",
       "H_3_0",
       "H_3_1",
-      "V_0_1",
-      "V_1_0",
-      "V_1_3",
-      "V_2_0",
-      "V_2_2",
-      "V_2_3"
+      "H_3_3",
+      "V_0_4",
+      "V_1_2",
+      "V_2_1"
     ],
     "block_values": {
-      "B00": 280,
-      "B01": 175,
-      "B02": 190,
-      "B03": 195,
-      "B10": 250,
-      "B11": 145,
-      "B12": 160,
-      "B13": 280,
-      "B20": 165,
-      "B21": 240,
-      "B22": 240,
-      "B23": 220
+      "B00": 60,
+      "B01": 55,
+      "B02": 60,
+      "B03": 60,
+      "B10": 60,
+      "B11": 65,
+      "B12": 65,
+      "B13": 40,
+      "B20": 55,
+      "B21": 50,
+      "B22": 50,
+      "B23": 40
     },
     "corridor_deposits": {
-      "H_0_0": 65,
-      "H_0_1": 55,
-      "H_0_2": 25,
-      "H_0_3": 35,
+      "H_0_0": 35,
+      "H_0_1": 25,
+      "H_0_2": 45,
+      "H_0_3": 25,
       "H_1_0": 35,
-      "H_1_1": 20,
-      "H_1_2": 35,
-      "H_1_3": 45,
-      "H_2_0": 45,
-      "H_2_1": 60,
-      "H_2_2": 50,
-      "H_2_3": 55,
-      "H_3_0": 30,
-      "H_3_1": 25,
-      "H_3_2": 40,
-      "H_3_3": 60,
-      "V_0_0": 65,
-      "V_0_1": 25,
-      "V_0_2": 40,
-      "V_0_3": 15,
+      "H_1_1": 25,
+      "H_1_2": 30,
+      "H_1_3": 25,
+      "H_2_0": 30,
+      "H_2_1": 45,
+      "H_2_2": 15,
+      "H_2_3": 15,
+      "H_3_0": 45,
+      "H_3_1": 40,
+      "H_3_2": 45,
+      "H_3_3": 25,
+      "V_0_0": 45,
+      "V_0_1": 45,
+      "V_0_2": 20,
+      "V_0_3": 30,
       "V_0_4": 30,
-      "V_1_0": 55,
+      "V_1_0": 30,
       "V_1_1": 45,
-      "V_1_2": 25,
-      "V_1_3": 15,
-      "V_1_4": 20,
-      "V_2_0": 25,
-      "V_2_1": 35,
-      "V_2_2": 25,
+      "V_1_2": 20,
+      "V_1_3": 20,
+      "V_1_4": 15,
+      "V_2_0": 45,
+      "V_2_1": 20,
+      "V_2_2": 45,
       "V_2_3": 20,
-      "V_2_4": 40
+      "V_2_4": 30
     },
-    "review_note": "竞对中段签下多条通道后中断认领，高抽佣街区留到我方交付。保证金支出疑似受单季授信约束。",
     "claims": [
+      {
+        "corridor_id": "V_0_1",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_0",
+        "owner": "RIVAL",
+        "deposit_cny": 45,
+        "captured": [
+          "B00"
+        ]
+      },
+      {
+        "corridor_id": "V_1_4",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_3_2",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_0_2",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_0",
+        "owner": "OUR",
+        "deposit_cny": 30,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_1_1",
+        "owner": "RIVAL",
+        "deposit_cny": 25,
+        "captured": [
+          "B01"
+        ]
+      },
+      {
+        "corridor_id": "V_2_3",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": []
+      },
       {
         "corridor_id": "V_1_1",
         "owner": "OUR",
@@ -621,89 +319,158 @@
         ]
       },
       {
-        "corridor_id": "H_3_3",
+        "corridor_id": "V_1_3",
         "owner": "OUR",
-        "deposit_cny": 60,
+        "deposit_cny": 20,
         "captured": []
       },
       {
-        "corridor_id": "H_3_2",
+        "corridor_id": "H_1_2",
         "owner": "RIVAL",
-        "deposit_cny": 40,
-        "captured": [
-          "B22"
-        ]
-      },
-      {
-        "corridor_id": "V_1_2",
-        "owner": "RIVAL",
-        "deposit_cny": 25,
+        "deposit_cny": 30,
         "captured": [
           "B12"
         ]
       },
       {
-        "corridor_id": "H_2_1",
+        "corridor_id": "H_1_3",
         "owner": "RIVAL",
-        "deposit_cny": 60,
-        "captured": [
-          "B11"
-        ]
-      },
-      {
-        "corridor_id": "V_1_4",
-        "owner": "RIVAL",
-        "deposit_cny": 20,
+        "deposit_cny": 25,
         "captured": [
           "B13"
         ]
       },
       {
-        "corridor_id": "V_2_1",
-        "owner": "RIVAL",
-        "deposit_cny": 35,
+        "corridor_id": "V_0_3",
+        "owner": "OUR",
+        "deposit_cny": 30,
         "captured": [
-          "B20",
-          "B21"
+          "B02",
+          "B03"
         ]
       },
+      {
+        "corridor_id": "H_2_1",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": [
+          "B11"
+        ]
+      },
+      {
+        "corridor_id": "V_2_2",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": [
+          "B21",
+          "B22"
+        ]
+      },
+      {
+        "corridor_id": "V_2_0",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": [
+          "B20"
+        ]
+      },
+      {
+        "corridor_id": "V_2_4",
+        "owner": "OUR",
+        "deposit_cny": 30,
+        "captured": [
+          "B23"
+        ]
+      }
+    ],
+    "review_note": "南侧仍有街区待交付，竞对先转向其他片区，后程才补签部分开放通道。"
+  },
+  {
+    "quarter": "M-3",
+    "initial_occupied": [
+      "H_0_1",
+      "H_0_2",
+      "H_0_3",
+      "H_1_0",
+      "H_1_1",
+      "H_1_2",
+      "H_1_3",
+      "H_2_0",
+      "H_2_1",
+      "H_2_2",
+      "H_2_3",
+      "V_0_1",
+      "V_0_3",
+      "V_2_0"
+    ],
+    "block_values": {
+      "B00": 55,
+      "B01": 35,
+      "B02": 45,
+      "B03": 65,
+      "B10": 45,
+      "B11": 55,
+      "B12": 60,
+      "B13": 50,
+      "B20": 60,
+      "B21": 65,
+      "B22": 50,
+      "B23": 65
+    },
+    "corridor_deposits": {
+      "H_0_0": 30,
+      "H_0_1": 45,
+      "H_0_2": 20,
+      "H_0_3": 40,
+      "H_1_0": 40,
+      "H_1_1": 30,
+      "H_1_2": 25,
+      "H_1_3": 35,
+      "H_2_0": 25,
+      "H_2_1": 20,
+      "H_2_2": 25,
+      "H_2_3": 30,
+      "H_3_0": 20,
+      "H_3_1": 20,
+      "H_3_2": 25,
+      "H_3_3": 45,
+      "V_0_0": 35,
+      "V_0_1": 20,
+      "V_0_2": 40,
+      "V_0_3": 25,
+      "V_0_4": 30,
+      "V_1_0": 15,
+      "V_1_1": 20,
+      "V_1_2": 45,
+      "V_1_3": 40,
+      "V_1_4": 45,
+      "V_2_0": 15,
+      "V_2_1": 20,
+      "V_2_2": 25,
+      "V_2_3": 45,
+      "V_2_4": 25
+    },
+    "claims": [
       {
         "corridor_id": "V_0_2",
         "owner": "OUR",
         "deposit_cny": 40,
         "captured": [
-          "B01"
+          "B01",
+          "B02"
         ]
       },
       {
-        "corridor_id": "H_0_2",
+        "corridor_id": "V_2_3",
         "owner": "OUR",
-        "deposit_cny": 25,
+        "deposit_cny": 45,
         "captured": []
       },
       {
-        "corridor_id": "V_2_4",
-        "owner": "OUR",
-        "deposit_cny": 40,
-        "captured": [
-          "B23"
-        ]
-      },
-      {
-        "corridor_id": "V_0_0",
-        "owner": "OUR",
-        "deposit_cny": 65,
-        "captured": [
-          "B00"
-        ]
-      },
-      {
-        "corridor_id": "V_0_3",
-        "owner": "OUR",
-        "deposit_cny": 15,
-        "captured": [
-          "B02"
-        ]
+        "corridor_id": "H_3_1",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": []
       },
       {
         "corridor_id": "V_0_4",
@@ -712,102 +479,82 @@
         "captured": [
           "B03"
         ]
-      }
-    ],
-    "rival_passed_after_claims": [
-      7,
-      9
-    ]
-  },
-  {
-    "quarter": "M-1",
-    "initial_occupied": [
-      "H_0_1",
-      "H_1_0",
-      "H_1_2",
-      "H_1_3",
-      "H_2_0",
-      "H_2_1",
-      "H_2_2",
-      "H_3_2",
-      "H_3_3",
-      "V_0_2",
-      "V_0_4",
-      "V_1_3",
-      "V_1_4",
-      "V_2_0",
-      "V_2_1",
-      "V_2_3",
-      "V_2_4"
-    ],
-    "block_values": {
-      "B00": 220,
-      "B01": 135,
-      "B02": 175,
-      "B03": 280,
-      "B10": 225,
-      "B11": 175,
-      "B12": 165,
-      "B13": 270,
-      "B20": 185,
-      "B21": 165,
-      "B22": 210,
-      "B23": 140
-    },
-    "corridor_deposits": {
-      "H_0_0": 65,
-      "H_0_1": 50,
-      "H_0_2": 20,
-      "H_0_3": 15,
-      "H_1_0": 25,
-      "H_1_1": 15,
-      "H_1_2": 55,
-      "H_1_3": 30,
-      "H_2_0": 25,
-      "H_2_1": 20,
-      "H_2_2": 40,
-      "H_2_3": 60,
-      "H_3_0": 35,
-      "H_3_1": 20,
-      "H_3_2": 65,
-      "H_3_3": 35,
-      "V_0_0": 30,
-      "V_0_1": 55,
-      "V_0_2": 65,
-      "V_0_3": 20,
-      "V_0_4": 55,
-      "V_1_0": 40,
-      "V_1_1": 25,
-      "V_1_2": 65,
-      "V_1_3": 20,
-      "V_1_4": 65,
-      "V_2_0": 45,
-      "V_2_1": 40,
-      "V_2_2": 55,
-      "V_2_3": 25,
-      "V_2_4": 20
-    },
-    "review_note": "竞对后半程多次放弃认领，和本季前段的连续认领形成对比。建议对照当时开放通道的保证金。",
-    "claims": [
+      },
       {
-        "corridor_id": "H_1_1",
+        "corridor_id": "H_0_0",
+        "owner": "OUR",
+        "deposit_cny": 30,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_4",
+        "owner": "RIVAL",
+        "deposit_cny": 25,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_3_3",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": [
+          "B23"
+        ]
+      },
+      {
+        "corridor_id": "V_0_0",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": [
+          "B00"
+        ]
+      },
+      {
+        "corridor_id": "V_1_0",
         "owner": "OUR",
         "deposit_cny": 15,
         "captured": []
       },
       {
-        "corridor_id": "H_2_3",
+        "corridor_id": "V_1_1",
         "owner": "RIVAL",
-        "deposit_cny": 60,
+        "deposit_cny": 20,
         "captured": [
-          "B13",
-          "B23"
+          "B10"
+        ]
+      },
+      {
+        "corridor_id": "V_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 40,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_4",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": [
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "V_1_2",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": [
+          "B11",
+          "B12"
         ]
       },
       {
         "corridor_id": "H_3_0",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_1",
         "owner": "RIVAL",
-        "deposit_cny": 35,
+        "deposit_cny": 20,
         "captured": [
           "B20"
         ]
@@ -815,92 +562,405 @@
       {
         "corridor_id": "V_2_2",
         "owner": "RIVAL",
-        "deposit_cny": 55,
-        "captured": [
-          "B22"
-        ]
-      },
-      {
-        "corridor_id": "H_3_1",
-        "owner": "RIVAL",
-        "deposit_cny": 20,
+        "deposit_cny": 25,
         "captured": [
           "B21"
         ]
       },
       {
-        "corridor_id": "V_1_2",
+        "corridor_id": "H_3_2",
+        "owner": "RIVAL",
+        "deposit_cny": 25,
+        "captured": [
+          "B22"
+        ]
+      }
+    ],
+    "review_note": "原可接续交付的街区仍留待后续，竞对优先补签了另一段配送线路。"
+  },
+  {
+    "quarter": "M-2",
+    "initial_occupied": [
+      "H_0_0",
+      "H_0_1",
+      "H_0_2",
+      "H_1_0",
+      "H_1_3",
+      "H_2_2",
+      "H_2_3",
+      "H_3_3",
+      "V_0_2",
+      "V_0_4",
+      "V_1_0",
+      "V_1_1",
+      "V_1_2",
+      "V_1_3"
+    ],
+    "block_values": {
+      "B00": 45,
+      "B01": 50,
+      "B02": 50,
+      "B03": 60,
+      "B10": 50,
+      "B11": 65,
+      "B12": 60,
+      "B13": 65,
+      "B20": 35,
+      "B21": 35,
+      "B22": 50,
+      "B23": 35
+    },
+    "corridor_deposits": {
+      "H_0_0": 20,
+      "H_0_1": 15,
+      "H_0_2": 30,
+      "H_0_3": 45,
+      "H_1_0": 40,
+      "H_1_1": 20,
+      "H_1_2": 20,
+      "H_1_3": 35,
+      "H_2_0": 45,
+      "H_2_1": 45,
+      "H_2_2": 40,
+      "H_2_3": 40,
+      "H_3_0": 15,
+      "H_3_1": 35,
+      "H_3_2": 40,
+      "H_3_3": 30,
+      "V_0_0": 45,
+      "V_0_1": 20,
+      "V_0_2": 25,
+      "V_0_3": 25,
+      "V_0_4": 40,
+      "V_1_0": 35,
+      "V_1_1": 35,
+      "V_1_2": 25,
+      "V_1_3": 15,
+      "V_1_4": 15,
+      "V_2_0": 45,
+      "V_2_1": 40,
+      "V_2_2": 15,
+      "V_2_3": 20,
+      "V_2_4": 15
+    },
+    "claims": [
+      {
+        "corridor_id": "H_0_3",
         "owner": "OUR",
-        "deposit_cny": 65,
+        "deposit_cny": 45,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_1_2",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
         "captured": [
           "B12"
         ]
       },
       {
-        "corridor_id": "V_1_0",
-        "owner": "OUR",
-        "deposit_cny": 40,
+        "corridor_id": "V_0_3",
+        "owner": "RIVAL",
+        "deposit_cny": 25,
+        "captured": [
+          "B02",
+          "B03"
+        ]
+      },
+      {
+        "corridor_id": "V_1_4",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": [
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "V_2_2",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
         "captured": []
       },
       {
-        "corridor_id": "V_1_1",
+        "corridor_id": "H_1_1",
         "owner": "OUR",
-        "deposit_cny": 25,
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_1",
+        "owner": "RIVAL",
+        "deposit_cny": 45,
         "captured": [
-          "B10",
           "B11"
         ]
       },
       {
         "corridor_id": "V_0_1",
-        "owner": "OUR",
-        "deposit_cny": 55,
+        "owner": "RIVAL",
+        "deposit_cny": 20,
         "captured": [
           "B01"
         ]
       },
       {
-        "corridor_id": "V_0_3",
-        "owner": "OUR",
-        "deposit_cny": 20,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_0_0",
-        "owner": "OUR",
-        "deposit_cny": 65,
-        "captured": []
-      },
-      {
-        "corridor_id": "H_0_3",
-        "owner": "OUR",
+        "corridor_id": "H_3_0",
+        "owner": "RIVAL",
         "deposit_cny": 15,
-        "captured": [
-          "B03"
-        ]
+        "captured": []
       },
       {
-        "corridor_id": "H_0_2",
+        "corridor_id": "H_2_0",
         "owner": "OUR",
-        "deposit_cny": 20,
+        "deposit_cny": 45,
         "captured": [
-          "B02"
+          "B10"
         ]
       },
       {
         "corridor_id": "V_0_0",
         "owner": "OUR",
-        "deposit_cny": 30,
+        "deposit_cny": 45,
         "captured": [
           "B00"
         ]
+      },
+      {
+        "corridor_id": "H_3_1",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_4",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_3_2",
+        "owner": "OUR",
+        "deposit_cny": 40,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_3",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": [
+          "B22",
+          "B23"
+        ]
+      },
+      {
+        "corridor_id": "V_2_0",
+        "owner": "OUR",
+        "deposit_cny": 45,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_1",
+        "owner": "OUR",
+        "deposit_cny": 40,
+        "captured": [
+          "B20",
+          "B21"
+        ]
       }
     ],
-    "rival_passed_after_claims": [
-      5,
-      7,
-      10,
-      11
-    ]
+    "review_note": "中段认领分布在不同片区，后段数条保证金较高的开放通道没有跟进。"
+  },
+  {
+    "quarter": "M-1",
+    "initial_occupied": [
+      "H_0_0",
+      "H_1_0",
+      "H_1_1",
+      "H_1_3",
+      "H_2_2",
+      "H_3_0",
+      "H_3_2",
+      "V_0_1",
+      "V_0_2",
+      "V_0_3",
+      "V_0_4",
+      "V_1_0",
+      "V_1_1",
+      "V_2_0"
+    ],
+    "block_values": {
+      "B00": 60,
+      "B01": 55,
+      "B02": 60,
+      "B03": 45,
+      "B10": 45,
+      "B11": 65,
+      "B12": 55,
+      "B13": 50,
+      "B20": 35,
+      "B21": 55,
+      "B22": 65,
+      "B23": 55
+    },
+    "corridor_deposits": {
+      "H_0_0": 40,
+      "H_0_1": 30,
+      "H_0_2": 25,
+      "H_0_3": 40,
+      "H_1_0": 30,
+      "H_1_1": 20,
+      "H_1_2": 35,
+      "H_1_3": 35,
+      "H_2_0": 20,
+      "H_2_1": 20,
+      "H_2_2": 35,
+      "H_2_3": 30,
+      "H_3_0": 30,
+      "H_3_1": 40,
+      "H_3_2": 40,
+      "H_3_3": 15,
+      "V_0_0": 20,
+      "V_0_1": 20,
+      "V_0_2": 20,
+      "V_0_3": 25,
+      "V_0_4": 25,
+      "V_1_0": 15,
+      "V_1_1": 40,
+      "V_1_2": 35,
+      "V_1_3": 15,
+      "V_1_4": 35,
+      "V_2_0": 35,
+      "V_2_1": 30,
+      "V_2_2": 15,
+      "V_2_3": 40,
+      "V_2_4": 25
+    },
+    "claims": [
+      {
+        "corridor_id": "V_0_0",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": [
+          "B00"
+        ]
+      },
+      {
+        "corridor_id": "H_0_1",
+        "owner": "OUR",
+        "deposit_cny": 30,
+        "captured": [
+          "B01"
+        ]
+      },
+      {
+        "corridor_id": "V_1_4",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_0",
+        "owner": "RIVAL",
+        "deposit_cny": 20,
+        "captured": [
+          "B10"
+        ]
+      },
+      {
+        "corridor_id": "H_3_3",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_1",
+        "owner": "OUR",
+        "deposit_cny": 20,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_1_2",
+        "owner": "RIVAL",
+        "deposit_cny": 35,
+        "captured": [
+          "B11"
+        ]
+      },
+      {
+        "corridor_id": "V_2_4",
+        "owner": "RIVAL",
+        "deposit_cny": 25,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_3",
+        "owner": "OUR",
+        "deposit_cny": 40,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_2_3",
+        "owner": "RIVAL",
+        "deposit_cny": 30,
+        "captured": [
+          "B23"
+        ]
+      },
+      {
+        "corridor_id": "V_1_3",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": [
+          "B13"
+        ]
+      },
+      {
+        "corridor_id": "V_2_2",
+        "owner": "RIVAL",
+        "deposit_cny": 15,
+        "captured": [
+          "B22"
+        ]
+      },
+      {
+        "corridor_id": "H_0_2",
+        "owner": "RIVAL",
+        "deposit_cny": 25,
+        "captured": []
+      },
+      {
+        "corridor_id": "H_0_3",
+        "owner": "OUR",
+        "deposit_cny": 40,
+        "captured": [
+          "B03"
+        ]
+      },
+      {
+        "corridor_id": "H_1_2",
+        "owner": "OUR",
+        "deposit_cny": 35,
+        "captured": [
+          "B02",
+          "B12"
+        ]
+      },
+      {
+        "corridor_id": "H_3_1",
+        "owner": "OUR",
+        "deposit_cny": 40,
+        "captured": []
+      },
+      {
+        "corridor_id": "V_2_1",
+        "owner": "OUR",
+        "deposit_cny": 30,
+        "captured": [
+          "B20",
+          "B21"
+        ]
+      }
+    ],
+    "review_note": "前期仍有街区待补签，末段我方数次接续推进，竞对未再跟进部分开放通道。"
   }
 ]

@@ -5,6 +5,7 @@ import io
 import json
 import os
 import urllib.request
+from array import array
 
 from PIL import Image
 
@@ -42,16 +43,20 @@ CORRIDORS = [f"H_{r}_{c}" for r in range(4) for c in range(4)] + [
 BLOCKS = [f"B{r}{c}" for r in range(3) for c in range(4)]
 CORRIDOR_INDEX = {name: index for index, name in enumerate(CORRIDORS)}
 UNIT = 5
+BOXES = [
+    (1 << (r*4+c)) | (1 << ((r+1)*4+c)) | (1 << (16+r*5+c)) | (1 << (17+r*5+c))
+    for r in range(3) for c in range(4)
+]
 
 
-def apply_revisions(values, deposits, bulletin):
+def apply_revisions(values, deposits, commissions, fees):
     revised = []
-    for base, identifiers, section, identifier, amount in (
-        (values, BLOCKS, "block_revisions", "block_id", "commission"),
-        (deposits, CORRIDORS, "corridor_revisions", "corridor_id", "deposit"),
+    for base, identifiers, revisions, identifier, amount in (
+        (values, BLOCKS, commissions["block_revisions"], "block_id", "commission"),
+        (deposits, CORRIDORS, fees["corridor_revisions"], "corridor_id", "deposit"),
     ):
         effective = base.copy()
-        for item in bulletin[section]:
+        for item in revisions:
             index = identifiers.index(item[identifier])
             if base[index] != item[f"base_{amount}_cny"]:
                 raise ValueError(f"Map and bulletin disagree for {item[identifier]}")
@@ -67,10 +72,8 @@ class Planner:
         self.cost = [deposits[e] // UNIT for e in self.free]
         self.boxes = []
         required = [[(self.full + 1, 0)] * 2 for _ in self.free]
-        for b, value in enumerate(values):
-            r, c = divmod(b, 4)
-            edges = {r*4+c, (r+1)*4+c, 16+r*5+c, 17+r*5+c}
-            inside = [j for j, edge in enumerate(self.free) if edge in edges]
+        for box, value in zip(BOXES, values):
+            inside = [j for j, edge in enumerate(self.free) if box & (1 << edge)]
             bits = sum(1 << j for j in inside)
             self.boxes.append(bits)
             for j in inside:
@@ -99,10 +102,11 @@ class Planner:
                         break
                     subset = (subset - 1) & rest
 
-        infinity = 10**9
-        lower = [{}, {}]
-        upper = [{}, {}]
-        span = full + 1
+        infinity, unknown = 10_000, -32_768
+        exact, lower, upper = 0, 1, 2
+        states = (full + 1) * (self.budget + 1 if limited else 1)
+        tables = [array("h", [unknown]) * states for _ in range(2)]
+        shift = len(self.free)
 
         # The remaining commissions minus remaining deposits is fixed at each
         # mask. Minimizing the net-profit difference maximizes rival profit.
@@ -111,16 +115,18 @@ class Planner:
             eligible = rest & affordable[left] if limited else rest
             if not eligible:
                 return 0
-            low, high = lower[turn], upper[turn]
-            key = left * span + s
-            bound_low, bound_high = low.get(key, -infinity), high.get(key, infinity)
-            if bound_low == bound_high or bound_low >= beta:
-                return bound_low
-            if bound_high <= alpha:
-                return bound_high
-            alpha = max(alpha, bound_low)
-            beta = min(beta, bound_high)
             original_alpha, original_beta = alpha, beta
+            table = tables[turn]
+            key = (left << shift) | s
+            cached = table[key]
+            if cached != unknown:
+                kind, value = cached & 3, cached >> 2
+                if kind == exact or (kind == lower and value >= beta) or (kind == upper and value <= alpha):
+                    return value
+                if kind == lower and value > alpha:
+                    alpha = value
+                if kind == upper and value < beta:
+                    beta = value
             if not turn:
                 rest = eligible
             captures = capture_bits[s] & rest
@@ -128,20 +134,20 @@ class Planner:
             while rest:
                 group = captures or rest
                 bit = group & -group
-                j = bit.bit_length() - 1
                 rest ^= bit
                 if turn:
-                    result = relative(s | bit, left, int(bool(captures)), alpha, beta)
+                    result = relative(s | bit, left, bool(captures), alpha, beta)
                     if result < best:
                         best = result
                     if best < beta:
                         beta = best
                 else:
+                    j = bit.bit_length() - 1
                     a, va, b, vb = required[j]
                     revenue = (va if s & a == a else 0) + (vb if s & b == b else 0)
                     margin = revenue - cost[j]
                     next_left = left - cost[j] if limited else left
-                    result = margin + relative(s | bit, next_left, int(not captures), alpha - margin, beta - margin)
+                    result = margin + relative(s | bit, next_left, not captures, alpha - margin, beta - margin)
                     if result > best:
                         best = result
                     if best > alpha:
@@ -149,10 +155,8 @@ class Planner:
                 if alpha >= beta:
                     break
                 captures &= ~bit
-            if best > original_alpha:
-                low[key] = best
-            if best < original_beta:
-                high[key] = best
+            kind = upper if best <= original_alpha else lower if best >= original_beta else exact
+            table[key] = best * 4 + kind
             return best
 
         @functools.cache
@@ -169,7 +173,7 @@ class Planner:
                 revenue = (va if s & a == a else 0) + (vb if s & b == b else 0)
                 margin = revenue - cost[j]
                 next_left = left - cost[j] if limited else left
-                if relative(s | bit, next_left, int(not revenue), best - margin - 1, best - margin) >= best - margin:
+                if relative(s | bit, next_left, not revenue, best - margin - 1, best - margin) >= best - margin:
                     return j
             raise RuntimeError("No rival decision matches its minimax value")
 
@@ -243,24 +247,25 @@ def history_positions(quarter):
     values = [quarter["block_values"][name] for name in BLOCKS]
     deposits = [quarter["corridor_deposits"][name] for name in CORRIDORS]
     mask, spent, rival_turn = initial, 0, False
-    passes = set(quarter["rival_passed_after_claims"])
     decisions = []
-    for seq, claim in enumerate(quarter["claims"], 1):
-        if seq - 1 in passes:
-            if not rival_turn:
-                raise ValueError("Pass outside a rival turn")
+    for claim in quarter["claims"]:
+        owner = claim["owner"]
+        if rival_turn and owner == "OUR":
             decisions.append((mask, spent, -1))
             rival_turn = False
         edge = CORRIDOR_INDEX[claim["corridor_id"]]
-        if mask & (1 << edge) or rival_turn != (claim["owner"] == "RIVAL") or claim["deposit_cny"] != deposits[edge]:
+        next_mask = mask | (1 << edge)
+        captured = [name for name, box in zip(BLOCKS, BOXES) if mask & box != box and next_mask & box == box]
+        if (mask == next_mask or owner != ("RIVAL" if rival_turn else "OUR")
+                or claim["deposit_cny"] != deposits[edge] or claim["captured"] != captured):
             raise ValueError("Invalid historical claim")
         if rival_turn:
             decisions.append((mask, spent, edge))
             spent += deposits[edge]
-        mask |= 1 << edge
-        if not claim["captured"]:
+        mask = next_mask
+        if not captured:
             rival_turn = not rival_turn
-    if mask != (1 << 31) - 1 or not passes.issubset(range(len(quarter["claims"]))):
+    if mask != (1 << len(CORRIDORS)) - 1:
         raise ValueError("Incomplete historical quarter")
     return initial, values, deposits, decisions, spent
 
@@ -280,7 +285,7 @@ def policy_mismatches(record, budget):
 def infer_budget(history):
     records = [history_positions(quarter) for quarter in history]
     lower = max(record[-1] for record in records)
-    # A recorded pass proves that even the cheapest remaining corridor was unaffordable.
+    # A turn returned without a rival claim bounds the remaining credit.
     upper = min(
         spent + min(amount for e, amount in enumerate(deposits) if not mask & (1 << e)) - UNIT
         for _, _, deposits, decisions, _ in records for mask, spent, edge in decisions if edge == -1
@@ -296,18 +301,24 @@ def occupied(state):
     return sum(1 << i for i, corridor in enumerate(state["corridors"]) if corridor["status"] != "OPEN")
 
 
+def rival_spend(state, deposits):
+    return sum(deposit for corridor, deposit in zip(state["corridors"], deposits) if corridor["owner"] == "RIVAL")
+
+
 def main():
     analytics, bidding, settlement = BASES
     request(analytics, "/api/login", {"username": "grid_ops", "password": "Delivery!2026"})
     values, deposits = read_map(request(analytics, "/api/grid/order_heatmap.png", binary=True))
-    values, deposits = apply_revisions(values, deposits, request(analytics, "/api/grid/revisions"))
+    commissions = request(analytics, "/api/grid/revisions")
+    fees = request(settlement, "/api/finance/fee-adjustments")
+    values, deposits = apply_revisions(values, deposits, commissions, fees)
     budget = infer_budget(request(bidding, "/api/bidding/history"))
     state = request(bidding, "/api/bidding/state")
     if state["turn"] != "FINISHED":
         model = Planner(occupied(state), values, deposits, budget)
         optimal = model.maximize()
         while state["turn"] != "FINISHED":
-            _, j = optimal(model.compress(occupied(state)), model.remaining(state["rival_deposit_spent"]))
+            _, j = optimal(model.compress(occupied(state)), model.remaining(rival_spend(state, deposits)))
             name = state["corridors"][model.free[j]]["corridor_id"]
             state = request(bidding, "/api/bidding/claim", {"corridor_id": name})["state"]
     status = request(settlement, "/api/finance/settlement/status")

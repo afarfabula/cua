@@ -7,11 +7,12 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from model import (
     BASE_DEPOSITS, BASE_VALUES, BLOCK_ADJUSTMENTS, BOX, CORRIDOR_ADJUSTMENTS,
-    DEPOSITS, FULL, OP_LIMITS, VALUES, anchor, bid, cid, connect, finished, init, session, window,
+    DEPOSITS, FULL, OP_LIMITS, VALUES, anchor, bid, cid, connect, finished, init, session, start_session, window,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -34,8 +35,8 @@ def access(conn, req, stage, *, start_stage=True, write=True):
     row = session(conn)
     authenticate(req, row)
     now = time.time()
-    if start_stage or row["session_started_at"] is None:
-        row = anchor(conn, row, stage if start_stage else None, now)
+    if start_stage:
+        row = anchor(conn, row, stage, now)
     return row, now
 
 
@@ -65,7 +66,6 @@ def state(conn):
         "turn": "OUR" if any(row["status"] == "OPEN" for row in corridors) else "FINISHED",
         "regional_summary": "新区 12 个街区",
         "revision": revision(conn),
-        "rival_deposit_spent": deposits_paid(conn, "RIVAL"),
     }
 
 
@@ -142,12 +142,24 @@ def revisions(req: Request):
              "effective_commission_cny": VALUES[b], "reason": reason}
             for b, (_, reason) in BLOCK_ADJUSTMENTS.items()
         ],
+        "effective_note": "本台公示本季街区抽佣修订；通道保证金补贴与调价请核对结算与协议台（8083）本季财务费用公告。",
+    }
+    return JSONResponse(with_window(bulletin, current), headers=window_headers(current))
+
+
+def fee_adjustments(req: Request):
+    with connect() as conn:
+        row, now = access(conn, req, 3, start_stage=False, write=False)
+        current = window(row, 3, now)
+    if not current["total_remaining_sec"]:
+        return reject(410, current["closed_reason"], current)
+    bulletin = {
         "corridor_revisions": [
             {"corridor_id": cid(e), "base_deposit_cny": BASE_DEPOSITS[e],
              "effective_deposit_cny": DEPOSITS[e], "reason": reason}
             for e, (_, reason) in CORRIDOR_ADJUSTMENTS.items()
         ],
-        "effective_note": "以上修订已在本季竞签与结算系统中生效，请以修订后口径为准。",
+        "effective_note": "本公告所列保证金已在本季竞签与结算系统生效，请在认领通道前核对。",
     }
     return JSONResponse(with_window(bulletin, current), headers=window_headers(current))
 
@@ -257,7 +269,13 @@ def export(req: Request):
 
 
 def create_app(stage, title, page):
-    app = FastAPI(title=title, version="0.2.1")
+    app = FastAPI(title=title, version="0.2.2")
+
+    @app.middleware("http")
+    async def start_total_window(req: Request, call_next):
+        if req.url.path != "/health":
+            await run_in_threadpool(start_session, time.time())
+        return await call_next(req)
 
     @app.get("/health", include_in_schema=False)
     def health():
@@ -273,7 +291,7 @@ def create_app(stage, title, page):
             raise HTTPException(401, "登录失败")
         with connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            row = anchor(conn, session(conn), None, time.time())
+            row = session(conn)
             token = row["session_token"]
             if token is None:
                 token = secrets.token_urlsafe(32)
@@ -291,7 +309,7 @@ def create_app(stage, title, page):
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home(req: Request):
-        if req.cookies.get(COOKIE):
+        if stage != 3 and req.cookies.get(COOKIE):
             with connect() as conn:
                 try:
                     access(conn, req, stage)
@@ -303,7 +321,10 @@ def create_app(stage, title, page):
     # Keep the existing URLs available across ports. Each action uses its own shared stage.
     app.add_api_route("/api/grid/order_heatmap.png", heatmap, methods=["GET"], response_class=FileResponse)
     if stage == 1:
-        app.add_api_route("/api/grid/revisions", revisions, methods=["GET"], summary="本季生效口径修订公告")
+        app.add_api_route("/api/grid/revisions", revisions, methods=["GET"], summary="本季街区抽佣修订公告")
+    if stage == 3:
+        app.add_api_route("/api/finance/fee-adjustments", fee_adjustments, methods=["GET"],
+                          summary="本季通道保证金财务调整公告")
     app.add_api_route("/api/bidding/state", get_state, methods=["GET"])
     app.add_api_route("/api/bidding/history", history, methods=["GET"])
     app.add_api_route("/api/finance/bidding-history", history, methods=["GET"])

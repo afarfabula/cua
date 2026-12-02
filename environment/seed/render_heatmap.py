@@ -12,7 +12,7 @@ BACKGROUND = "#f4f8fc"
 INK = "#183f55"
 ORANGE = "#cb6444"
 BLUE = "#1765a0"
-NOTICE = "初版底图 · 生效抽佣与保证金以街区分析台最新修订公告为准"
+NOTICE = "初版底图 · 抽佣修订见分析台（8081），保证金调整见结算台（8083）"
 FONT_CANDIDATES = (
     os.environ.get("DELIVERY_CJK_FONT"),
     "C:/Windows/Fonts/msyh.ttc",

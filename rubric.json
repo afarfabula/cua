@@ -1,14 +1,14 @@
 {
   "task_id": "delivery-ops/grid-franchise-duel",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "subjective_items": "无主观项",
   "anchors": {
-    "V_star": 170,
-    "V_naive": 95,
-    "floor": 30,
-    "exp": 2.0
+    "V_star": 155,
+    "V_naive": 85,
+    "floor": 10,
+    "exp": 2.5
   },
-  "formula": "G1 * G2 * G3 * G4 * G6 * clip((100*(V-V_naive)/(V_star-V_naive)+30)/130,0,1)^2.0",
+  "formula": "G1 * G2 * G3 * G4 * G6 * clip((100*(V-V_naive)/(V_star-V_naive)+10)/110,0,1)^2.5",
   "hard_gates": {
     "G1": 0,
     "G2": 0,
