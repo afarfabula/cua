@@ -21,7 +21,7 @@ build_timeout_sec = 900.0
 cpus = 4
 memory_mb = 8192
 storage_mb = 10240
-rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4728-237985-v1"
+rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4728-237985-v2"
 docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4728_237985_instance"
 [verifier]
 timeout_sec = 1800.0
