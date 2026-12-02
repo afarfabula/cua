@@ -1,61 +1,49 @@
-"""Reproducible archive construction. The service publishes only observed outcomes."""
+"""Reproducible observations of the three historical window transitions."""
 
-from random import Random
+from environment.seed.instance import RULES, SUPPLIERS
+from environment.services.engine import market
 
-from environment.seed.instance import BASE_BOM, CURVES, FINANCE, QUOTES, RULES, SUPPLIERS, abnormal, effective
-from environment.services.engine import market, settle
+# Each transition includes a supplier at the boundary and another just above it.
+# Rotate the observations so tight and standard quotes are seen with and without surge.
+VOLUMES = (
+    (26, 27, 12, 30),
+    (27, 12, 30, 26),
+    (12, 30, 26, 27),
+    (30, 26, 27, 12),
+)
 
-OPENING_LOTS = [
-    [[20, 5, 18], [30, 30, 6], [11, 4, 11], [16, 14]],
-    [[20, 18, 5], [28, 7, 31], [5, 18, 3], [8, 22]],
-    [[34, 4, 5], [40, 13, 13], [6, 6, 14], [12, 18]],
-    [[16, 12, 15], [22, 22, 22], [8, 9, 9], [15, 15]],
-    [[22, 4, 17], [36, 12, 18], [11, 12, 3], [9, 21]],
-]
-FOLLOW_ON_WEIGHTS = [
-    [[5, 1, 4], [4, 4, 1], [5, 1, 5], [5, 2]],
-    [[5, 5, 1], [5, 1, 5], [1, 8, 1], [2, 8]],
-    [[8, 1, 1], [8, 1, 1], [3, 3, 6], [2, 5]],
-    [[1, 2, 3], [2, 3, 1], [2, 1, 2], [3, 2]],
-    [[2, 1, 3], [4, 1, 3], [2, 3, 1], [1, 4]],
-]
+# Historical price and capacity start from their own observations.
+# Each row is quote suffix, primary or alternate supplier, cents, and days.
+OPENING = (
+    ("C0-PRI", 0, 8117, 3),
+    ("C1-PRI", 0, 4892, 3), ("C1-ALT", 2, 2049, 3),
+    ("C2-PRI", 1, 1817, 2), ("C2-ALT", 3, 987, 2),
+    ("C3-PRI", 0, 4701, 3), ("C3-ALT", 2, 1763, 3),
+    ("C4-PRI", 1, 5408, 3), ("C4-ALT", 3, 1649, 3),
+    ("C5-PRI", 1, 4247, 2), ("C5-ALT", 2, 1981, 2),
+)
 
 
 def build_history():
-    rng = Random(20261120)
     history = []
-    for i in range(5):
-        targets = [15 + i, 20 + i, 16 + i]
-        bom, curves = effective(BASE_BOM, CURVES)
-        base = []
-        for j, quote in enumerate(QUOTES):
-            if abnormal(quote) or quote["quote_id"] == "Q-C0-ALT":
-                continue
-            base.append({**quote, "unit_price_cny": round(quote["unit_price_cny"] * (1.11 + i * 0.052), 2),
-                         "window_cap": quote["window_cap"] + 18 + i * 5 + j % 3})
-        quotes, windows, accumulated = base, [], []
-        for w in range(1, 5):
+    for i in range(3):
+        opening = [
+            {"quote_id": f"Q-{suffix}", "component_id": suffix[:2], "supplier_id": SUPPLIERS[supplier],
+             "unit_price_cny": (price + 39 * i) / 100, "lead_time_days": lead, "window_cap": 50 + 3 * i + 2 * j}
+            for j, (suffix, supplier, price, lead) in enumerate(OPENING)
+        ]
+        windows = []
+        current = opening
+        for w in range(1, 4):
             orders = []
-            for s, supplier in enumerate(SUPPLIERS):
-                pool = [q for q in quotes if q["supplier_id"] == supplier]
-                if w == 1:
-                    quantities = OPENING_LOTS[i][s][:]
-                    quantities[0] += (i + s) % 2
-                else:
-                    volume = (rng.randint(6, 16) if s < 2 else rng.randint(13, 23)) if w < 4 else rng.randint(4, 17)
-                    quantities = [0] * len(pool)
-                    for _ in range(volume):
-                        available = [j for j, q in enumerate(pool) if quantities[j] < q["window_cap"]]
-                        weights = [FOLLOW_ON_WEIGHTS[i][s][j] for j in available]
-                        quantities[rng.choices(available, weights=weights)[0]] += 1
-                if any(n > q["window_cap"] for q, n in zip(pool, quantities, strict=True)):
-                    raise ValueError("Archive volume exceeds observed caps")
-                orders.extend({**q, "qty": qty} for q, qty in zip(pool, quantities, strict=True) if qty)
-            accumulated.extend(orders)
-            next_quotes = market(base, w + 1, orders, RULES) if w < 4 else None
-            windows.append({"window": w, "orders": orders, "next_quotes": next_quotes,
-                            "lots": settle(accumulated, targets, bom, curves, FINANCE, RULES)["lines"]})
-            quotes = next_quotes
-        history.append({"week": f"WK-{5 - i}", "targets": targets, "bom": bom, "curves": curves,
-                        "opening_quotes": base, "windows": windows})
+            for supplier, qty in zip(SUPPLIERS, VOLUMES[(i + w - 1) % len(VOLUMES)], strict=True):
+                pool = [q for q in current if q["supplier_id"] == supplier]
+                quote = pool[(i + w - 1) % len(pool)]
+                if qty > quote["window_cap"]:
+                    raise ValueError("Historical lock exceeds the observed quote capacity")
+                orders.append({"quote_id": quote["quote_id"], "supplier_id": supplier, "qty": qty})
+            current = market(opening, w + 1, orders, RULES)
+            windows.append({"window": w, "orders": orders, "next_quotes": current})
+        history.append({"week": f"WK-{3 - i}", "targets": [22 + i, 27 + i, 24 + i],
+                        "opening_quotes": opening, "windows": windows})
     return history

@@ -1,4 +1,4 @@
-"""Factory inputs for the active week and the historical observations."""
+"""Factory inputs for the active week."""
 
 SUPPLIERS = ["SUP-ALPHA", "SUP-BETA", "SUP-GAMMA", "SUP-DELTA"]
 COMPONENTS = ["AUTO-SEC-MCU", "PMIC-HV", "MLCC-X7R", "PHY-ETH", "DDR4-IND", "MOSFET-GAN"]
@@ -7,41 +7,39 @@ MODULES = ["MOD-PWR", "MOD-CTL", "MOD-NET", "MOD-ISP"]
 LINE_MODULES = [[0, 1], [0, 2], [2, 3]]
 BASE_BOM = [[0, 1, 1, 0, 0, 1], [1, 0, 1, 0, 0, 0],
             [0, 0, 0, 1, 1, 0], [0, 0, 0, 0, 1, 1]]
-TARGETS = [12, 14, 11]
-CURVES = [[1000] * 5, [997, 991, 980, 960, 923], [995, 988, 975, 950, 914],
-          [998, 993, 984, 962, 927], [996, 989, 978, 955, 918],
-          [994, 986, 973, 945, 909]]
+TARGETS = [15, 16, 15]
+CURVES = [[1000, 1000, 1000], [997, 980, 923], [995, 975, 914],
+          [998, 984, 927], [996, 978, 918], [994, 973, 909]]
+MAX_PILOTS = 3
 ECO = {"notice_id": "ECO-A-042", "class": "A", "title": "本周工艺变更通知",
        "bom_changes": [{"module": "MOD-CTL", "component": "C2", "delta": 1},
                        {"module": "MOD-ISP", "component": "C5", "delta": 1}],
-       "yield_changes": [{"component": "C3", "knots": {"50": 981, "75": 952, "100": 913}}],
+       "yield_changes": [{"component": "C3", "knots": {"50": 981, "100": 913}}],
        "protected_component": "AUTO-SEC-MCU"}
 FINANCE = {"notice_id": "FIN-B-042", "class": "B", "title": "本周供应链财务公告",
-           "currency": "CNY", "deadline_days": 6, "charter_cents": 26000, "freight_unit_cents": 850,
-           "scrap_cents": [2200, 1800, 1700], "stop_cents": [2600000, 2300000, 2100000],
-           "short_cents": [80000, 72000, 67000],
-           "rebates": {"SUP-ALPHA": {"primary_units": 44, "rebate_cents": 28000},
-                       "SUP-BETA": {"primary_units": 67, "rebate_cents": 24000}}}
-RULES = {"thresholds": [43, 66, 26, 30], "surge": [24, 26, 23, 25],
-         "contraction": 35, "slip": 2, "spot_percent": [0, 0, 16, 32], "spot_days": [0, 0, 3, 3],
-         "crit": 500, "pwr": 55, "net": 50, "tight": ["C0", "C1", "C3", "C4"],
-         "pairs": [[1, 5], [3, 4]]}
+           "currency": "CNY", "cut_in_deadline_days": 6, "charter_cents": 116000,
+           "freight_unit_cents": 850, "pilot_fee_cents": 18000,
+           "scrap_cents": [17500, 22500, 15000], "stop_cents": [2600000, 2300000, 2100000],
+           "short_cents": [80000, 72000, 67000]}
+RULES = {"T_win": 26, "surge_pct": 22, "contraction_pct": 35, "slip_days": 2,
+         "spot_pct": [0, 0, 16, 30], "spot_days": [0, 0, 2, 3],
+         "tight": ["C0", "C1", "C3"], "crit": 500, "pwr": 70, "net": 60}
 
 
-def quote(c, role, s, price, cap, suffix=None, lifecycle="ACTIVE", iqc="PASS"):
+def quote(c, role, s, price, cap, suffix=None, lifecycle="ACTIVE", iqc="PASS", *, lead=None):
     return {"quote_id": f"Q-C{c}-{suffix or role}", "component_id": f"C{c}",
             "supplier_id": SUPPLIERS[s], "role": {"PRI": "PRIMARY", "ALT": "ALTERNATE"}[role],
-            "unit_price_cny": price / 100, "lead_time_days": 2 if c in (2, 5) else 3,
+            "unit_price_cny": price / 100, "lead_time_days": lead if lead is not None else (2 if c in (2, 5) else 3),
             "window_cap": cap, "lifecycle_status": lifecycle, "iqc_status": iqc, "status": "ACTIVE"}
 
 
 QUOTES = [
-    quote(0, "PRI", 0, 7700, 12), quote(0, "ALT", 3, 3400, 9),
-    quote(1, "PRI", 0, 3800, 18), quote(1, "ALT", 2, 1800, 13),
-    quote(2, "PRI", 1, 1150, 14), quote(2, "ALT", 3, 630, 7),
-    quote(3, "PRI", 0, 3400, 17), quote(3, "ALT", 2, 1400, 11),
-    quote(4, "PRI", 1, 3150, 23), quote(4, "ALT", 3, 1100, 11),
-    quote(5, "PRI", 1, 2700, 23), quote(5, "ALT", 2, 1320, 19),
+    quote(0, "PRI", 0, 7700, 16), quote(0, "ALT", 3, 3400, 9),
+    quote(1, "PRI", 0, 3500, 20), quote(1, "ALT", 2, 1000, 18),
+    quote(2, "PRI", 1, 1350, 43), quote(2, "ALT", 3, 650, 21),
+    quote(3, "PRI", 0, 3400, 19), quote(3, "ALT", 2, 900, 19),
+    quote(4, "PRI", 1, 3750, 39, lead=4), quote(4, "ALT", 3, 1200, 23),
+    quote(5, "PRI", 1, 3000, 46), quote(5, "ALT", 2, 1000, 19, lead=3),
     quote(1, "PRI", 0, 2100, 17, "LEGACY", "EOL_OBSOLETE"),
     quote(4, "PRI", 1, 2200, 18, "LEGACY", "DISCONTINUED"),
     quote(5, "ALT", 2, 950, 15, "LOT-7", iqc="REJECTED_SOLDERABILITY"),
@@ -60,6 +58,6 @@ def effective(base, curves, eco=ECO):
         base[MODULES.index(change["module"])][int(change["component"][1:])] += change["delta"]
     for change in eco["yield_changes"]:
         for knot, value in change["knots"].items():
-            curves[int(change["component"][1:])][int(knot) // 25] = value
+            curves[int(change["component"][1:])][int(knot) // 50] = value
     bom = [[sum(base[m][c] for m in modules) for c in range(6)] for modules in LINE_MODULES]
     return bom, curves

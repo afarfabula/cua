@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+import time
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -66,22 +67,40 @@ def locked_windows(db):
     return [json.loads(row["payload"]) for row in db.execute("SELECT payload FROM locked_windows ORDER BY window")]
 
 
+def pilot_runs(db) -> list[dict]:
+    return [{**json.loads(payload), "pilot_id": pilot_id} for pilot_id, payload in db.execute(
+        "SELECT pilot_id, payload_json FROM pilot_runs ORDER BY pilot_id"
+    )]
+
+
+def add_pilot_run(db, payload) -> dict:
+    cursor = db.execute("INSERT INTO pilot_runs(created_at, payload_json) VALUES (?,?)",
+                        (time.time(), compact(payload)))
+    return {**payload, "pilot_id": cursor.lastrowid}
+
+
 def orders_for(quotes, order_map):
     return [{**q, "qty": order_map[q["quote_id"]]} for q in quotes if order_map.get(q["quote_id"], 0) > 0]
 
 
-def plan_for(windows):
+def plan_for(windows, voided_quotes, pilots):
     fields = ("quote_id", "component_id", "supplier_id", "role", "qty", "unit_price_cny", "lead_time_days")
-    return {"schema_version": "1.0", "windows": [
-        {"window": w["window"], "orders": [{field: q[field] for field in fields} for q in w["orders"]]} for w in windows
-    ]}
+    return {
+        "schema_version": "2.0", "voided_quotes": sorted(voided_quotes),
+        "pilot_runs": [{key: pilot[key] for key in ("pilot_id", "ratios", "fee_cny")} for pilot in pilots],
+        "windows": [
+            {"window": w["window"], "orders": [{field: q[field] for field in fields} for q in w["orders"]]}
+            for w in windows
+        ],
+    }
 
 
-def cost_for(windows, instance):
+def cost_for(windows, instance, pilot_count=0):
     orders = [order for window in windows for order in window["orders"]]
     result = settle(orders, instance["targets"], instance["bom"], instance["curves"],
-                    instance["finance"], instance["rules"])
-    return {"schema_version": "1.0", "currency": "CNY", **result}
+                    instance["finance"], instance["rules"], pilot_count=pilot_count)
+    return {"schema_version": "2.0", "currency": "CNY", **result,
+            "total_cny": round(result["total_cents"] / 100, 2)}
 
 
 def next_quotes(instance, quotes, window, orders):
@@ -108,6 +127,9 @@ def initialize(path, instance):
             CREATE TABLE quotes (position INTEGER PRIMARY KEY, payload TEXT NOT NULL);
             CREATE TABLE locked_windows (window INTEGER PRIMARY KEY, payload TEXT NOT NULL);
             CREATE TABLE actions (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL);
+            CREATE TABLE pilot_runs (
+                pilot_id INTEGER PRIMARY KEY AUTOINCREMENT, created_at REAL NOT NULL, payload_json TEXT NOT NULL
+            );
             INSERT INTO session_state(id) VALUES (1);
         """)
         db.execute("INSERT INTO instance VALUES (1,?)", (compact(instance),))

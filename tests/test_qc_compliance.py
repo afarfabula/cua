@@ -45,15 +45,23 @@ class ComplianceTests(unittest.TestCase):
     def test_readme_only_lists_public_curl_examples(self):
         readme = (ROOT / "environment" / "workspace_init" / "README.md").read_text(encoding="utf-8")
         fenced = "\n".join(re.findall(r"```(?:sh|bash)(.*?)```", readme, flags=re.S))
-        self.assertEqual(set(re.findall(r"/api/[a-z_/.]+", fenced)), {
+        endpoint = re.compile(r"/api/[a-zA-Z0-9_./-]+")
+        examples = endpoint.findall(fenced)
+        self.assertEqual(len(re.findall(r"^\s*curl\s", fenced, flags=re.M)), 5)
+        self.assertEqual(len(examples), 5)
+        self.assertEqual(set(examples), {
             "/api/login", "/api/bom/matrix_yield.png", "/api/procurement/state",
             "/api/procurement/history", "/api/session/status",
         })
-        spoilers = re.compile("T_sup|R_crit|delta_(?:pwr|net)|surge|spot squeeze|thermal pair|联动热惩罚|热耦合|阈值",
-                              re.IGNORECASE)
+        self.assertEqual(set(endpoint.findall(readme)), set(examples))
+        spoilers = re.compile(
+            r"T_(?:sup|win)|R_crit|delta_(?:pwr|net)|(?:pwr|net)_delta|surge|contraction_pct|slip_days|"
+            r"spot[_\s]+(?:squeeze|pct|days)|thermal[_\s]+(?:pair|derate|penalty)|"
+            r"联动热惩罚|热耦合|阈值|\b0\.9[34]0*\b|\b(?:793966|1023854)\b", re.IGNORECASE,
+        )
         self.assertIsNone(spoilers.search(readme))
-        self.assertIn("WK-5", readme)
-        self.assertIn("WK-1", readme)
+        weeks = set(re.findall(r"\bWK-\d+\b", readme))
+        self.assertTrue({"WK-3", "WK-1"} <= weeks <= {"WK-3", "WK-2", "WK-1"})
 
     def test_checkpoints_resolve_to_grader_lines(self):
         markdown = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
@@ -61,6 +69,9 @@ class ComplianceTests(unittest.TestCase):
         self.assertEqual([cell.strip() for cell in rows[0].split("|")[1:-1]],
                          ["编号", "要求", "类型", "证据", "判定标准", "实现方式", "评分方式", "覆盖状态"])
         grader = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8").splitlines()
+        assertions = {"G1": '"G1":', "G2": 'gates["G2"]', "G3": 'gates["G3"]',
+                      "G4": 'gates["G4"]', "G5": 'gates["G5"]', "S1": "def score("}
+        self.assertCountEqual([row.split("|")[1].strip() for row in rows[2:]], assertions.keys())
         for row in rows:
             self.assertEqual(len(row.split("|")[1:-1]), 8)
         for row in rows[2:]:
@@ -72,19 +83,26 @@ class ComplianceTests(unittest.TestCase):
                 self.assertTrue(1 <= int(start) <= int(end) <= len(grader))
                 sections.extend(grader[int(start) - 1:int(end)])
             item = row.split("|")[1].strip()
-            self.assertIn(item if item.startswith("G") else '"score"', "\n".join(sections))
-        self.assertEqual({line.split("|")[1].strip() for line in rows[2:]}, {"G1", "G2", "G3", "G4", "G5", "S1"})
+            self.assertIn(assertions[item], "\n".join(sections))
 
     def test_metadata_rubric_and_screenshot_cleanup(self):
-        spec = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
+        task = (ROOT / "task.toml").read_text(encoding="utf-8")
+        spec = tomllib.loads(task)
         self.assertEqual(spec["schema_version"], "1.3")
         self.assertEqual(spec["task"]["name"], "smt-ops/bom-kitting-lockin")
-        self.assertEqual(spec["task"]["version"], "0.1.0")
+        self.assertEqual(spec["task"]["version"], "0.2.0")
         self.assertEqual(spec["environment"]["network_mode"], "public")
+        self.assertEqual(re.findall(r"^(?:rock_)?docker_image\s*=.*$", task, flags=re.M), [
+            'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/'
+            'webide-label-l3-siriser-browserusepublic:4728-237995-v1"',
+            'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/'
+            'siriser-browserusepublic:v1-4728_237995_instance"',
+        ])
         context = ROOT / "environment"
         dockerfile = (context / "Dockerfile").read_text(encoding="utf-8")
+        self.assertNotRegex(dockerfile, r"(?i)smt[-_]plan[-_]search")
+        # The builder compiles the named source. Only the final stage ships to the agent.
         runtime = re.split(r"^\s*FROM\s+", dockerfile, flags=re.IGNORECASE | re.MULTILINE)[-1]
-        self.assertNotRegex(runtime, r"(?i)smt[-_]plan[-_]search")
         for args in re.findall(r"^\s*(?:COPY|ADD)\s+(.+)$", runtime.replace("\\\n", " "),
                                flags=re.IGNORECASE | re.MULTILINE):
             flags = []
@@ -106,7 +124,9 @@ class ComplianceTests(unittest.TestCase):
                                                  re.search(r"(?i)smt[-_]plan[-_]search", item.name) for item in files))
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["subjective_items"], "无主观项")
+        self.assertEqual(rubric["currency_unit"], "CNY cents")
         self.assertEqual(rubric["anchors"], json.loads(ANCHORS.read_text(encoding="utf-8")))
+        self.assertEqual(rubric["anchors"], {"C_opt": 793966, "C_naive": 1023854, "FLOOR": 4, "EXP": 2.2})
         self.assertEqual(set(rubric["hard_gates"]), {f"G{i}" for i in range(1, 6)})
         test = (ROOT / "tests" / "test.sh").read_text(encoding="utf-8")
         cleanup = test.index("rm -f")

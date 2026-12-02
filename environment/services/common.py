@@ -1,16 +1,19 @@
 """Authentication, clocks and shared API responses."""
 
 import json
+import math
 import os
 import secrets
+import sqlite3
 import time
+from contextlib import closing
 from hmac import compare_digest
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from environment.services.store import state, transaction
+from environment.services.store import db_path, state, transaction
 
 COOKIE = "smt_session"
 USERNAME = "pmc_ops"
@@ -46,6 +49,39 @@ def window(row, phase=0, quota=None):
             "remaining_confirms": LIMITS["confirms"] - row["confirms"],
             "remaining_exports": LIMITS["exports"] - row["exports"],
             "strikes": row["strikes"], "max_strikes": MAX_STRIKES}
+
+
+def clock(info):
+    now = time.time()
+    global_end = info["global_deadline_at"]
+    global_remaining = ttl(0) if global_end is None else max(0, math.ceil(global_end - now))
+    phase_end = info["deadline_at"] if info["phase"] else None
+    phase_remaining = None if phase_end is None else max(0, math.ceil(phase_end - now))
+
+    def display(seconds):
+        return "--m--s" if seconds is None else f"{seconds // 60:02}m{seconds % 60:02}s"
+
+    return {
+        "global_remaining_sec": global_remaining, "phase": info["phase"],
+        "phase_remaining_sec": phase_remaining,
+        "warning": f"全局剩余 {display(global_remaining)}，当前阶段剩余 {display(phase_remaining)}；"
+                   "超时将永久返回 410 Gone，请保持紧凑节奏逐步交互",
+    }
+
+
+def clock_snapshot(phase, health=False):
+    uri = db_path().resolve().as_uri() + "?mode=ro"
+    if health:
+        # An immutable read uses the last checkpoint without creating WAL sidecars.
+        uri += "&immutable=1"
+    try:
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            return clock(window(state(db), phase))
+    except sqlite3.OperationalError:
+        if not health:
+            raise
+        return clock({"phase": 0, "global_deadline_at": None, "deadline_at": None})
 
 
 def touch(db, row, phase):
@@ -88,7 +124,8 @@ def app_for(title, phase, start_routes):
 
     @app.middleware("http")
     async def global_clock(request, call_next):
-        if request.url.path != "/health":
+        health = request.url.path == "/health"
+        if not health:
             with transaction() as db:
                 db.execute("UPDATE session_state SET session_started_at=? WHERE session_started_at IS NULL",
                            (time.time(),))
@@ -96,7 +133,18 @@ def app_for(title, phase, start_routes):
                     row = state(db)
                     if authorized(request, row) and (phase != 3 or row["current_window"] == 5):
                         touch(db, row, phase)
-        return await call_next(request)
+        response = await call_next(request)
+        if response.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+            return response
+        payload = json.loads(b"".join([chunk async for chunk in response.body_iterator]))
+        info = payload.get("window")
+        if "phases" in payload:
+            info = payload["phases"][phase - 1]
+        payload["clock"] = clock(info) if info else clock_snapshot(0 if health else phase, health)
+        timed = JSONResponse(payload, status_code=response.status_code, background=response.background)
+        timed.raw_headers.extend((key, value) for key, value in response.raw_headers
+                                 if key not in (b"content-length", b"content-type"))
+        return timed
 
     @app.get("/health", include_in_schema=False)
     def health():
@@ -124,7 +172,7 @@ def app_for(title, phase, start_routes):
         with transaction() as db:
             row = state(db)
             return {"authenticated": authorized(request, row), "window": window(row),
-                    "phases": [window(row, 1, "queries"), window(row, 2), window(row, 3)],
+                    "phases": [window(row, stage) for stage in (1, 2, 3)],
                     "current_window": row["current_window"], "confirmed": row["confirmed"] is not None}
 
     return app
@@ -134,7 +182,7 @@ def page(request, phase):
     with transaction() as db:
         row = state(db)
         signed_in = authorized(request, row)
-        data = {"phase": phase, "authenticated": signed_in,
-                "window": window(row, phase, "queries" if phase == 1 else None)}
+        info = window(row, phase)
+        data = {"phase": phase, "authenticated": signed_in, "window": info, "clock": clock(info)}
     template = Path(__file__).with_name("portal.html").read_text(encoding="utf-8")
     return HTMLResponse(template.replace("/*PORTAL_BOOT*/", json.dumps(data, ensure_ascii=False)))

@@ -1,5 +1,6 @@
 """Provision isolated current and reference states and run real TCP listeners."""
 
+import atexit
 import json
 import os
 import socket
@@ -23,7 +24,6 @@ from environment.services import bom_workbench, procurement_hall, settlement_des
 from environment.services.store import initialize
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCAL = ROOT / ".local"
 ANCHORS = ROOT / "environment" / "seed" / "anchors.json"
 APPS = (bom_workbench.app, procurement_hall.app, settlement_desk.app)
 LOCK = "/api/procurement/window/lock"
@@ -33,6 +33,8 @@ HISTORY = "/api/procurement/history"
 SESSION = "/api/session/status"
 PNG = "/api/bom/matrix_yield.png"
 ECO = "/api/bom/eco_notices"
+PILOT = "/api/bom/pilot_run"
+PILOT_RUNS = "/api/bom/pilot_runs"
 NOTICE = "/api/finance/cost_notices"
 SETTLEMENT = "/api/finance/settlement/status"
 CONFIRM = "/api/finance/settlement/confirm"
@@ -41,8 +43,9 @@ EXPORT = "/api/finance/settlement/export"
 
 @lru_cache(None)
 def build_tools():
-    LOCAL.mkdir(exist_ok=True)
-    engine = LOCAL / "smt_bom_engine"
+    directory = tempfile.TemporaryDirectory(prefix="smt-engine-")
+    atexit.register(directory.cleanup)
+    engine = Path(directory.name) / "smt_bom_engine"
     generated = engine.with_suffix(".exe") if os.name == "nt" else engine
     subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-s",
                     str(ROOT / "environment" / "engine" / "smt_bom_engine.c"),
@@ -105,7 +108,7 @@ def stop(server, thread):
 def live(**settings):
     baseline = instance()
     with ExitStack() as stack:
-        root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="smt-live-", dir=LOCAL)))
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="smt-live-")))
         env = {**build_tools(), "SMT_DB": str(root / "smt.db"), "SMT_OUTPUT": str(root / "output"),
                "SMT_BASELINE": str(root / "baseline.db"), "SMT_TRUTH": str(ANCHORS),
                "SMT_VERIFIER_LOG": str(root / "verifier"),
@@ -133,7 +136,7 @@ def live(**settings):
 
 
 def script(path, env=None):
-    result = subprocess.run([sys.executable, str(ROOT / path)], cwd=ROOT, env={**os.environ, **(env or {})},
+    result = subprocess.run([sys.executable, "-B", str(ROOT / path)], cwd=ROOT, env={**os.environ, **(env or {})},
                             text=True, encoding="utf-8", capture_output=True, timeout=20)
     if result.returncode:
         raise AssertionError(result.stdout + result.stderr)

@@ -5,12 +5,17 @@ from tempfile import NamedTemporaryFile
 from fastapi import Request
 
 from environment.services.common import app_for, authorized, closed, error, login_required, page, touch, window
-from environment.services.store import compact, config, cost_for, delivery_path, locked_windows, plan_for, record, state, transaction
+from environment.services.store import (
+    compact, config, cost_for, current_quotes, delivery_path, locked_windows, pilot_runs, plan_for, record, state,
+    transaction,
+)
 
 app = app_for("放单与财务结算台", 3, {
     ("GET", "/api/finance/settlement/status"), ("POST", "/api/finance/settlement/confirm"),
     ("POST", "/api/finance/settlement/export"),
 })
+NOTICE_FIELDS = ("notice_id", "class", "title", "currency", "pilot_fee_cents", "cut_in_deadline_days", "charter_cents",
+                 "freight_unit_cents", "scrap_cents", "stop_cents", "short_cents")
 
 
 @app.get("/")
@@ -27,7 +32,22 @@ def notices(request: Request):
         info = window(row)
         if info["closed"]:
             return closed(info)
-        return {"notice": config(db)["finance"], "window": info}
+        finance = config(db)["finance"]
+        return {"notice": {key: finance[key] for key in NOTICE_FIELDS}, "window": info}
+
+
+@app.get("/api/finance/ledger")
+def ledger(request: Request):
+    with transaction() as db:
+        row = state(db)
+        if not authorized(request, row):
+            return login_required(row)
+        return {
+            "purchase_cents": sum(round(order["unit_price_cny"] * 100) * order["qty"]
+                                  for batch in locked_windows(db) for order in batch["orders"]),
+            "pilot_cents": sum(run["fee_cents"] for run in pilot_runs(db)),
+            "confirmed": row["confirmed"] is not None, "window": window(row, 3),
+        }
 
 
 def write_delivery(plan, cost):
@@ -65,7 +85,11 @@ def settlement(request, operation=None):
             return {"ready": False, "confirmed": False, "cost": None, "window": info}
         touch(db, row, 3)
         windows = locked_windows(db)
-        cost = cost_for(windows, config(db))
+        pilots = pilot_runs(db)
+        cost = cost_for(windows, config(db), pilot_count=len(pilots))
+        info = window(row, 3, quota)
+        if info["closed"]:
+            return closed(info)
         confirmed = row["confirmed"] is not None
         if operation == "confirm":
             db.execute("UPDATE session_state SET confirms=confirms+1, confirmed=? WHERE id=1", (compact(cost),))
@@ -75,7 +99,8 @@ def settlement(request, operation=None):
         elif operation == "export":
             if not confirmed:
                 return error("请先确认放单。", 409, window(row, 3, quota))
-            write_delivery(plan_for(windows), cost)
+            voided = [quote["quote_id"] for quote in current_quotes(db) if quote["status"] == "VOIDED"]
+            write_delivery(plan_for(windows, voided, pilots), cost)
             db.execute("UPDATE session_state SET exports=exports+1 WHERE id=1")
             row["exports"] += 1
             record(db, "export", {"window_count": len(windows)})

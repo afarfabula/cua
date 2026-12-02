@@ -1,9 +1,12 @@
+from collections import Counter
+
 from fastapi import Request
 
-from environment.seed.instance import abnormal
+from environment.seed.instance import COMPONENTS, abnormal
 from environment.services.common import app_for, authorized, body, closed, error, login_required, page, window
 from environment.services.store import (
-    compact, config, current_quotes, locked_windows, next_quotes, orders_for, record, state, transaction, write_quotes,
+    compact, config, cost_for, current_quotes, locked_windows, next_quotes, orders_for, pilot_runs, record, state,
+    transaction, write_quotes,
 )
 
 app = app_for("采购锁价大厅", 2, {
@@ -11,14 +14,46 @@ app = app_for("采购锁价大厅", 2, {
     ("POST", "/api/procurement/quotes/void"), ("POST", "/api/procurement/window/lock"),
 })
 TERMS = {"currency": "CNY", "standard_lead_increment_days": 1, "standard_price_increment_percent": 3,
-         "advance_price_hold": {"components": ["C1", "C2", "C5"], "through_window": 2},
-         "components": {"C0": "AUTO-SEC-MCU", "C1": "PMIC-HV", "C2": "MLCC-X7R",
-                        "C3": "PHY-ETH", "C4": "DDR4-IND", "C5": "MOSFET-GAN"}}
+         "components": {f"C{index}": name for index, name in enumerate(COMPONENTS)}}
+QUOTE_FIELDS = ("unit_price_cny", "lead_time_days", "window_cap")
 
 
 @app.get("/")
 def home(request: Request):
     return page(request, 2)
+
+
+def kitting_progress(db, instance, windows):
+    committed = Counter()
+    for batch in windows:
+        for order in batch["orders"]:
+            committed[order["component_id"]] += order["qty"]
+    bom = instance["bom"]
+    # Share common components in proportion to target demand before taking each line's bottleneck.
+    demand = [sum(units * target for units, target in zip(column, instance["targets"], strict=True))
+              for column in zip(*bom)]
+    coverage = [min(1.0, committed[f"C{index}"] / required) if required else 1.0
+                for index, required in enumerate(demand)]
+    lines = {f"SMT-{index}": min(share for units, share in zip(parts, coverage, strict=True) if units)
+             for index, parts in enumerate(bom, 1)}
+    cost = cost_for(windows, instance, pilot_count=len(pilot_runs(db)))
+    return {"lines": lines, "committed_purchase_cents": cost["purchase_cents"],
+            "total_pilot_cents": cost["pilot_cents"]}
+
+
+def quote_movement(instance, quotes, windows, current):
+    opening = instance["quotes"]
+    previous = (next_quotes(instance, quotes, current - 2, windows[current - 3]["orders"])
+                if current >= 3 else opening)
+    changes = {}
+    surged = set()
+    for initial, old, new in zip(opening, previous, quotes, strict=True):
+        changed = [field for field in QUOTE_FIELDS if old[field] != new[field]]
+        if changed:
+            changes[new["quote_id"]] = changed
+        if new["window_cap"] < initial["window_cap"]:
+            surged.add(new["supplier_id"])
+    return {"quote_changes": changes, "surged_suppliers": sorted(surged)}
 
 
 def read(request, history=False):
@@ -27,10 +62,13 @@ def read(request, history=False):
         if not authorized(request, row):
             return login_required(row)
         info = window(row, 2)
+        instance = config(db)
         if history:
-            return {"weeks": config(db)["history"], "window": info}
-        return {"quotes": current_quotes(db), "current_window": row["current_window"],
-                "locked_windows": locked_windows(db), "commercial_terms": TERMS, "window": info}
+            return {"weeks": instance["history"], "window": info}
+        quotes, windows = current_quotes(db), locked_windows(db)
+        return {"quotes": quotes, "current_window": row["current_window"], "locked_windows": windows,
+                "commercial_terms": TERMS, "window": info, "kitting_progress": kitting_progress(db, instance, windows),
+                **quote_movement(instance, quotes, windows, min(row["current_window"], 4))}
 
 
 @app.get("/api/procurement/state")

@@ -10,8 +10,10 @@ from environment.seed.instance import BASE_BOM, CURVES, LINE_MODULES, TARGETS
 from solution.dashboard import decode
 
 from harness import (
-    CONFIRM, ECO, EXPORT, HISTORY, LOCK, NOTICE, PNG, SESSION, SETTLEMENT, STATE, VOID, live, script,
+    CONFIRM, ECO, EXPORT, HISTORY, LOCK, NOTICE, PILOT, PILOT_RUNS, PNG, SESSION, SETTLEMENT, STATE, VOID, live, script,
 )
+
+PILOT_RATIOS = {f"C{i}": 50 for i in range(1, 6)}
 
 
 def clocks(root):
@@ -25,11 +27,25 @@ def wait_for(timestamp):
 
 
 class PortalTests(unittest.TestCase):
+    def assert_clock(self, clock):
+        self.assertIs(type(clock["global_remaining_sec"]), int)
+        self.assertGreaterEqual(clock["global_remaining_sec"], 0)
+        self.assertIs(type(clock["phase"]), int)
+        self.assertIn(clock["phase"], range(4))
+        remaining = clock["phase_remaining_sec"]
+        if remaining is not None:
+            self.assertIs(type(remaining), int)
+            self.assertGreaterEqual(remaining, 0)
+        self.assertIsInstance(clock["warning"], str)
+        self.assertTrue(clock["warning"])
+
     def test_health_has_no_side_effects_and_first_public_request_starts_clock(self):
         for portal, endpoint in ((1, "/"), (2, "/openapi.json"), (3, SESSION), (3, "/not-a-route")):
             with self.subTest(portal=portal, endpoint=endpoint), live() as (client, root):
                 for i in range(1, 4):
-                    self.assertEqual(client.call(i, "/health")[0], 200)
+                    status, health, _ = client.call(i, "/health")
+                    self.assertEqual(status, 200)
+                    self.assert_clock(health["clock"])
                 self.assertEqual(clocks(root), (None,) * 4)
                 start = time.time()
                 client.call(portal, endpoint)
@@ -46,7 +62,8 @@ class PortalTests(unittest.TestCase):
             self.assertFalse(pre["authenticated"])
             self.assertEqual(client.login()[0], 200)
             wait_for(pre["window"]["global_deadline_at"])
-            for portal, path, payload in ((1, PNG, None), (1, ECO, None), (3, NOTICE, None),
+            for portal, path, payload in ((1, PNG, None), (1, ECO, None), (1, PILOT, {"ratios": PILOT_RATIOS}),
+                                          (3, NOTICE, None),
                                           (3, SETTLEMENT, None), (3, CONFIRM, {}), (3, EXPORT, {}),
                                           (2, VOID, {"quote_id": "Q-C1-LEGACY"}),
                                           (2, LOCK, {"window": 1, "orders": []})):
@@ -56,6 +73,7 @@ class PortalTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertTrue(view["window"]["closed"])
             self.assertTrue(client.call(1, SESSION)[1]["window"]["closed"])
+            self.assertEqual(client.call(1, PILOT_RUNS)[0], 200)
             self.assertEqual(client.login(2)[0], 200)
             self.assertEqual(client.call(3, "/health")[0], 200)
 
@@ -70,6 +88,8 @@ class PortalTests(unittest.TestCase):
             wait_for(phase["deadline_at"])
             self.assertEqual(client.call(1, ECO)[0], 410)
             self.assertEqual(client.call(1, PNG)[0], 410)
+            self.assertEqual(client.call(1, PILOT, {"ratios": PILOT_RATIOS})[0], 410)
+            self.assertEqual(client.call(1, PILOT_RUNS)[0], 200)
             self.assertEqual(client.call(2, STATE)[0], 200)
 
     def test_phase_one_shared_quota_and_visual_decode(self):
@@ -79,6 +99,7 @@ class PortalTests(unittest.TestCase):
             status, original, headers = client.call(1, PNG)
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(headers["X-SMT-Window"])["remaining_queries"], 14)
+            self.assert_clock(json.loads(headers["X-SMT-Clock"]))
             self.assertEqual(decode(io.BytesIO(original)), {
                 "base_bom": BASE_BOM, "targets": TARGETS, "curves": CURVES, "line_modules": LINE_MODULES})
             self.assertEqual(client.call(1, ECO)[1]["window"]["remaining_queries"], 13)
@@ -95,12 +116,66 @@ class PortalTests(unittest.TestCase):
             self.assertEqual(client.call(1, PNG)[0], 410)
             self.assertEqual(client.call(1, ECO)[0], 410)
 
+    def test_paid_pilot_validation_quota_and_read_only_history(self):
+        with live() as (client, root):
+            self.assertEqual(client.call(1, PILOT_RUNS)[0], 401)
+            self.assertEqual(client.call(1, PILOT, {"ratios": PILOT_RATIOS})[0], 401)
+            client.login()
+            status, before, _ = client.call(1, PILOT_RUNS)
+            self.assertEqual(status, 200)
+            self.assertEqual((before["pilot_runs"], before["pilots_used"], before["total_pilot_cents"]), ([], 0, 0))
+            self.assertIsNone(clocks(root)[1])
+            status, rejected, _ = client.call(1, PILOT, {"ratios": {**PILOT_RATIOS, "C0": 50}})
+            self.assertEqual(status, 400)
+            self.assert_clock(rejected["clock"])
+            self.assertEqual(client.call(1, PILOT_RUNS)[1]["pilots_used"], 0)
+
+            pilots = []
+            for expected in range(1, 4):
+                status, result, _ = client.call(1, PILOT, {"ratios": PILOT_RATIOS})
+                self.assertEqual(status, 200)
+                self.assert_clock(result["clock"])
+                self.assertIsNotNone(clocks(root)[1])
+                paid = result["pilot"]
+                self.assertEqual(paid["pilot_id"], expected)
+                self.assertEqual(paid["ratios"], {"C0": 0, **PILOT_RATIOS})
+                self.assertEqual((paid["fee_cents"], paid["fee_cny"]), (18000, 180.0))
+                self.assertEqual((result["pilots_used"], result["pilots_remaining"], result["total_pilot_cents"]),
+                                 (expected, 3 - expected, 18000 * expected))
+                self.assertEqual({item["module"]: item["status"] for item in paid["module_diagnostics"]},
+                                 {"MOD-PWR": "THERMAL_DERATE", "MOD-NET": "THERMAL_DERATE"})
+                pilots.append(paid)
+
+            self.assertEqual(client.call(1, PILOT, {"ratios": PILOT_RATIOS})[0], 410)
+            for _ in range(2):
+                status, history, _ = client.call(1, PILOT_RUNS)
+                self.assertEqual(status, 200)
+                self.assert_clock(history["clock"])
+                self.assertEqual((history["pilot_runs"], history["pilots_used"], history["pilots_remaining"],
+                                  history["total_pilot_cents"]), (pilots, 3, 0, 54000))
+            self.assertEqual(client.call(1, ECO)[1]["window"]["remaining_queries"], 14)
+
+    def test_portal_json_has_top_level_clock(self):
+        with live() as (client, _):
+            for portal, path in ((1, ECO), (2, STATE), (3, NOTICE)):
+                with self.subTest(portal=portal, path=path):
+                    status, response, _ = client.call(portal, path)
+                    self.assertEqual(status, 401)
+                    self.assert_clock(response["clock"])
+            self.assert_clock(client.login()[1]["clock"])
+            for portal, path in ((1, ECO), (2, STATE), (2, HISTORY), (3, NOTICE), (3, SETTLEMENT),
+                                 (1, SESSION), (2, SESSION), (3, SESSION)):
+                with self.subTest(portal=portal, path=path):
+                    status, response, _ = client.call(portal, path)
+                    self.assertEqual(status, 200)
+                    self.assert_clock(response["clock"])
+
     def test_phase_two_expiration_does_not_close_history_or_state(self):
         with live(PHASE2_TTL_SEC="1") as (client, root):
             client.login(3)
             self.assertIsNone(clocks(root)[2])
             _, archive, _ = client.call(2, HISTORY)
-            self.assertEqual(len(archive["weeks"]), 5)
+            self.assertEqual([week["week"] for week in archive["weeks"]], ["WK-3", "WK-2", "WK-1"])
             wait_for(archive["window"]["deadline_at"])
             self.assertEqual(client.call(2, VOID, {"quote_id": "Q-C1-LEGACY"})[0], 410)
             self.assertEqual(client.call(2, LOCK, {"window": 1, "orders": []})[0], 410)
@@ -204,10 +279,30 @@ class PortalTests(unittest.TestCase):
             self.assertEqual(float((root / "verifier" / "reward.txt").read_text()), 1.0)
             self.assertEqual(report, json.loads((root / "verifier" / "grading.json").read_text(encoding="utf-8")))
             plan_file = root / "output" / "purchase_plan.json"
-            data = json.loads(plan_file.read_text(encoding="utf-8"))
-            data["windows"][0]["orders"][0]["qty"] = True
-            plan_file.write_text(json.dumps(data), encoding="utf-8")
-            tampered = script("tests/grade.py")
-            self.assertEqual(tampered["score"], 0)
-            self.assertFalse(tampered["hard_gates"]["G4"])
-            self.assertTrue(tampered["hard_gates"]["G5"])
+            cost_file = root / "output" / "cost_summary.json"
+            plan = json.loads(plan_file.read_text(encoding="utf-8"))
+            cost = json.loads(cost_file.read_text(encoding="utf-8"))
+            self.assertEqual((plan["schema_version"], cost["schema_version"]), ("2.0", "2.0"))
+            self.assertEqual(plan["pilot_runs"], [{"pilot_id": 1, "ratios": {"C0": 0, **PILOT_RATIOS},
+                                                   "fee_cny": 180.0}])
+            self.assertEqual(cost["pilot_cents"], 18000)
+            self.assertEqual(cost["total_cents"], report["total_cents"])
+            self.assertEqual(cost["total_cny"], cost["total_cents"] / 100)
+
+            invalid_order = json.loads(plan_file.read_text(encoding="utf-8"))
+            next(order for window in invalid_order["windows"] for order in window["orders"])["qty"] = True
+            for path, modified, gate in (
+                (plan_file, invalid_order, "G4"),
+                (plan_file, {**plan, "pilot_runs": []}, "G4"),
+                (cost_file, {**cost, "pilot_cents": 0}, "G5"),
+                (cost_file, {**cost, "total_cny": cost["total_cny"] + 0.01}, "G5"),
+            ):
+                with self.subTest(export=path.name, gate=gate):
+                    original = path.read_bytes()
+                    try:
+                        path.write_text(json.dumps(modified) + "\n", encoding="utf-8", newline="\n")
+                        tampered = script("tests/grade.py")
+                        self.assertEqual(tampered["score"], 0)
+                        self.assertEqual({key for key, passed in tampered["hard_gates"].items() if not passed}, {gate})
+                    finally:
+                        path.write_bytes(original)

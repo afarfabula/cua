@@ -12,8 +12,8 @@ from pathlib import Path
 SERVICE_ROOT = Path(os.environ.get("SMT_SERVICE_ROOT", "/opt/services"))
 sys.path.insert(0, str(SERVICE_ROOT if SERVICE_ROOT.is_dir() else Path(__file__).resolve().parents[1]))
 
-from environment.services.store import actions, current_quotes, locked_windows, state, transaction, delivery_path
-from environment.services.engine import market, settle
+from environment.services.engine import market, pilot, settle
+from environment.services.store import actions, current_quotes, locked_windows, pilot_runs, state, transaction, delivery_path
 
 
 def abnormal(quote):
@@ -26,7 +26,8 @@ def strict_equal(left, right):
     if isinstance(left, dict):
         return left.keys() == right.keys() and all(
             type(left[k]) in (int, float) and left[k] == right[k]
-            if k in ("unit_price_cny", "yield") else strict_equal(left[k], right[k]) for k in left)
+            if k in ("unit_price_cny", "yield", "fee_cny", "total_cny")
+            else strict_equal(left[k], right[k]) for k in left)
     if isinstance(left, list):
         return len(left) == len(right) and all(strict_equal(a, b) for a, b in zip(left, right, strict=True))
     return left == right
@@ -58,13 +59,28 @@ def initial_inputs():
         return json.loads(db.execute("SELECT payload FROM instance WHERE id=1").fetchone()[0])
 
 
-def evaluate(instance, journal, saved, db_quotes, session):
+def replay_pilots(instance, pilots):
+    fee = instance["finance"]["pilot_fee_cents"]
+    expected_components = {f"C{i}" for i in range(6)}
+    for pilot_id, record in enumerate(pilots, 1):
+        ratios = record["ratios"]
+        if (not isinstance(ratios, dict) or ratios.keys() != expected_components or ratios["C0"] != 0
+                or any(type(value) is not int or not 0 <= value <= 100 for value in ratios.values())):
+            return False
+        expected = {"pilot_id": pilot_id, "ratios": ratios, "fee_cents": fee, "fee_cny": fee / 100,
+                    **pilot(ratios, instance["bom"], instance["curves"], instance["rules"])}
+        if not strict_equal(record, expected):
+            return False
+    return True
+
+
+def evaluate(instance, journal, saved, db_quotes, pilots, session):
     opening = instance["quotes"]
     quotes = [q.copy() for q in opening]
     abnormal_ids = {q["quote_id"] for q in opening if abnormal(q)}
     voids, used = set(), set()
     bad_void = bad_order = protected = False
-    windows, confirms, exports = [], [], []
+    windows, confirms, exports, pilot_actions = [], [], [], []
     for action, payload in journal:
         by_id = {q["quote_id"]: q for q in quotes}
         if action == "void":
@@ -88,11 +104,14 @@ def evaluate(instance, journal, saved, db_quotes, session):
                 if quote_id not in payload["orders"]:
                     continue
                 qty = payload["orders"][quote_id]
-                if type(qty) is not int or not 0 < qty <= q["window_cap"] or q["status"] != "ACTIVE":
+                if (type(qty) is not int or not 0 < qty <= q["window_cap"] or q["status"] != "ACTIVE"
+                        or quote_id in abnormal_ids):
                     bad_order = True
                     continue
+                if q["component_id"] == "C0" and q["role"] == "ALTERNATE":
+                    protected = True
+                    continue
                 batch.append({**q, "qty": qty})
-                protected |= q["component_id"] == "C0" and q["role"] == "ALTERNATE"
             if len(batch) != len(payload["orders"]) or (w == 1 and voids != abnormal_ids):
                 bad_order = True
             used.update(payload["orders"])
@@ -100,37 +119,57 @@ def evaluate(instance, journal, saved, db_quotes, session):
             if w < 4:
                 next_market = market(opening, w + 1, batch, instance["rules"])
                 quotes = [{**q, "status": by_id[q["quote_id"]]["status"]} for q in next_market]
+        elif action == "pilot":
+            pilot_actions.append(payload)
         elif action == "confirm":
-            confirms.append((len(windows), payload))
+            confirms.append((len(windows), len(pilot_actions), payload))
         elif action == "export":
-            exports.append((len(windows), len(confirms), payload))
+            exports.append((len(windows), len(confirms), len(pilot_actions), payload))
         elif action != "strike":
             bad_order = True
 
     # G1: the lifecycle/IQC classification and cleanup are checked against the clean state.
     gates = {"G1": voids == abnormal_ids and not bad_void and not (used & abnormal_ids)
              and {q["quote_id"] for q in db_quotes if q["status"] == "VOIDED"} == abnormal_ids}
-    # G2: verify the protected component, the four serial commits, and the replayed market.
+    # G2: verify the protected component, serial commits, paid pilot quota, and replayed market.
     gates["G2"] = (not protected and not bad_order and [w["window"] for w in windows] == [1, 2, 3, 4]
                    and session["current_window"] == 5 and session["strikes"] < 3
                    and session["strikes"] == sum(kind == "strike" for kind, _ in journal)
+                   and len(pilots) <= instance["max_pilots"] == 3
+                   and strict_equal(pilot_actions, pilots) and replay_pilots(instance, pilots)
                    and strict_equal(saved, windows) and strict_equal(db_quotes, quotes))
 
     orders = [order for w in windows for order in w["orders"]]
-    cost = {"schema_version": "1.0", "currency": "CNY", **settle(
-        orders, instance["targets"], instance["bom"], instance["curves"], instance["finance"], instance["rules"])}
+    realized = settle(orders, instance["targets"], instance["bom"], instance["curves"],
+                      instance["finance"], instance["rules"], pilot_count=len(pilots))
+    cost = {"schema_version": "2.0", "currency": "CNY", **realized, "total_cny": realized["total_cents"] / 100}
+    costs_by_pilot_count = {len(pilots): cost}
+
+    def cost_at(pilot_count):
+        if pilot_count not in costs_by_pilot_count:
+            pilot_cents = pilot_count * instance["finance"]["pilot_fee_cents"]
+            total_cents = cost["total_cents"] - cost["pilot_cents"] + pilot_cents
+            costs_by_pilot_count[pilot_count] = {**cost, "pilot_cents": pilot_cents,
+                                                "total_cents": total_cents, "total_cny": total_cents / 100}
+        return costs_by_pilot_count[pilot_count]
+
     # G3: confirmation must follow W4 and match the newly computed settlement.
     gates["G3"] = (0 < len(confirms) == session["confirms"] <= 2 and session["confirmed"] is not None
-                   and all(w == 4 and strict_equal(c, cost) for w, c in confirms)
+                   and all(w == 4 and strict_equal(c, cost_at(n)) for w, n, c in confirms)
+                   and confirms[-1][1] == len(pilots)
                    and strict_equal(json.loads(session["confirmed"]), cost))
 
-    # G4: exact plan schema and order-by-order equality to replayed DB locks.
+    # G4: compare exported voids, paid pilots, and each replayed window order.
     fields = ("quote_id", "component_id", "supplier_id", "role", "qty", "unit_price_cny", "lead_time_days")
-    plan = {"schema_version": "1.0", "windows": [
+    pilot_fields = ("pilot_id", "ratios", "fee_cny")
+    plan = {"schema_version": "2.0", "voided_quotes": sorted(voids),
+            "pilot_runs": [{field: run[field] for field in pilot_fields} for run in pilots], "windows": [
         {"window": w["window"], "orders": [{k: q[k] for k in fields} for q in w["orders"]]} for w in windows
     ]}
     exported = (0 < len(exports) == session["exports"] <= 3
-                and all(w == 4 and n > 0 and strict_equal(p, {"window_count": 4}) for w, n, p in exports))
+                and all(w == 4 and n > 0 and confirms[n - 1][1] == count
+                        and strict_equal(p, {"window_count": 4}) for w, n, count, p in exports)
+                and exports[-1][2] == len(pilots))
     gates["G4"] = exported and len(windows) == 4 and delivered("purchase_plan.json", plan)
     # G5: exact cost schema and equality to the C99 settlement of the replayed orders.
     gates["G5"] = exported and delivered("cost_summary.json", cost)
@@ -142,7 +181,7 @@ def grade():
     anchors = read_json(anchors_path)
     instance = initial_inputs()
     with transaction() as db:
-        gates, total = evaluate(instance, actions(db), locked_windows(db), current_quotes(db), state(db))
+        gates, total = evaluate(instance, actions(db), locked_windows(db), current_quotes(db), pilot_runs(db), state(db))
     return {"score": score(total, anchors, all(gates.values())), "hard_gates": gates,
             "total_cents": total, "anchors": anchors}
 
