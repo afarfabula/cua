@@ -160,7 +160,7 @@ class PortalTests(unittest.TestCase):
 
             bom, curves = effective(BASE_BOM, CURVES)
             self.assertEqual(infer_thermal(pilots[0], bom, curves),
-                             {key: RULES[key] for key in ("crit", "pwr", "net")})
+                             {key: RULES[key] for key in ("pwr", "net")})
             readings = {**pilots[0]["measured_line_yields"], "SMT-2": 1.0}
             with self.assertRaises(ValueError):
                 infer_thermal({**pilots[0], "measured_line_yields": readings}, bom, curves)

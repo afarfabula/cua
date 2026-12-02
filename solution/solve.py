@@ -61,6 +61,8 @@ def solve():
         raise RuntimeError("The solver requires an uncommitted opening window")
     start = time.perf_counter()
     bom, curves = effective(chart, eco)
+    # The pilot isolates the penalties. Plan conservatively for positive use
+    # of both alternates in a pair because the activation point is unknown.
     rules = fit_market(archive) | infer_thermal(pilot, bom, curves)
     plan, _, expected = exact_plan(opening["quotes"], chart["targets"], bom, curves, finance, rules, pilot_count=1)
     elapsed = time.perf_counter() - start
@@ -75,7 +77,7 @@ def solve():
     confirmed = request(2, "/api/finance/settlement/confirm", {})
     cost = confirmed["cost"]
     if not confirmed["confirmed"] or cost["total_cents"] != expected or any(line["shortfall"] for line in cost["lines"]):
-        raise RuntimeError("The confirmed settlement does not match the certified optimum")
+        raise RuntimeError("The confirmed settlement does not match the optimized plan")
     exported = request(2, "/api/finance/settlement/export", {})
     print(json.dumps({"solve_seconds": round(elapsed, 6), "total_cents": expected, "files": exported["files"]}))
 

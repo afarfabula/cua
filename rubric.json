@@ -2,8 +2,8 @@
   "subjective_items": "无主观项",
   "currency_unit": "CNY cents",
   "anchors": {
-    "C_opt": 707784,
-    "C_naive": 867378,
+    "C_opt": 766707,
+    "C_naive": 964536,
     "FLOOR": 0,
     "EXP": 1.0
   },

@@ -144,7 +144,7 @@ fit = fit_market
 
 
 def infer_thermal(pilot_response, bom, curves):
-    """Isolate each pair's derating on its single-module line and verify SMT-2."""
+    """Infer derating magnitudes. A single 50% reading cannot identify the threshold."""
     pilot = pilot_response.get("pilot", pilot_response)
     ratios = pilot["ratios"]
     if any(ratios.get(component) != 50 for component in COMPONENTS[1:]):
@@ -156,7 +156,12 @@ def infer_thermal(pilot_response, bom, curves):
     pwr, both, net = factors
     if any(not -EPSILON <= value <= 1 + EPSILON for value in factors) or abs(pwr * net - both) > EPSILON:
         raise ValueError("Measured pilot yields do not match the line-module layout")
-    return {"crit": 500, "pwr": 1000 - round(1000 * pwr), "net": 1000 - round(1000 * net)}
+    return {"pwr": 1000 - round(1000 * pwr), "net": 1000 - round(1000 * net)}
+
+
+def thermal_active(total, alternate, crit):
+    # With an unknown positive threshold, budget the derate for every dual-alt pair.
+    return alternate > 0 if crit is None else total > 0 and 1000 * alternate >= crit * total
 
 
 def curve(knots, primary, alternate):
@@ -170,8 +175,8 @@ def yields(counts, bom, curves, rules=None):
     component = [curve(knots, *qty) for knots, qty in zip(curves, counts, strict=True)]
     result = [prod(value for value, units in zip(component, line, strict=True) if units) for line in bom]
     if rules is not None:
-        crit = rules.get("crit", 500)
-        above = [p + a > 0 and 1000 * a >= crit * (p + a) for p, a in counts]
+        crit = rules.get("crit")
+        above = [thermal_active(p + a, a, crit) for p, a in counts]
         for (a, b), lines, key in zip(THERMAL_PAIRS, MODULE_LINES, ("pwr", "net"), strict=True):
             if above[a] and above[b]:
                 for line in lines:
@@ -282,14 +287,15 @@ def min_cost_flow(amounts, lanes, lower, upper, blocked):
     return cost + reward * sum(lower), used
 
 
-def supplier_plan(amounts, tables, threshold):
+def supplier_plan(amounts, tables, threshold, allow_surge=True):
     """Optimize one supplier by enumerating trigger windows and branching on charters."""
     total = sum(amounts)
     best_cost, best_orders = inf, ()
-    patterns = sorted(product((False, True), repeat=3), key=sum)
+    patterns = sorted(product((False, True), repeat=3), key=sum) if allow_surge else [(False,) * 3]
     for pattern in patterns:
         lower = [threshold + 1 if surged else 0 for surged in pattern] + [0]
-        upper = [total if surged else min(threshold, total) for surged in pattern] + [total]
+        upper = [total if surged else min(threshold, total) for surged in pattern]
+        upper.append(total if allow_surge else min(threshold, total))
         if sum(lower) > total:
             continue
         states = (False,) + pattern
@@ -322,12 +328,14 @@ def supplier_plan(amounts, tables, threshold):
 
 
 def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
-               mix="free", greedy=False, even_split=False):
+               mix="free", greedy=False, even_split=False, *, allow_surge=True):
     """Return four quote-to-quantity maps, component counts, and modeled cents.
 
     Free mixes allow every integer count. Five fixed percentages select a
     rounded recipe for calibration. Greedy uses unsurcharged windows and
-    even_split redistributes the chosen mix.
+    even_split redistributes the chosen mix. A quiet schedule can be requested
+    with allow_surge=False. An unknown thermal threshold uses the conservative
+    dual-alternate model.
     """
     if mix == "primary":
         ratios = (0,) * len(COMPONENTS)
@@ -355,7 +363,7 @@ def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
                     for c in range(len(COMPONENTS))]
     groups = [[i for i, q in enumerate(quotes) if q["supplier_id"] == supplier] for supplier in SUPPLIERS]
     columns = tuple(zip(*bom, strict=True))
-    threshold = sum(map(len, relaxed)) if greedy else rules["T_win"]
+    threshold = sum(map(len, relaxed)) if greedy and allow_surge else rules["T_win"]
 
     def scrap_cost(gross):
         return sum((g - d) * fee for g, d, fee in zip(gross, targets, finance["scrap_cents"], strict=True))
@@ -372,7 +380,7 @@ def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
         raise ValueError("Integer bounds require nonincreasing yield knots")
     minimum = needed(yields([(1, 0)] * len(COMPONENTS), bom, curves))
     maximum = needed(yields([(1, 0)] + [(0, 1)] * (len(COMPONENTS) - 1), bom, curves, rules))
-    crit = rules.get("crit", 500)
+    crit = rules.get("crit")
     factors = [(1000 - rules.get(key, 0)) / 1000 for key in ("pwr", "net")]
     nominal = yields([(1, 0)] * len(COMPONENTS), bom, curves)
 
@@ -386,7 +394,7 @@ def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
         for a in choices:
             if low <= a <= high:
                 value = curve(curves[c], total - a, a) * 1000 / curves[c][0]
-                rows.append((primary[total - a] + alternate[a], a, value, total > 0 and 1000 * a >= crit * total))
+                rows.append((primary[total - a] + alternate[a], a, value, thermal_active(total, a, crit)))
         return sorted(rows)
 
     @lru_cache(None)
@@ -443,7 +451,7 @@ def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
             requested = tuple(amounts[i] for i in picks)
             key = picks, requested
             if key not in cache:
-                cache[key] = supplier_plan(requested, [tables[i] for i in picks], threshold)
+                cache[key] = supplier_plan(requested, [tables[i] for i in picks], threshold, allow_surge)
             cost, orders = cache[key]
             spent += cost
             if spent >= best_cost:
@@ -552,4 +560,6 @@ def exact_plan(quotes, targets, bom, curves, finance, rules, pilot_count=1,
                     best_cost += qty * price
                     if lead > finance["cut_in_deadline_days"]:
                         best_cost += finance["charter_cents"] + qty * finance["freight_unit_cents"]
+            if not allow_surge and max(volumes) > threshold:
+                raise ValueError(f"Even split exceeds the W{w + 1} supplier limit")
     return schedule, [list(count) for count in counts], best_cost + pilot_count * finance["pilot_fee_cents"]

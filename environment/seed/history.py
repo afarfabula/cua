@@ -6,10 +6,10 @@ from environment.services.engine import market
 # Each transition includes a supplier at the boundary and another just above it.
 # Rotate the observations so tight and standard quotes are seen with and without surge.
 VOLUMES = (
-    (26, 27, 12, 30),
-    (27, 12, 30, 26),
-    (12, 30, 26, 27),
-    (30, 26, 27, 12),
+    (42, 43, 12, 46),
+    (43, 12, 46, 42),
+    (12, 46, 42, 43),
+    (46, 42, 43, 12),
 )
 
 # Historical price and capacity start from their own observations.
@@ -38,10 +38,15 @@ def build_history():
             orders = []
             for supplier, qty in zip(SUPPLIERS, VOLUMES[(i + w - 1) % len(VOLUMES)], strict=True):
                 pool = [q for q in current if q["supplier_id"] == supplier]
-                quote = pool[(i + w - 1) % len(pool)]
-                if qty > quote["window_cap"]:
+                first = (i + w - 1) % len(pool)
+                for quote in pool[first:] + pool[:first]:
+                    ordered = min(qty, quote["window_cap"])
+                    orders.append({"quote_id": quote["quote_id"], "supplier_id": supplier, "qty": ordered})
+                    qty -= ordered
+                    if not qty:
+                        break
+                if qty:
                     raise ValueError("Historical lock exceeds the observed quote capacity")
-                orders.append({"quote_id": quote["quote_id"], "supplier_id": supplier, "qty": qty})
             current = market(opening, w + 1, orders, RULES)
             windows.append({"window": w, "orders": orders, "next_quotes": current})
         history.append({"week": f"WK-{3 - i}", "targets": [22 + i, 27 + i, 24 + i],

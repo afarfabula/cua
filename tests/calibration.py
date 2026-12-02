@@ -9,6 +9,7 @@ from environment.services.engine import market, pilot, settle
 from solution.planner import exact_plan
 
 MARKET_FIELDS = ("unit_price_cny", "window_cap", "lead_time_days")
+OPUS_MIX = (0, 50, 0, 50, 50)
 
 
 def scale(cents, percent):
@@ -127,16 +128,42 @@ def max_substitution(quotes, bom, curves):
     return plan
 
 
+def eligible_quotes():
+    return [q for q in QUOTES if not abnormal(q) and q["quote_id"] != "Q-C0-ALT"]
+
+
+def packed_plan(quotes, plan):
+    """Buy each recipe quantity as early as the observed quote caps allow."""
+    remaining = sum((Counter(window) for window in plan), Counter())
+    current, packed = quotes, []
+    for w in range(1, 5):
+        batch = []
+        orders = {}
+        for quote in current:
+            quote_id = quote["quote_id"]
+            qty = min(remaining[quote_id], quote["window_cap"])
+            if qty:
+                orders[quote_id] = qty
+                batch.append({**quote, "qty": qty})
+        packed.append(orders)
+        remaining.subtract(orders)
+        if w < 4:
+            current = market(quotes, w + 1, batch, RULES)
+    if +remaining:
+        raise AssertionError(f"Packed plan could not complete its recipe: {+remaining}")
+    return packed
+
+
 def semi_naive_baseline():
-    """Replay a conservative C4 substitute mix with a packed first window."""
+    """Use all three pilots on a clean recipe and pack the available caps."""
+    quotes = eligible_quotes()
     bom, curves = effective(BASE_BOM, CURVES)
-    orders, _, _ = exact_plan(QUOTES, TARGETS, bom, curves, FINANCE, RULES,
-                              mix=(50, 50, 50, 12, 0), pilot_count=3)
-    return replay(QUOTES, orders, bom, curves, 3)
+    orders, _, _ = exact_plan(quotes, TARGETS, bom, curves, FINANCE, RULES, mix=OPUS_MIX)
+    return replay(quotes, packed_plan(quotes, orders), bom, curves, 3)
 
 
 def profiles():
-    quotes = [q for q in QUOTES if not abnormal(q) and q["quote_id"] != "Q-C0-ALT"]
+    quotes = eligible_quotes()
     bom, curves = effective(BASE_BOM, CURVES)
     base_bom, base_curves = effective(BASE_BOM, CURVES, {"bom_changes": [], "yield_changes": []})
     no_finance = {**FINANCE, "freight_unit_cents": 0, "charter_cents": 0, "scrap_cents": [0, 0, 0]}
@@ -150,14 +177,17 @@ def profiles():
     totals = sum((Counter(window) for window in oracle), Counter())
     even = [{q: qty // 4 + int(w < qty % 4) for q, qty in totals.items() if qty // 4 + int(w < qty % 4)}
             for w in range(4)]
+    opus = plan(mix=OPUS_MIX, allow_surge=False)
 
     policies = {
         "oracle": (oracle, 1),
-        "near_optimal": (plan(mix=(25, 50, 25, 50, 50)), 2),
-        "qwen_r8_style": (plan(mix=(50, 50, 50, 22, 0)), 3),
+        "opus_r8_style": (opus, 2),
+        "opus_r10_style": (opus, 3),
+        "qwen_r8_style": (packed_plan(quotes, plan(mix=(50, 50, 50, 22, 0))), 3),
+        "qwen_r10_style": (packed_plan(quotes, plan(mix=(0, 0, 0, 0, 50))), 3),
         "no_pilot_blind": (plan(rules={**RULES, "pwr": 0, "net": 0}, pilot_count=0), 0),
         "over_pilot_suboptimal": (even, 3),
-        "miss_surge_rule": (plan(greedy=True), 1),
+        "miss_surge_rule": (packed_plan(quotes, opus), 2),
         "miss_gross_kitting": (net_kitting(quotes, oracle, counts, bom), 1),
         "miss_8081_eco": (plan(base_bom, base_curves), 1),
         "miss_8083_finance": (plan(finance=no_finance), 1),
@@ -170,7 +200,7 @@ def profiles():
     start = perf_counter()
     results = {
         name: replay(quotes, orders, bom, curves, pilots,
-                     allow_clipping=name in {"all_max_substitution", "miss_surge_rule"})
+                     allow_clipping=name == "all_max_substitution")
         for name, (orders, pilots) in policies.items()
     }
     if results["oracle"]["total_cents"] != modeled:

@@ -21,9 +21,9 @@ FINANCE = {"notice_id": "FIN-B-042", "class": "B", "title": "本周供应链财�
            "freight_unit_cents": 850, "pilot_fee_cents": 18000,
            "scrap_cents": [17500, 22500, 15000], "stop_cents": [2600000, 2300000, 2100000],
            "short_cents": [80000, 72000, 67000]}
-RULES = {"T_win": 26, "surge_pct": 28, "contraction_pct": 35, "slip_days": 2,
+RULES = {"T_win": 42, "surge_pct": 28, "contraction_pct": 35, "slip_days": 2,
          "spot_pct": [0, 0, 16, 30], "spot_days": [0, 0, 2, 3],
-         "tight": ["C0", "C1", "C3"], "crit": 500, "pwr": 70, "net": 60}
+         "tight": ["C0", "C1", "C3"], "crit": 1, "pwr": 70, "net": 60}
 
 
 def quote(c, role, s, price, cap, suffix=None, lifecycle="ACTIVE", iqc="PASS", *, lead=None):
@@ -35,11 +35,11 @@ def quote(c, role, s, price, cap, suffix=None, lifecycle="ACTIVE", iqc="PASS", *
 
 QUOTES = [
     quote(0, "PRI", 0, 7700, 16), quote(0, "ALT", 3, 3400, 9),
-    quote(1, "PRI", 0, 3500, 20), quote(1, "ALT", 2, 1000, 18),
-    quote(2, "PRI", 1, 1350, 24), quote(2, "ALT", 3, 650, 21),
-    quote(3, "PRI", 0, 3400, 19), quote(3, "ALT", 2, 900, 19),
-    quote(4, "PRI", 1, 3750, 22, lead=4), quote(4, "ALT", 3, 1200, 23),
-    quote(5, "PRI", 1, 3000, 24), quote(5, "ALT", 2, 1000, 19, lead=3),
+    quote(1, "PRI", 0, 3500, 26), quote(1, "ALT", 2, 1000, 18),
+    quote(2, "PRI", 1, 1350, 24), quote(2, "ALT", 3, 650, 28),
+    quote(3, "PRI", 0, 3400, 26), quote(3, "ALT", 2, 900, 19),
+    quote(4, "PRI", 1, 3750, 22, lead=4), quote(4, "ALT", 3, 1200, 25),
+    quote(5, "PRI", 1, 3000, 24), quote(5, "ALT", 2, 1000, 24, lead=3),
     quote(1, "PRI", 0, 2100, 17, "LEGACY", "EOL_OBSOLETE"),
     quote(4, "PRI", 1, 2200, 18, "LEGACY", "DISCONTINUED"),
     quote(5, "ALT", 2, 950, 15, "LOT-7", iqc="REJECTED_SOLDERABILITY"),
