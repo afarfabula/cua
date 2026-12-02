@@ -20,7 +20,7 @@ ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
 RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates fonts-noto-cjk sqlite3 supervisor curl procps \
-    && pip install --no-cache-dir fastapi==0.115.6 uvicorn==0.34.0 starlette==0.41.3 python-multipart==0.0.20 Pillow==11.0.0 playwright==1.51.1 \
+    && pip install --no-cache-dir fastapi==0.115.6 uvicorn==0.34.0 starlette==0.41.3 python-multipart==0.0.20 Pillow==11.0.0 playwright==1.51.0 \
     && playwright install --with-deps chromium \
     && chmod -R a+rX /opt/playwright \
     && rm -rf /var/lib/apt/lists/*
@@ -46,5 +46,10 @@ RUN python -m environment.seed.build_state /opt/services/clean_state/baseline.db
     && chmod 0600 /etc/supervisord.conf
 WORKDIR /workspace
 EXPOSE 8081 8082 8083 9222
+HEALTHCHECK --interval=2s --timeout=5s --start-period=5s --retries=15 \
+    CMD curl --silent --fail --max-time 1 http://127.0.0.1:8081/health \
+    && curl --silent --fail --max-time 1 http://127.0.0.1:8082/health \
+    && curl --silent --fail --max-time 1 http://127.0.0.1:8083/health \
+    && curl --silent --fail --max-time 1 http://127.0.0.1:9222/json/version
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["sleep", "infinity"]
