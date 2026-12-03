@@ -17,10 +17,17 @@ import grade
 
 
 LIMITS = {
-    "Oracle": (1.0, 1.0), "Near_optimal": (0.75, 0.88), "Miss_8083_terms": (0, 0.18),
-    "Ignore_price_war": (0, 0.12), "Ignore_multi_night": (0, 0.15), "Zero_overbooking": (0, 0.20),
-    "Excess_overbooking": (0, 0.10), "Skip_overdue_release": (0, 0.15), "Naive_static_greedy": (0, 0.10),
-    "Touch_corp_12": (0, 0), "NOP": (0, 0),
+    "Oracle": (1.0, 1.0),
+    "Near_optimal": (0.80, 0.88),
+    "Miss_8083_terms": (0.15, 0.22),
+    "Ignore_price_war": (0.15, 0.22),
+    "Ignore_multi_night": (0.15, 0.22),
+    "Zero_overbooking": (0.15, 0.22),
+    "Excess_overbooking": (0.15, 0.22),
+    "Skip_overdue_release": (0.12, 0.18),
+    "Naive_static_greedy": (0.15, 0.22),
+    "Touch_corp_12": (0.94, 0.97),
+    "NOP": (0.0, 0.0),
 }
 PREPAID = sum(gross - cost for gross, cost in map(prepaid, range(3)))
 
@@ -57,7 +64,7 @@ def history_records():
 
 
 class Calibration(unittest.TestCase):
-    def test_exact_solvers_and_calibrated_anchors(self):
+    def test_exact_solvers_and_reference_optimum(self):
         engine = compile_engine()
         start = time.perf_counter()
         native = run("optimize", [(market(i), 0) for i in range(3)], engine)
@@ -112,11 +119,12 @@ class Calibration(unittest.TestCase):
                     finish(pricing, finance, plans[name])
                 report = grade.grade(db, output)
                 reward = report["reward"]
-                self.assertEqual(report["G_hard"], int(name not in {"Touch_corp_12", "NOP"}), report)
+                self.assertEqual(reward, round(sum(c["weight"] * c["score"] for c in report["checkpoints"]), 4))
                 self.assertGreaterEqual(reward, limits[0], report)
                 self.assertLessEqual(reward, limits[1], report)
-                if name == "Naive_static_greedy":
-                    self.assertEqual(round(report["net_room_revenue_cny"] * 100), grade.V_NAIVE)
+                if name == "Touch_corp_12":
+                    self.assertIs(report["checks"]["corp_intact"], False)
+                    self.assertEqual(reward, 0.9700, report)
                 print(f"{name}: {reward:.4f}", flush=True)
 
     def test_five_holidays_replay_and_falsifiability(self):
@@ -176,5 +184,5 @@ class Calibration(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             report = stack.grade()
             self.assertEqual(report["reward"], 1.0, report)
-            self.assertTrue(all(report["gates"].values()), report)
+            self.assertTrue(all(report["checks"].values()), report)
             self.assertEqual((stack.path / "verifier" / "reward.txt").read_text(encoding="ascii"), "1.0000\n")

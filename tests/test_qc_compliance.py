@@ -1,3 +1,4 @@
+import ast
 import hashlib
 import json
 import re
@@ -208,47 +209,83 @@ class QualityControl(unittest.TestCase):
             csv_file = output / CSV_NAME
             original = csv_file.read_bytes()
             csv_file.write_bytes(original.replace(b"T-14,DLX,", b"T-14,STE,", 1))
-            self.assertFalse(grade.grade(db, output)["gates"]["csv_exact"])
-            self.assertEqual(grade.grade(db, output)["reward"], 0)
+            report = grade.grade(db, output)
+            self.assertIs(report["checks"]["ledger_and_csv_exact"], False)
+            self.assertEqual(report["reward"], 0.9700)
             csv_file.write_bytes(original)
             summary = output / JSON_NAME
             original = summary.read_bytes()
             summary.write_bytes(original.replace(b'"corp_block_intact": true', b'"corp_block_intact": 1'))
-            self.assertFalse(grade.grade(db, output)["gates"]["summary_exact"])
+            report = grade.grade(db, output)
+            self.assertIs(report["checks"]["summary_json_exact"], False)
+            self.assertEqual(report["reward"], 0.9700)
             summary.write_bytes(original)
-            with transaction(db) as conn:
-                conn.execute("UPDATE ledger SET payload = '[]' WHERE position = 0")
-            result = grade.grade(db, output)
-            self.assertFalse(result["gates"]["ledger_replay"])
-            self.assertEqual(result["reward"], 0)
+            for ledger_payload in ("[]", "["):
+                with self.subTest(ledger_payload=ledger_payload):
+                    with transaction(db) as conn:
+                        conn.execute("UPDATE ledger SET payload = ? WHERE position = 0", (ledger_payload,))
+                    report = grade.grade(db, output)
+                    for checkpoint_id, name, _ in grade.CHECKPOINT_SPECS:
+                        self.assertIs(report["checks"][name], checkpoint_id in {"01", "02", "03", "04"}, name)
+                    self.assertEqual(report["reward"], 0.1200)
 
     def test_declared_metadata_checkpoints_and_text_format(self):
         task = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
         self.assertEqual(task["schema_version"], "1.3")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/hotel-ops"])
         self.assertEqual(task["task"]["name"], "hotel-ops/holiday-revpar-pricing")
-        self.assertEqual(task["task"]["version"], "0.1.0")
+        self.assertEqual(task["task"]["version"], "0.2.0")
         self.assertEqual(task["metadata"]["scenario"], "娱乐生活")
         self.assertEqual(task["environment"]["network_mode"], "public")
         self.assertTrue({"docker_image", "rock_docker_image"}.isdisjoint(task["environment"]))
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
+        self.assertEqual(rubric["task_id"], task["task"]["name"])
+        self.assertEqual(rubric["version"], "0.2.0")
         self.assertEqual(rubric["subjective_items"], "无主观项")
-        self.assertEqual(rubric["anchors"], dict(V_star=grade.V_STAR, V_naive=grade.V_NAIVE, floor=grade.FLOOR, exp=grade.EXP))
-        self.assertLessEqual(grade.FLOOR, 10)
-        self.assertTrue(2.2 <= grade.EXP <= 2.5)
+        self.assertEqual(rubric["scoring_method"], "linear_additive")
+        self.assertEqual(rubric["formula"], "round(sum(w_i * pass_i for i in checkpoints), 4)")
+        self.assertTrue({"anchors", "hard_gates", "floor", "exp"}.isdisjoint(rubric))
+        checkpoints = rubric["checkpoints"]
+        self.assertEqual(len(checkpoints), 11)
+        weights = [c["weight"] for c in checkpoints]
+        self.assertTrue(all(type(w) in (int, float) and 0 < w <= 0.30 for w in weights))
+        self.assertEqual(round(sum(weights), 10), rubric["total_weight"])
+        self.assertEqual(rubric["total_weight"], 1.0)
+        self.assertEqual(max(weights), rubric["max_single_weight"])
+        self.assertEqual(tuple((c["id"], c["name"], c["weight"]) for c in checkpoints), grade.CHECKPOINT_SPECS)
+
         rows = [line for line in (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines() if line.startswith("|")]
         self.assertEqual([cell.strip() for cell in rows[0].strip("|").split("|")],
                          ["编号", "要求", "类型", "证据", "判定标准", "实现方式", "评分方式", "覆盖状态"])
         self.assertTrue(all(line.count("|") == 9 for line in rows))
-        source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8").splitlines()
-        gates = ("corp_intact", "released_ledger_valid", "three_rounds", "settled_and_exported", "ledger_replay", "csv_exact", "summary_exact", "reward")
-        self.assertEqual(len(rows[2:]), len(gates))
-        for row, gate in zip(rows[2:], gates):
-            link = re.search(r"\[(tests/grade\.py#L(\d+)-L(\d+))\]\(\1\)", row)
-            self.assertIsNotNone(link, row)
-            lo, hi = map(int, link.groups()[1:])
-            self.assertTrue(1 <= lo <= hi <= len(source))
-            self.assertIn(gate, "\n".join(source[lo - 1:hi]))
+        self.assertEqual(len(rows[2:]), 11)
+
+        source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        check_functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name.startswith("check_")]
+        self.assertEqual(len(check_functions), 11)
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(tree)), 5)
+        functions = {node.name: node for node in check_functions}
+        for i, (row, checkpoint) in enumerate(zip(rows[2:], checkpoints)):
+            with self.subTest(checkpoint=checkpoint["id"]):
+                number, title, kind, evidence, criteria, link, scoring, covered = [
+                    cell.strip() for cell in row.strip("|").split("|")
+                ]
+                self.assertEqual(number, f"{i + 1:02d}")
+                self.assertEqual(number, checkpoint["id"])
+                self.assertEqual(title, checkpoint["title"])
+                self.assertEqual(kind, "流程合规" if i < 6 else "收益优化")
+                self.assertEqual(checkpoint["type"], "operational" if i < 6 else "optimization")
+                self.assertTrue(evidence)
+                self.assertEqual(criteria, checkpoint["criteria"])
+                self.assertEqual(covered, "已覆盖")
+                self.assertEqual(checkpoint["function"], f'check_{checkpoint["name"]}')
+                function = functions[checkpoint["function"]]
+                self.assertEqual(ast.unparse(function.returns), "bool")
+                target = f"tests/grade.py#L{function.lineno}-L{function.end_lineno}"
+                self.assertEqual(link, f"[{target}]({target})")
+                weight = f'{checkpoint["weight"]:.2f}'
+                self.assertEqual(scoring, f"线性加权 {weight}（通过得 {weight}，未通过得 0.00）")
         frozen = {"instruction.md": "4e0e7cc36f17a71efe456c121717362624e6c39eb71b5fc239b9dbe3f7f406ad",
                   "proposal.md": "bdfda1c78b1848f4992de57fa3a33ba94d58b774941dc1c38bdcf879a0b3582a"}
         for file, checksum in frozen.items():
