@@ -1,6 +1,6 @@
 # 工业园区微电网日前调度
 
-Harbor CUA task `grid-dispatch/microgrid-peak-bidding` v0.2.0. EMS, exchange, and finance share a SQLite database. The native engine is built separately and the runtime receives its stripped executable. Each live clearing creates an immutable audit event. Both the exchange and finance portals display the seven-day historical tape.
+Harbor CUA task `grid-dispatch/microgrid-peak-bidding` v0.3.0. EMS, exchange, and finance share a SQLite database. The native engine is built separately and the runtime receives its stripped executable. Each live clearing creates an immutable audit event. Both the exchange and finance portals display the seven-day historical tape.
 
 ## Run locally with Docker
 
@@ -22,7 +22,7 @@ The verifier writes `/logs/verifier/reward.txt` and `grading.json`. `/usr/local/
 
 ## Maintainer checks
 
-The scoring anchors are `C_star = 153225.20016` and `C_naive = 155790.77232`. The economic score clips `(u_econ + 70.0) / 168.5` to `[0, 1]` before raising it to `2.2`. See [rubric.json](rubric.json) for the calibration bounds and [verifier-checkpoints.md](verifier-checkpoints.md) for scoring coverage.
+The verifier scores 13 binary checkpoints, C1–C13, using `Reward = round(sum(w_i * pass_i), 4)`. Each passing checkpoint earns its full weight. The weights sum to 1.00, and the largest is 0.25. The formula has no score multipliers or power curves. The scoring anchors are `C_star = 153225.20016` and `C_naive = 155790.77232`. [Rubric and calibration targets](rubric.json) · [Checkpoint evidence and implementation](verifier-checkpoints.md)
 
 Run from the repository root with Python 3.11+ and the four Python packages pinned in the Dockerfile. The calibration suite compiles the C engine with GCC when available and exercises the portals and grader against fresh temporary databases. Set `SIM_ENGINE_BIN` to a prebuilt native executable to run without a local compiler.
 

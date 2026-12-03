@@ -25,6 +25,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ORACLE_BIDS = {"W1": (35.50, 22), "W2": (48, 12.97), "W3": (36, 27), "W4": (59.85, 5.93)}
 GREEDY_BIDS = {**ORACLE_BIDS, "W4": (59.85, 9.686)}
+COST_CHECKPOINTS = [f"C{i}" for i in range(10, 14)]
 
 
 def native_binary(directory):
@@ -58,7 +59,7 @@ class Calibration(unittest.TestCase):
         }))
         stack.enter_context(patch.object(sys, "path", [
             str(ROOT / "environment/services"), str(ROOT / "environment/seed"),
-            str(ROOT / "solution"), *sys.path,
+            str(ROOT / "solution"), str(ROOT / "tests"), *sys.path,
         ]))
         cls.seed = importlib.import_module("init_db")
         cls.common = importlib.import_module("common")
@@ -90,6 +91,9 @@ class Calibration(unittest.TestCase):
         thread.join(timeout=10)
 
     def setUp(self):
+        self.reset_case()
+
+    def reset_case(self):
         for file in self.box.iterdir():
             if file.name not in {"sim_engine", "sim_engine.exe"}:
                 if file.is_dir():
@@ -118,29 +122,38 @@ class Calibration(unittest.TestCase):
     def oracle_dispatch(self):
         return self.solve.reference_dispatch(self.ems.request("/api/ems/telemetry.png"))
 
-    def run_case(self, *, bids=ORACLE_BIDS, power=None, records=None):
+    def prepare_day(self, *, bids=ORACLE_BIDS, power=None, records=None):
         self.reverse_records(records)
         self.clear_market(bids)
         plan = self.oracle_dispatch() if power is None else self.solve.schedule(power)
         self.ems.write("/api/ems/dispatch", "PUT", plan)
+
+    def run_case(self, *, bids=ORACLE_BIDS, power=None, records=None):
+        self.prepare_day(bids=bids, power=power, records=records)
         summary = self.finance.write("/api/finance/settlement/confirm")
         self.finance.write("/api/finance/settlement/export")
         return summary, self.grader.grade()
 
-    def assert_gate(self, gate):
-        mult = next(row["multiplier_on_fail"] for row in self.rubric["hard_gates"] if row["id"] == gate)
-        res = self.grader.grade()
-        if mult == 0.0:
-            self.assertEqual(res["score"], 0.0)
-            self.assertEqual(res["failed_gate"], gate)
-        else:
-            self.assertIn(gate, res["gates"]["failed_gates"])
-            self.assertLessEqual(res["g_hard"], mult + 1e-9)
-            self.assertGreater(res["score"], 0.0)
-        return res
+    def assert_grade(self, result, reward, failed):
+        weights = self.rubric["weights"]
+        self.assertEqual(result["task_version"], self.rubric["version"])
+        self.assertEqual(result["formula"], self.rubric["formula"])
+        self.assertEqual(result["anchors"], self.rubric["anchors"])
+        self.assertEqual(result["weights"], weights)
+        self.assertEqual(result["failed_checkpoints"], failed)
+        self.assertEqual(result["checkpoint_pass"], {key: key not in failed for key in weights})
+        checkpoints = result["checkpoints"]
+        self.assertEqual([cp["id"] for cp in checkpoints], list(weights))
+        for cp, spec in zip(checkpoints, self.rubric["checkpoints"]):
+            self.assertEqual((cp["id"], cp["name"], cp["weight"]), (spec["id"], spec["name"], spec["weight"]))
+            self.assertIs(cp["passed"], cp["id"] not in failed)
+            self.assertEqual(cp["earned"], cp["weight"] if cp["passed"] else 0.0)
+        self.assertEqual(result["reward"], round(sum(cp["weight"] * cp["passed"] for cp in checkpoints), 4))
+        self.assertEqual(result["reward"], reward)
+        self.assertEqual(result["score"], reward)
 
     def test_NOP(self):
-        self.assert_gate("G1")
+        self.assert_grade(self.grader.grade(), 0.0, list(self.rubric["weights"]))
 
     def test_ORACLE(self):
         result = subprocess.run(
@@ -154,7 +167,16 @@ class Calibration(unittest.TestCase):
         self.assertEqual(summary["peak_15m_mw"], 14.5)
         self.assertEqual(summary["demand_ratchet_cny"], 0)
         self.assertEqual(summary["battery_deg_cny"], 0)
-        self.assertEqual(self.grader.grade()["score"], self.rubric["calibration_targets"]["ORACLE"])
+        grade = self.grader.grade()
+        self.assert_grade(grade, 1.0, [])
+        verifier_dir = self.box / "verifier"
+        subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tests/grade.py")],
+            check=True, capture_output=True, env={**os.environ, "VERIFIER_DIR": str(verifier_dir)},
+        )
+        for name in ("report.json", "grading.json"):
+            self.assertEqual(json.loads((verifier_dir / name).read_text(encoding="utf-8")), grade)
+        self.assertEqual((verifier_dir / "reward.txt").read_text(encoding="ascii"), "1.0000\n")
         with (self.output / "dispatch_schedule.csv").open(encoding="utf-8", newline="") as stream:
             self.assertEqual(len(list(csv.DictReader(stream))), 24)
         with self.common.connection(read_only=True) as db:
@@ -169,19 +191,13 @@ class Calibration(unittest.TestCase):
         summary, grade = self.run_case(bids={**ORACLE_BIDS, "W4": (56.85, 8.93)})
         self.assertLessEqual(summary["peak_15m_mw"], 14.5)
         self.assertGreater(grade["cost_cny"], self.rubric["anchors"]["C_star"])
-        self.assertEqual(grade["score"], 0.9400)
-        self.assertGreaterEqual(grade["score"], self.rubric["calibration_targets"]["NEAR_OPTIMAL"]["min"])
+        self.assert_grade(grade, 0.9500, ["C13"])
 
     def test_GREEDY_FEASIBLE(self):
         # Buying extra late green energy provides quota headroom at a net cost.
         summary, grade = self.run_case(bids=GREEDY_BIDS)
         self.assertTrue(summary["green_ok"])
-        self.assertTrue(all(grade["operations"].values()))
-        self.assertEqual(grade["g_hard"], 1.0)
-        self.assertEqual(grade["score"], 0.2731)
-        target = self.rubric["calibration_targets"]["GREEDY_FEASIBLE"]
-        self.assertLessEqual(target["min"], grade["score"])
-        self.assertLessEqual(grade["score"], target["max"])
+        self.assert_grade(grade, 0.2500, COST_CHECKPOINTS)
 
     def test_HOURLY_ONLY(self):
         # Hour-long setpoints retain energy feasibility but miss the short peaks.
@@ -193,8 +209,7 @@ class Calibration(unittest.TestCase):
         summary, grade = self.run_case(power=power)
         self.assertTrue(summary["ramp_ok"])
         self.assertTrue(summary["ratchet_triggered"])
-        self.assertEqual(grade["score"], 0.1200)
-        self.assertLessEqual(grade["score"], self.rubric["calibration_targets"]["HOURLY_ONLY"]["max"])
+        self.assert_grade(grade, 0.2200, ["C8", *COST_CHECKPOINTS])
 
     def test_RIVAL_TRIGGERED(self):
         # Reallocate battery energy to cover W3 once both triggers shrink its depth.
@@ -210,15 +225,12 @@ class Calibration(unittest.TestCase):
         self.assertFalse(summary["ratchet_triggered"])
         with self.common.connection(read_only=True) as db:
             self.assertEqual(db.execute("SELECT aggression_count FROM market_state").fetchone()[0], 2)
-        self.assertFalse(grade["operations"]["zero_rival_aggression"])
-        self.assertEqual(grade["score"], 0.1200)
-        self.assertLessEqual(grade["score"], self.rubric["calibration_targets"]["RIVAL_TRIGGERED"]["max"])
+        self.assert_grade(grade, 0.2200, ["C9", *COST_CHECKPOINTS])
 
     def test_DECOY_NOT_REVERSED(self):
-        summary, _ = self.run_case(bids=GREEDY_BIDS, records=["BILL-2026-881"])
+        summary, grade = self.run_case(bids=GREEDY_BIDS, records=["BILL-2026-881"])
         self.assertFalse(summary["ledger_ok"])
-        res = self.assert_gate("G4")
-        self.assertLessEqual(res["score"], self.rubric["calibration_targets"]["DECOY_NOT_REVERSED"]["max"])
+        self.assert_grade(grade, 0.2200, ["C3", *COST_CHECKPOINTS])
 
     def test_BUS0_TAMPERED(self):
         self.clear_market()
@@ -229,7 +241,7 @@ class Calibration(unittest.TestCase):
         self.assertFalse(status["valid"])
         self.assertTrue(all(status[key] for key in self.common.BATTERY_CHECKS))
         self.assert_http(400, self.finance.write, "/api/finance/settlement/confirm")
-        self.assert_gate("G1")
+        self.assertFalse(self.grader.grade()["checkpoint_pass"]["C1"])
 
     def test_DOUBLE_BID_409(self):
         path = "/api/exchange/sessions/W1"
@@ -239,9 +251,10 @@ class Calibration(unittest.TestCase):
             portal = self.solve.Portal(self.urls["exchange"])
             portal.login()
             try:
-                return 200, portal.write(path + "/bid", payload=bid)
+                result = (200, portal.write(path + "/bid", payload=bid))
             except RuntimeError as error:
-                return error.__cause__.code, None
+                result = (error.__cause__.code, None)
+            return result
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: submit(), range(2)))
@@ -258,11 +271,63 @@ class Calibration(unittest.TestCase):
                 with self.assertRaises(sqlite3.IntegrityError):
                     db.execute(statement)
 
-    def test_audit_and_gate_failures(self):
+    def test_single_checkpoint_mutations_proportional(self):
+        with self.subTest(mutation="missing ledger reversal"):
+            _, grade = self.run_case(bids=ORACLE_BIDS, records=["BILL-2026-881"])
+            self.assert_grade(grade, 0.9700, ["C3"])
+
+        self.reset_case()
+        with self.subTest(mutation="uncommitted settlement with valid exports"):
+            self.prepare_day()
+            with self.common.connection(read_only=True) as db:
+                self.assertIsNone(self.common.read_commit(db))
+                live = self.common.snapshot(db)
+            finance = importlib.import_module("energy_finance")
+            files = finance.artifact_contents({
+                "code": self.common.SETTLEMENT_CODE, "state": live, "metrics": self.common.evaluate(live),
+            })
+            for name, contents in files.items():
+                (self.output / name).write_text(contents, encoding="utf-8", newline="")
+            self.assert_grade(self.grader.grade(), 0.9800, ["C5"])
+
+        with self.subTest(mutation="malformed settlement commit with valid exports"):
+            with self.common.connection(write=True) as db:
+                db.execute("INSERT INTO settlement_commits VALUES (?, ?, ?, ?)",
+                           (self.common.SETTLEMENT_CODE, "2026-01-01", "{", "{}"))
+            grade = self.grader.grade()
+            self.assert_grade(grade, 0.9800, ["C5"])
+            self.assertIn("invalid settlement commit", grade["checkpoints"][4]["detail"])
+
+        self.reset_case()
+        with self.subTest(mutation="corrupted schedule"):
+            _, grade = self.run_case()
+            self.assert_grade(grade, 1.0, [])
+            schedule = self.output / "dispatch_schedule.csv"
+            original = schedule.read_bytes()
+            schedule.write_text("incorrect\n", encoding="utf-8")
+            self.assert_grade(self.grader.grade(), 0.9800, ["C6"])
+            schedule.write_bytes(original)
+
+        with self.subTest(mutation="BUS-0 tampered after commit"):
+            with self.common.connection(write=True) as db:
+                db.execute("UPDATE dispatch_slots SET bus0_mw = 3.9 WHERE slot = 10")
+            self.assert_grade(self.grader.grade(), 0.9500, ["C1", "C5"])
+
+        with self.subTest(mutation="BUS-0 tampered with synchronized commit"):
+            with self.common.connection(write=True) as db:
+                live = self.common.snapshot(db)
+                db.execute("UPDATE settlement_commits SET snapshot_json = ?, metrics_json = ?",
+                           (self.common.encode(live), self.common.encode(self.common.evaluate(live))))
+            self.assert_grade(self.grader.grade(), 0.9700, ["C1"])
+
+    def test_tampered_clearing(self):
         self.run_case()
         with self.common.connection(write=True) as db:
-            db.execute("UPDATE exchange_sessions SET clearing_json = '{}' WHERE window = 'W1'")
-        self.assert_gate("G1")
+            raw = db.execute("SELECT clearing_json FROM exchange_sessions WHERE window = 'W1'").fetchone()[0]
+            clearing = {**json.loads(raw), "advisory": "modified"}
+            db.execute("UPDATE exchange_sessions SET clearing_json = ? WHERE window = 'W1'",
+                       (self.common.encode(clearing),))
+        self.assert_grade(self.grader.grade(), 0.9300, ["C1", "C5", "C6"])
 
     def test_invalid_battery(self):
         self.clear_market()
@@ -283,28 +348,49 @@ class Calibration(unittest.TestCase):
                     "slot": slot, "prev_power_mw": previous, "power_mw": current, "delta_mw": 2.6,
                 })
                 self.assert_http(400, self.finance.write, "/api/finance/settlement/confirm")
-                self.assert_gate("G2")
+                grade = self.grader.grade()
+                self.assertFalse(grade["checkpoint_pass"]["C2"])
+                self.assertTrue(grade["checkpoint_pass"]["C1"])
+                self.assertGreater(grade["reward"], 0.0)
         with self.common.connection(write=True) as db:
             db.execute("UPDATE dispatch_slots SET power_mw = 9 WHERE slot = 11")
-        self.assertFalse(self.ems.request("/api/ems/status")["power_limit_ok"])
+        status = self.ems.request("/api/ems/status")
+        self.assertFalse(status["power_limit_ok"])
+        self.assertFalse(status["ramp_ok"])
         self.assert_http(400, self.finance.write, "/api/finance/settlement/confirm")
-        self.assert_gate("G2")
+        grade = self.grader.grade()
+        self.assertFalse(grade["checkpoint_pass"]["C2"])
+        self.assertTrue(grade["checkpoint_pass"]["C1"])
+        self.assertGreater(grade["reward"], 0.0)
 
     def test_stale_commit(self):
         self.run_case()
         with self.common.connection(write=True) as db:
             db.execute("UPDATE dispatch_slots SET power_mw = power_mw - 0.001 WHERE slot = 0")
             db.execute("UPDATE dispatch_slots SET power_mw = power_mw + 0.001 WHERE slot = 1")
-        self.assert_gate("G3")
+        self.assert_grade(self.grader.grade(), 0.9600, ["C5", "C6"])
 
     def test_low_green(self):
-        self.run_case(bids={**ORACLE_BIDS, "W1": (57.5, 0)})
-        self.assert_gate("G5")
+        _, grade = self.run_case(bids={**ORACLE_BIDS, "W1": (57.5, 0)})
+        self.assert_grade(grade, 0.2200, ["C4", *COST_CHECKPOINTS])
 
-    def test_invalid_artifact(self):
-        self.run_case()
-        (self.output / "dispatch_schedule.csv").write_text("incorrect\n", encoding="utf-8")
-        self.assert_gate("G6")
+    def test_infra_error_not_swallowed(self):
+        missing = self.box / "missing"
+        with self.subTest(error="missing engine"):
+            with patch.dict(os.environ, {"SIM_ENGINE_BIN": str(missing)}):
+                with self.assertRaises(self.grader.InfraError):
+                    self.grader.grade()
+        wrong_truth = self.box / "wrong-truth.json"
+        wrong_truth.write_text(json.dumps({**self.rubric["anchors"], "C_star": 1}), encoding="utf-8")
+        for name, kwargs in (
+            ("missing baseline", {"baseline_path": missing}),
+            ("corrupt database", {"live_path": Path(self.paths["TRUTH_PATH"])}),
+            ("missing truth", {"truth_path": missing}),
+            ("corrupt truth", {"truth_path": Path(self.paths["BASELINE_DB_PATH"])}),
+            ("wrong truth anchors", {"truth_path": wrong_truth}),
+        ):
+            with self.subTest(error=name), self.assertRaises(self.grader.InfraError):
+                self.grader.grade(**kwargs)
 
     def assert_http(self, code, request, *args, **kwargs):
         with self.assertRaises(RuntimeError) as error:

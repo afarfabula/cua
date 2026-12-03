@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = "编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态"
+CHECKPOINT_IDS = [f"C{i}" for i in range(1, 14)]
+FORMULA = "Reward = round(sum(w_i * pass_i), 4)"
 HIDDEN = re.compile(
     r"(?<![\w.])(?:09:45|10:00|13:15|19:15|20:30|16\.9|17\.6|15\.7|19\.5|18\.9|5\.5"
     r"|(?:59|58|410|760)(?:\.00)?)(?![\w.])"
@@ -30,6 +32,19 @@ def content(relative):
 
 def functions(tree):
     return {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+
+
+def registrations(tree):
+    assignment = next(
+        node for node in functions(tree)["_grade"].body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "checks" for target in node.targets)
+    )
+    return assignment.value.elts
+
+
+def span(node):
+    return node.lineno, node.end_lineno
 
 
 class Compliance(unittest.TestCase):
@@ -68,45 +83,112 @@ class Compliance(unittest.TestCase):
             self.assertNotRegex(dashboard, HIDDEN)
 
     def test_checkpoint_headers_and_exact_line_references(self):
-        checkpoints = [line for line in content("verifier-checkpoints.md").splitlines() if line.startswith("|")]
+        documentation = content("verifier-checkpoints.md").splitlines()
+        self.assertEqual(documentation[0], "# Verifier Checkpoints (`grid-dispatch/microgrid-peak-bidding` v0.3.0)")
+        checkpoints = [line for line in documentation if line.startswith("|")]
         self.assertEqual(checkpoints[0], f"| {HEADER} |")
-        self.assertEqual(len(checkpoints), 10)
-        source = content("tests/grade.py").splitlines()
-        self.assertEqual([line.split("|")[1].strip() for line in checkpoints[2:]],
-                         ["G1", "G2", "G3", "G4", "G5", "G6", "S_ops", "S_opt"])
+        self.assertEqual(len(checkpoints), 15)
         for entry in checkpoints:
             self.assertEqual(len(entry.strip("|").split("|")), 8)
-        for entry in checkpoints[2:]:
-            cols = [c.strip() for c in entry.strip("|").split("|")]
-            check = cols[0]
-            self.assertIn("客观", cols[2])
-            self.assertIn("已覆盖", cols[7])
+        rows = [[cell.strip() for cell in entry.strip("|").split("|")] for entry in checkpoints[2:]]
+        self.assertEqual([cells[0] for cells in rows], CHECKPOINT_IDS)
+
+        tree = ast.parse(content("tests/grade.py"))
+        definitions = functions(tree)
+        specs = json.loads(content("rubric.json"))["checkpoints"]
+        self.assertEqual(len(specs), len(CHECKPOINT_IDS))
+        self.assertEqual(len(registrations(tree)), len(CHECKPOINT_IDS))
+        for cols, registration, spec in zip(rows, registrations(tree), specs):
+            check, requirement, kind, evidence, criterion, implementation, scoring, coverage = cols
             with self.subTest(check=check):
-                spans = [(int(start), int(end or start))
-                         for start, end in re.findall(r"tests/grade\.py#L(\d+)(?:-L(\d+))?", entry)]
-                self.assertTrue(spans)
-                self.assertTrue(all(1 <= start <= end <= len(source) for start, end in spans))
-                coverage = {line for start, end in spans for line in range(start, end + 1)}
-                if check in {"G1", "G2"}:
-                    real_lines = {n for n, line in enumerate(source, 1) if f'return zero_report("{check}")' in line}
-                elif check.startswith("G"):
-                    real_lines = {n for n, line in enumerate(source, 1) if f'failed_gates.append("{check}")' in line}
-                else:
-                    variables = {"S_ops": ("operations =", "s_ops ="),
-                                 "S_opt": ("u_econ =", "u_econ *=", "s_opt =")}[check]
-                    real_lines = {n for n, line in enumerate(source, 1)
-                                  if any(token in line for token in variables)}
-                    real_lines.update(n for n, line in enumerate(source, 1) if '"base_score": 0.15 * s_ops' in line)
-                self.assertTrue(real_lines)
-                self.assertTrue(real_lines <= coverage)
+                registered_spec, fn = registration.elts
+                self.assertEqual(check, spec["id"])
+                self.assertEqual(ast.literal_eval(registered_spec), {k: spec[k] for k in ("id", "name", "weight")})
+                self.assertIn(f"`{spec['name']}`", requirement)
+                self.assertEqual(kind, "客观")
+                self.assertTrue(evidence)
+                self.assertEqual(criterion, spec["criterion"])
+                self.assertEqual(scoring, f"二元客观检查点：通过得 {spec['weight']:.2f}，未通过得 0（独立计分，无连坐）")
+
+                definition = definitions[fn.id]
+                helper_names = {
+                    node.func.id for node in ast.walk(definition)
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in definitions
+                }
+                spans = {span(registration), span(definition), *(span(definitions[name]) for name in helper_names)}
+                links = implementation.split("、")
+                self.assertEqual(len(links), len(spans))
+                found = set()
+                for link in links:
+                    match = re.fullmatch(r"\[(tests/grade\.py#L(\d+)(?:-L(\d+))?)\]\(\1\)", link)
+                    self.assertIsNotNone(match, link)
+                    start, end = match.group(2, 3)
+                    found.add((int(start), int(end or start)))
+                self.assertEqual(found, spans)
+
+                self.assertIn("已覆盖", coverage)
+                sources = re.findall(r"\[[^\]]+\]\(([^)]+)\)((?:「[^」]+」)+)", coverage)
+                self.assertEqual(len(sources), 2)
+                self.assertEqual(sources[0][0], "instruction.md")
+                self.assertIn(sources[1][0], {
+                    "environment/workspace_init/docs/grid_market_rules.md",
+                    "environment/workspace_init/docs/delivery_schema.md",
+                })
+                for path, quotes in sources:
+                    for quote in re.findall(r"「([^」]+)」", quotes):
+                        self.assertIn(quote, content(path))
+
+    def test_additive_rubric(self):
+        rubric = json.loads(content("rubric.json"))
+        self.assertEqual(rubric["task_id"], "grid-dispatch/microgrid-peak-bidding")
+        self.assertEqual(rubric["version"], "0.3.0")
+        self.assertEqual(rubric["subjective_items"], "无主观项")
+        self.assertEqual(rubric["subjective_weight"], 0.0)
+        self.assertEqual(rubric["formula"], FORMULA)
+        self.assertTrue({"hard_gates", "continuous", "multipliers", "multiplier_on_fail"}.isdisjoint(rubric))
+        specs = rubric["checkpoints"]
+        self.assertEqual([cp["id"] for cp in specs], CHECKPOINT_IDS)
+        self.assertTrue(all(cp["type"] == "objective" and cp["criterion"] for cp in specs))
+        weights = rubric["weights"]
+        self.assertEqual(weights, {cp["id"]: cp["weight"] for cp in specs})
+        self.assertEqual(list(weights.values()), [0.03] * 4 + [0.02] * 2 + [0.03] * 3 + [0.25, 0.25, 0.20, 0.05])
+        self.assertEqual(sum(weights.values()), 1.0)
+        self.assertLessEqual(max(weights.values()), 0.30)
+
+        thresholds = {"C10": 155500.0, "C11": 154800.0, "C12": 153600.0, "C13": 153300.0}
+        self.assertEqual(rubric["cost_thresholds_cny"], thresholds)
+        definitions = functions(ast.parse(content("tests/grade.py")))
+        for checkpoint, threshold in thresholds.items():
+            expected = ast.parse(f"cost <= {threshold} + 1e-6", mode="eval").body
+            check = definitions[f"check_{checkpoint.lower()}"].body[0]
+            self.assertIsInstance(check, ast.Assert)
+            self.assertEqual(ast.dump(check.test), ast.dump(expected))
+
+    def test_verifier_ast(self):
+        source = content("tests/grade.py")
+        tree = ast.parse(source)
+        checks = [node for node in ast.walk(functions(tree)["_grade"]) if isinstance(node, ast.Assert)]
+        self.assertGreaterEqual(len(checks), 10)
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(tree)), 18)
+        self.assertNotRegex(source, r"\b(?:g_hard|zero_report|multiplier_on_fail|S_ops|S_opt|u_econ)\b")
+        self.assertFalse(any(isinstance(node, ast.Pow) for node in ast.walk(tree)))
+        for filename in ("tests/grade.py", "tests/test_calibration.py"):
+            parsed = ast.parse(content(filename))
+            for node in ast.walk(parsed):
+                if isinstance(node, ast.ExceptHandler):
+                    self.assertFalse(any(isinstance(child, ast.Return) for child in ast.walk(node)),
+                                     f"{filename}:{node.lineno}")
 
     def test_task_and_runtime_layout(self):
         task = tomllib.loads(content("task.toml"))
         self.assertEqual(task["environment"]["network_mode"], "public")
         self.assertEqual(task["metadata"]["scenario"], "其他")
         self.assertEqual(task["schema_version"], "1.3")
-        self.assertEqual(task["task"]["version"], "0.2.0")
+        self.assertEqual(task["task"]["version"], "0.3.0")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/grid-ops"])
+        launcher = (ROOT / "tests/test.sh").read_bytes()
+        self.assertNotIn(b"\r", launcher)
+        self.assertTrue(launcher.endswith(b"exec python3 /tests/grade.py\n"))
         dockerfile = content("environment/Dockerfile")
         supervisor = content("environment/supervisord.conf")
         for key, path in {

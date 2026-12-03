@@ -3,7 +3,7 @@ artifacts = ["/workspace/output", "/var/lib/grid-ops"]
 
 [task]
 name = "grid-dispatch/microgrid-peak-bidding"
-version = "0.2.0"
+version = "0.3.0"
 description = "华东工业园区微电网 24 小时储能充放调度、四时段不可逆日前绿电竞价、异常财务冲红与最大需量控制"
 
 [metadata]

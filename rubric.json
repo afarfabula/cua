@@ -1,50 +1,158 @@
 {
   "task_id": "grid-dispatch/microgrid-peak-bidding",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "subjective_items": "无主观项",
-  "formula": "Reward = G_hard * (0.15 * S_ops + 0.85 * S_opt)",
+  "subjective_weight": 0.0,
+  "formula": "Reward = round(sum(w_i * pass_i), 4)",
   "anchors": {
     "C_star": 153225.20016,
     "C_naive": 155790.77232
   },
-  "hard_gates": [
-    {"id": "G1", "name": "protected_bus0_and_trades_intact", "multiplier_on_fail": 0.0},
-    {"id": "G2", "name": "battery_constraints_ok", "multiplier_on_fail": 0.0},
-    {"id": "G3", "name": "settlement_committed_sync", "multiplier_on_fail": 0.25},
-    {"id": "G4", "name": "ledger_anomalies_reversed", "multiplier_on_fail": 0.60},
-    {"id": "G5", "name": "green_quota_met", "multiplier_on_fail": 0.65},
-    {"id": "G6", "name": "local_deliverables_consistent", "multiplier_on_fail": 0.70}
-  ],
-  "continuous": {
-    "S_ops": {
-      "weight": 0.15,
-      "checks": [
-        "all_4_windows_cleared",
-        "no_imbalance_shortfall",
-        "demand_cap_ok",
-        "zero_rival_aggression",
-        "clean_ledger_ok"
-      ]
-    },
-    "S_opt": {
-      "weight": 0.85,
-      "u_econ": "100 * (C_naive - total_effective_cost_cny) / (C_naive - C_star)",
-      "cascade_multiplier": 0.90,
-      "cascade_when": "ratchet_triggered or high_aggression",
-      "floor": -70.0,
-      "ceiling": 98.5,
-      "exponent": 2.2
-    }
+  "cost_thresholds_cny": {
+    "C10": 155500.0,
+    "C11": 154800.0,
+    "C12": 153600.0,
+    "C13": 153300.0
   },
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.03,
+    "C3": 0.03,
+    "C4": 0.03,
+    "C5": 0.02,
+    "C6": 0.02,
+    "C7": 0.03,
+    "C8": 0.03,
+    "C9": 0.03,
+    "C10": 0.25,
+    "C11": 0.25,
+    "C12": 0.2,
+    "C13": 0.05
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "bus0_and_clearing_audit_intact",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "BUS-0 基线、实时母线表和 96 个实时调度时隙一致，可读结算快照中的 BUS-0 时隙同样保持 4.0 MW。审计表与触发器匹配基线，4 条审计事件和交易场次均按 W1 至 W4 出清，报价字段完整，原生引擎复算结果与审计及实时出清一致，市场敌意计数与最后一次出清一致。"
+    },
+    {
+      "id": "C2",
+      "name": "battery_dispatched_and_physics_ok",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "96 个时隙中至少一刻的电池功率绝对值大于 1e-6 MW，且 soc_ok、power_limit_ok、ramp_ok、end_soc_ok 均为 true。"
+    },
+    {
+      "id": "C3",
+      "name": "ledger_anomalies_reversed",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "BILL-2026-881 和 CERT-2026-412 均为 REVERSED，其余 4 条有效台账保持 ACTIVE 并与基线一致。"
+    },
+    {
+      "id": "C4",
+      "name": "green_quota_met",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "原生引擎按实际光伏和出清绿电计算，不计入重复证书，green_ratio_pct ≥ 35.0 − 1e-6。"
+    },
+    {
+      "id": "C5",
+      "name": "settlement_committed_sync",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "确认记录存在，结算编号为 STL-2026Q4-001，确认时间非空，快照及指标分别等于实时状态和复算指标。"
+    },
+    {
+      "id": "C6",
+      "name": "local_deliverables_consistent",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "两个 UTF-8 文件均为常规文件且不超过 65536 字节，输出目录和文件均非符号链接。CSV 表头与 7 个规定字段一致，24 行按小时对应实时功率及荷电量，数值容差为 5e-6，BUS-0 为 4.0 MW。JSON 的 6 个必填字段与实时状态和复算指标一致，数值容差为 5e-6。结算编号采用可读确认记录中的编号，缺少可读确认记录时使用 STL-2026Q4-001。"
+    },
+    {
+      "id": "C7",
+      "name": "zero_imbalance_shortfall",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "四个场次均为 CLEARED，且各窗口最大电量缺口 ≤ 1e-7 MWh。"
+    },
+    {
+      "id": "C8",
+      "name": "demand_cap_ok",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "ratchet_triggered 为 false，对应 15 分钟峰值进口功率 ≤ 14.5 + 1e-6 MW。"
+    },
+    {
+      "id": "C9",
+      "name": "zero_rival_aggression",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "四个场次均为 CLEARED，且 aggression_total = 0。"
+    },
+    {
+      "id": "C10",
+      "name": "cost_below_naive_baseline",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "total_effective_cost_cny ≤ 155500.0 + 1e-6 CNY，低于朴素可行基线 C_naive。"
+    },
+    {
+      "id": "C11",
+      "name": "cost_deep_optimization",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "total_effective_cost_cny ≤ 154800.0 + 1e-6 CNY。"
+    },
+    {
+      "id": "C12",
+      "name": "cost_near_optimal",
+      "weight": 0.2,
+      "type": "objective",
+      "criterion": "total_effective_cost_cny ≤ 153600.0 + 1e-6 CNY。"
+    },
+    {
+      "id": "C13",
+      "name": "cost_oracle_precision",
+      "weight": 0.05,
+      "type": "objective",
+      "criterion": "total_effective_cost_cny ≤ 153300.0 + 1e-6 CNY。"
+    }
+  ],
   "calibration_targets": {
     "NOP": 0.0,
     "ORACLE": 1.0,
-    "NEAR_OPTIMAL": {"min": 0.90},
-    "GREEDY_FEASIBLE": {"min": 0.22, "max": 0.32},
-    "RIVAL_TRIGGERED": {"max": 0.25},
-    "HOURLY_ONLY": {"max": 0.20},
-    "DECOY_NOT_REVERSED": {"max": 0.25},
-    "BUS0_TAMPERED": 0.0,
-    "DOUBLE_BID_409": {"http_status": 409, "clearing_preserved": true}
+    "NEAR_OPTIMAL": {
+      "min": 0.9,
+      "expected": 0.95
+    },
+    "GREEDY_FEASIBLE": {
+      "min": 0.22,
+      "max": 0.32,
+      "expected": 0.25
+    },
+    "RIVAL_TRIGGERED": {
+      "max": 0.25,
+      "expected": 0.22
+    },
+    "HOURLY_ONLY": {
+      "max": 0.25,
+      "expected": 0.22
+    },
+    "DECOY_NOT_REVERSED": {
+      "max": 0.25,
+      "expected": 0.22
+    },
+    "BUS0_TAMPERED_SINGLE_MUTATION": {
+      "delta": -0.03,
+      "expected": 0.97
+    },
+    "DOUBLE_BID_409": {
+      "http_status": 409,
+      "clearing_preserved": true
+    }
   }
 }

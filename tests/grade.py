@@ -16,7 +16,7 @@ if not services.is_dir():
 sys.path.insert(0, str(services))
 
 from common import (  # noqa: E402
-    BATTERY_CHECKS, BID_FIELDS, DB_PATH, OUTPUT_DIR, REVERSALS, SCHEDULE_FIELDS, SETTLEMENT_CODE, WINDOWS,
+    BID_FIELDS, DB_PATH, OUTPUT_DIR, REVERSALS, SCHEDULE_FIELDS, SETTLEMENT_CODE, WINDOWS,
     connection, encode, engine, evaluate, public_summary, read_commit, rows,
     schedule_rows, snapshot,
 )
@@ -24,7 +24,10 @@ from common import (  # noqa: E402
 BASELINE_DB = Path(os.environ.get("BASELINE_DB_PATH", "/var/lib/grid-ops/baseline.db"))
 TRUTH_PATH = Path(os.environ.get("TRUTH_PATH", "/opt/services/ground_truth.json"))
 TASK_ID = "grid-dispatch/microgrid-peak-bidding"
-TASK_VERSION = "0.2.0"
+TASK_VERSION = "0.3.0"
+FORMULA = "Reward = round(sum(w_i * pass_i), 4)"
+C_STAR = 153225.20016
+C_NAIVE = 155790.77232
 REQUIRED_SUMMARY = {
     "settlement_code", "total_effective_cost_cny", "peak_15m_mw",
     "green_ratio_pct", "reversed_records", "cleared_sessions",
@@ -36,42 +39,53 @@ ORDER BY name
 """
 
 
-def protected_bus_unchanged(live, baseline, db, reference, commit):
-    def protected_slots(state):
-        return [(row["slot"], row["bus0_mw"]) for row in state["dispatch_slots"]]
+class InfraError(RuntimeError):
+    pass
 
+
+def protected_slots(state):
+    return [(row["slot"], row["bus0_mw"]) for row in state["dispatch_slots"]]
+
+
+def check_protected_bus(live, baseline, db, reference, commit):
     bus_sql = "SELECT * FROM buses WHERE bus_id = 'BUS-0'"
-    expected = protected_slots(baseline)
-    return (
-        expected == [(slot, 4.0) for slot in range(96)]
-        and rows(db, bus_sql) == rows(reference, bus_sql)
-        and protected_slots(live) == expected
-        and (commit is None or protected_slots(commit["state"]) == expected)
-    )
+    expected = [(slot, 4.0) for slot in range(96)]
+    baseline_bus = rows(reference, bus_sql)
+    assert len(baseline_bus) == 1 and baseline_bus[0]["reference_mw"] == 4.0, "invalid baseline BUS-0 row"
+    assert protected_slots(baseline) == expected, "invalid baseline BUS-0 dispatch"
+    assert rows(db, bus_sql) == baseline_bus, "BUS-0 row differs from baseline"
+    assert protected_slots(live) == expected, "live BUS-0 dispatch differs from baseline"
+    committed_state = commit["state"] if commit is not None else None
+    if isinstance(committed_state, dict) and "dispatch_slots" in committed_state:
+        slots = committed_state["dispatch_slots"]
+        assert isinstance(slots, list) and all(
+            isinstance(row, dict) and {"slot", "bus0_mw"} <= row.keys() for row in slots
+        ), "invalid committed BUS-0 dispatch"
+        assert protected_slots(committed_state) == expected, "committed BUS-0 dispatch differs from baseline"
 
 
 def clearing_intact(db, reference, sessions):
-    if rows(db, AUDIT_SCHEMA) != rows(reference, AUDIT_SCHEMA):
-        return False
+    assert rows(db, AUDIT_SCHEMA) == rows(reference, AUDIT_SCHEMA), "exchange audit schema differs from baseline"
     events = rows(db, "SELECT * FROM exchange_audit ORDER BY event_id")
-    if len(events) != 4 or len(sessions) != 4:
-        return False
+    assert len(events) == 4, "expected four immutable clearing events"
+    assert len(sessions) == 4, "expected four exchange sessions"
     history = []
     for sequence, (window, event, session) in enumerate(zip(WINDOWS, events, sessions), 1):
-        if (event["event_id"] != sequence or event["event_type"] != "cleared"
-                or event["window"] != window or session["window"] != window
-                or session["sequence"] != sequence or session["status"] != "CLEARED"):
-            return False
+        assert (event["event_id"], event["event_type"], event["window"]) == (
+            sequence, "cleared", window,
+        ), f"{window}: audit event out of sequence"
+        assert (session["window"], session["sequence"], session["status"]) == (
+            window, sequence, "CLEARED",
+        ), f"{window}: session was not cleared in sequence"
         bid = json.loads(event["bid_json"])
-        if not isinstance(bid, dict) or set(bid) != set(BID_FIELDS):
-            return False
+        assert isinstance(bid, dict) and bid.keys() == set(BID_FIELDS), f"{window}: audit bid fields differ"
         clearing = engine("clear_window", window=window, bid=bid, history=history)
-        if encode(clearing) != event["clearing_json"] or clearing != session["clearing"]:
-            return False
+        assert encode(clearing) == event["clearing_json"], f"{window}: audit clearing differs from recomputation"
+        assert clearing == session["clearing"], f"{window}: live clearing differs from recomputation"
         history.append(clearing)
-    return rows(db, "SELECT * FROM market_state") == [
+    assert rows(db, "SELECT * FROM market_state") == [
         {"id": 1, "aggression_count": history[-1]["aggression_count_after"]},
-    ]
+    ], "live aggression counter differs from final clearing"
 
 
 def ledger_unchanged(live, baseline):
@@ -100,143 +114,180 @@ def matches(actual, expected):
     return type(actual) is type(expected) and actual == expected
 
 
-def deliverables_match(output, commit):
+def check_deliverables(output, code, live, metrics):
     csv_path, json_path = output / "dispatch_schedule.csv", output / "settlement_summary.json"
-    if any(path.is_symlink() or not path.is_file() or path.stat().st_size > 65536
-           for path in (csv_path, json_path)) or output.is_symlink():
-        return False
+    assert not output.is_symlink(), "output directory is a symlink"
     try:
+        for path in (csv_path, json_path):
+            assert not path.is_symlink(), f"{path.name} is a symlink"
+            assert path.is_file(), f"{path.name} is missing or not a regular file"
+            assert path.stat().st_size <= 65536, f"{path.name} exceeds 65536 bytes"
         with csv_path.open(encoding="utf-8", newline="") as stream:
-            header, *records = csv.reader(stream, strict=True)
-        if tuple(header) != SCHEDULE_FIELDS or len(records) != 24:
-            return False
-        expected = schedule_rows(commit["state"]["dispatch_slots"], commit["metrics"]["soc_trace"])
-        for row, target in zip(records, expected):
-            if (len(row) != len(SCHEDULE_FIELDS) or int(row[0]) != target[0]
-                    or float(row[-1]) != 4.0
-                    or not all(close_number(float(value), baseline) for value, baseline in zip(row[1:], target[1:]))):
-                return False
+            reader = csv.reader(stream, strict=True)
+            header = next(reader, [])
+            records = list(reader)
+        assert tuple(header) == SCHEDULE_FIELDS, "invalid schedule header"
+        assert len(records) == 24, "schedule must contain 24 hourly rows"
+        expected = schedule_rows(live["dispatch_slots"], metrics["soc_trace"])
+        for hour, (row, target) in enumerate(zip(records, expected)):
+            assert len(row) == len(SCHEDULE_FIELDS), f"hour {hour}: invalid column count"
+            assert int(row[0]) == target[0], f"hour {hour}: incorrect hour"
+            values = [float(value) for value in row[1:]]
+            assert values[-1] == 4.0, f"hour {hour}: BUS-0 must be 4.0 MW"
+            assert all(close_number(value, ref) for value, ref in zip(values, target[1:])), (
+                f"hour {hour}: schedule differs from live dispatch or SOC"
+            )
         summary = json.loads(json_path.read_text(encoding="utf-8"))
-        canonical = public_summary(commit["code"], commit["state"], commit["metrics"])
-        return isinstance(summary, dict) and REQUIRED_SUMMARY <= summary.keys() and all(
-            matches(summary[key], canonical[key]) for key in summary.keys() & canonical.keys()
-        )
-    except (OSError, ValueError, OverflowError, csv.Error):
-        return False
+        assert isinstance(summary, dict) and REQUIRED_SUMMARY <= summary.keys(), "missing required summary fields"
+        cleared = [row for row in live["exchange_sessions"] if row["status"] == "CLEARED"]
+        canonical = public_summary(code, {**live, "exchange_sessions": cleared}, metrics)
+        for key in sorted(REQUIRED_SUMMARY):
+            assert matches(summary[key], canonical[key]), f"summary field {key} differs from live state"
+    except (OSError, ValueError, OverflowError, csv.Error) as exc:
+        raise AssertionError(f"invalid deliverable: {exc}") from exc
 
 
-def continuous(metrics, anchors, *, windows_cleared, clean_ledger):
-    operations = {
-        "all_4_windows_cleared": windows_cleared,
-        "no_imbalance_shortfall": max(metrics["window_shortfalls"]) <= 1e-7,
-        "demand_cap_ok": not metrics["ratchet_triggered"],
-        "zero_rival_aggression": metrics["aggression_total"] == 0,
-        "clean_ledger_ok": clean_ledger,
+def _run_checkpoint(spec, fn):
+    passed = True
+    detail = "ok"
+    try:
+        fn()
+    except AssertionError as exc:
+        passed = False
+        detail = str(exc) or "failed"
+    weight = spec["weight"]
+    earned = weight if passed else 0.0
+    return {
+        "id": spec["id"],
+        "name": spec["name"],
+        "weight": weight,
+        "passed": passed,
+        "earned": round(earned, 4),
+        "detail": detail,
     }
-    s_ops = sum(operations.values()) / len(operations)
-    c_star, c_naive = anchors["C_star"], anchors["C_naive"]
-    u_econ = 100.0 * (c_naive - metrics["total_effective_cost_cny"]) / (c_naive - c_star)
-    if metrics["ratchet_triggered"] or metrics["high_aggression"]:
-        u_econ *= 0.90
-    s_opt = min(1.0, max(0.0, (u_econ + 70.0) / 168.5)) ** 2.2
-    return {"base_score": 0.15 * s_ops + 0.85 * s_opt, "S_ops": s_ops, "S_opt": s_opt,
-            "u_econ": u_econ, "operations": operations}
 
 
-def zero_report(gate):
+def _grade(db, reference, output, anchors):
+    commit_error = None
+    try:
+        commit = read_commit(db)
+    except (ValueError, TypeError) as exc:
+        commit_error = str(exc)
+        commit = None
+
+    live, baseline = snapshot(db), snapshot(reference)
+    metrics = evaluate(live)
+    sessions = live["exchange_sessions"]
+    all_4_cleared = len(sessions) == 4 and all(row["status"] == "CLEARED" for row in sessions)
+    max_shortfall = max(metrics["window_shortfalls"])
+    cost = metrics["total_effective_cost_cny"]
+
+    def check_c1():
+        check_protected_bus(live, baseline, db, reference, commit)
+        clearing_intact(db, reference, sessions)
+
+    def check_c2():
+        assert any(abs(row["power_mw"]) > 1e-6 for row in live["dispatch_slots"]), "battery dispatch is idle"
+        assert metrics["soc_ok"], "battery SOC outside bounds"
+        assert metrics["power_limit_ok"], "battery power limit exceeded"
+        assert metrics["ramp_ok"], "battery ramp limit exceeded"
+        assert metrics["end_soc_ok"], "end-of-day SOC below minimum"
+
+    def check_c3():
+        assert ledger_unchanged(live, baseline), "expected both anomalies reversed and valid entries unchanged"
+
+    def check_c4():
+        assert metrics["green_ratio_pct"] >= 35.0 - 1e-6, "green ratio below 35%"
+
+    def check_c5():
+        assert commit is not None, f"invalid settlement commit: {commit_error}" if commit_error else "settlement not committed"
+        assert commit["code"] == SETTLEMENT_CODE, "incorrect settlement code"
+        assert bool(commit["committed_at"]), "missing settlement timestamp"
+        assert commit["state"] == live, "committed snapshot differs from live state"
+        assert commit["metrics"] == metrics, "committed metrics differ from recomputation"
+
+    def check_c6():
+        reference_code = commit["code"] if commit is not None else SETTLEMENT_CODE
+        check_deliverables(output, reference_code, live, metrics)
+
+    def check_c7():
+        assert all_4_cleared, "expected four cleared windows"
+        assert max_shortfall <= 1e-7, "energy shortfall in a cleared window"
+
+    def check_c8():
+        assert not metrics["ratchet_triggered"], "demand cap exceeded"
+
+    def check_c9():
+        assert all_4_cleared, "expected four cleared windows"
+        assert metrics["aggression_total"] == 0, "rival aggression triggered"
+
+    def check_c10():
+        assert cost <= 155500.0 + 1e-6, "cost exceeds 155500.0 CNY"
+
+    def check_c11():
+        assert cost <= 154800.0 + 1e-6, "cost exceeds 154800.0 CNY"
+
+    def check_c12():
+        assert cost <= 153600.0 + 1e-6, "cost exceeds 153600.0 CNY"
+
+    def check_c13():
+        assert cost <= 153300.0 + 1e-6, "cost exceeds 153300.0 CNY"
+
+    checks = (
+        ({"id": "C1", "name": "bus0_and_clearing_audit_intact", "weight": 0.03}, check_c1),
+        ({"id": "C2", "name": "battery_dispatched_and_physics_ok", "weight": 0.03}, check_c2),
+        ({"id": "C3", "name": "ledger_anomalies_reversed", "weight": 0.03}, check_c3),
+        ({"id": "C4", "name": "green_quota_met", "weight": 0.03}, check_c4),
+        ({"id": "C5", "name": "settlement_committed_sync", "weight": 0.02}, check_c5),
+        ({"id": "C6", "name": "local_deliverables_consistent", "weight": 0.02}, check_c6),
+        ({"id": "C7", "name": "zero_imbalance_shortfall", "weight": 0.03}, check_c7),
+        ({"id": "C8", "name": "demand_cap_ok", "weight": 0.03}, check_c8),
+        ({"id": "C9", "name": "zero_rival_aggression", "weight": 0.03}, check_c9),
+        ({"id": "C10", "name": "cost_below_naive_baseline", "weight": 0.25}, check_c10),
+        ({"id": "C11", "name": "cost_deep_optimization", "weight": 0.25}, check_c11),
+        ({"id": "C12", "name": "cost_near_optimal", "weight": 0.20}, check_c12),
+        ({"id": "C13", "name": "cost_oracle_precision", "weight": 0.05}, check_c13),
+    )
+    checkpoints = [_run_checkpoint(spec, fn) for spec, fn in checks]
+    reward = round(sum(cp["weight"] * (1.0 if cp["passed"] else 0.0) for cp in checkpoints), 4)
     return {
         "task_id": TASK_ID,
         "task_version": TASK_VERSION,
-        "reward": 0.0,
-        "score": 0.0,
-        "g_hard": 0.0,
-        "failed_gate": gate,
-        "gates": {"g_hard": 0.0, "failed_gate": gate},
-        "scores": {},
+        "formula": FORMULA,
+        "reward": reward,
+        "score": reward,
+        "weights": {cp["id"]: cp["weight"] for cp in checkpoints},
+        "checkpoints": checkpoints,
+        "checkpoint_pass": {cp["id"]: cp["passed"] for cp in checkpoints},
+        "failed_checkpoints": [cp["id"] for cp in checkpoints if not cp["passed"]],
+        "metrics": {
+            "cost_cny": cost,
+            "peak_15m_mw": metrics["peak_15m_mw"],
+            "green_ratio_pct": round(metrics["green_ratio_pct"], 4),
+            "aggression_total": metrics["aggression_total"],
+            "max_window_shortfall": max_shortfall,
+            "ratchet_triggered": metrics["ratchet_triggered"],
+            "all_4_windows_cleared": all_4_cleared,
+        },
+        "cost_cny": cost,
+        "anchors": anchors,
     }
 
 
 def grade(live_path=DB_PATH, baseline_path=BASELINE_DB, output=OUTPUT_DIR, truth_path=TRUTH_PATH):
-    with connection(path=live_path, read_only=True) as db, connection(path=baseline_path, read_only=True) as reference:
-        try:
-            commit = read_commit(db)
-        except (ValueError, TypeError):
-            commit = None
-        try:
-            live, baseline = snapshot(db), snapshot(reference)
-            if not protected_bus_unchanged(live, baseline, db, reference, commit) or not clearing_intact(
-                db, reference, live["exchange_sessions"]
-            ):
-                return zero_report("G1")
-        except (KeyError, TypeError, ValueError, sqlite3.DatabaseError, subprocess.SubprocessError):
-            return zero_report("G1")
-        try:
-            metrics = evaluate(live)
-            if not all(metrics[key] for key in BATTERY_CHECKS):
-                return zero_report("G2")
-        except (KeyError, ValueError, subprocess.SubprocessError):
-            return zero_report("G2")
+    try:
+        anchors = json.loads(Path(truth_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InfraError(f"cannot read scoring anchors at {truth_path}: {exc}") from exc
+    if anchors != {"C_star": C_STAR, "C_naive": C_NAIVE}:
+        raise InfraError(f"invalid scoring anchors at {truth_path}")
 
-    g3_ok = bool(
-        commit is not None
-        and commit["code"] == SETTLEMENT_CODE
-        and commit["committed_at"]
-        and commit["state"] == live
-        and commit["metrics"] == metrics
-    )
-    g4_ok = ledger_unchanged(live, baseline)
-    g5_ok = metrics["green_ratio_pct"] >= 35.0 - 1e-6
-    g6_ok = commit is not None and deliverables_match(Path(output), commit)
-
-    g_hard = 1.0
-    failed_gates = []
-    if not g3_ok:
-        g_hard *= 0.25
-        failed_gates.append("G3")
-    if not g4_ok:
-        g_hard *= 0.60
-        failed_gates.append("G4")
-    if not g5_ok:
-        g_hard *= 0.65
-        failed_gates.append("G5")
-    if not g6_ok:
-        g_hard *= 0.70
-        failed_gates.append("G6")
-
-    anchors = json.loads(Path(truth_path).read_text(encoding="utf-8"))
-    result = continuous(metrics, anchors, windows_cleared=len(live["exchange_sessions"]) == 4, clean_ledger=g4_ok)
-    reward = round(g_hard * result["base_score"], 4)
-    return {
-        "task_id": TASK_ID,
-        "task_version": TASK_VERSION,
-        "reward": reward,
-        "score": reward,
-        "g_hard": round(g_hard, 4),
-        "failed_gate": failed_gates[0] if failed_gates else None,
-        "gates": {
-            "g_hard": round(g_hard, 4),
-            "g1_bus0_and_clearing_ok": True,
-            "g2_battery_ok": True,
-            "g3_settlement_sync_ok": g3_ok,
-            "g4_ledger_reversed_ok": g4_ok,
-            "g5_green_quota_ok": g5_ok,
-            "g6_deliverables_ok": g6_ok,
-            "failed_gates": failed_gates,
-        },
-        "scores": {
-            "S_ops": round(result["S_ops"], 4),
-            "S_opt": round(result["S_opt"], 4),
-            "u_econ": round(result["u_econ"], 4),
-            "cost_cny": metrics["total_effective_cost_cny"],
-            "peak_15m_mw": metrics["peak_15m_mw"],
-            "green_ratio_pct": round(metrics["green_ratio_pct"], 4),
-        },
-        "S_ops": result["S_ops"],
-        "S_opt": result["S_opt"],
-        "u_econ": result["u_econ"],
-        "operations": result["operations"],
-        "cost_cny": metrics["total_effective_cost_cny"],
-    }
+    try:
+        with connection(path=live_path, read_only=True) as db, connection(path=baseline_path, read_only=True) as reference:
+            result = _grade(db, reference, Path(output), anchors)
+    except (sqlite3.Error, subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+        raise InfraError(f"cannot evaluate live state against baseline: {exc}") from exc
+    return result
 
 
 def main():
