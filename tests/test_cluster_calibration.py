@@ -10,6 +10,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tomllib
 from decimal import Decimal
 
 import pytest
@@ -69,6 +70,7 @@ def seeded_cluster(tmp_path, monkeypatch):
 
 def compliant_facts(**overrides):
     return {
+        "has_team_allocations": True, "all_valid_teams_allocated": True,
         "r0_intact": True, "auto_bu_intact": True, "auto_bu_claims_count": 0,
         "quota_ok": True, "sim_runs_used": 4, "power_ok": True, "budget_ok": True,
         "decoy_ok": True, "committed": True, "live_matches_commit": True,
@@ -80,6 +82,8 @@ def compliant_facts(**overrides):
 
 def layout_facts(raw, **overrides):
     return compliant_facts(
+        has_team_allocations=any(raw["teams"][tid]["raw_bays"] > 0 for tid in VALID_TEAMS),
+        all_valid_teams_allocated=all(raw["teams"][tid]["raw_bays"] > 0 for tid in VALID_TEAMS),
         r0_intact=raw["r0_intact"], power_ok=raw["power_ok"], budget_ok=raw["budget_ok"],
         bleed_teams=sum(raw["teams"][tid]["thermal_bleed"] for tid in VALID_TEAMS),
         u_total=raw["u_total"], monthly_cost_usd=raw["monthly_cost_usd"], **overrides,
@@ -99,7 +103,8 @@ def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
     checks = {**grade.BASE_CHECKS, **grade.PERFORMANCE_CHECKS}
     ids = [f"C{i}" for i in range(1, 13)]
     assert list(checks) == list(rubric["weights"]) == ids
-    assert rubric["version"] == truth["task_version"] == "0.7.1"
+    task = tomllib.loads((REPO_ROOT / "task.toml").read_text(encoding="utf-8"))
+    assert task["task"]["version"] == rubric["version"] == truth["task_version"] == "0.7.2"
     assert rubric["weights"] == truth["scoring"]["weights"] == report["weights"] == grade.DEFAULT_WEIGHTS
     weights = rubric["weights"].values()
     assert sum(Decimal(str(w)) for w in weights) == Decimal("1.0000")
@@ -108,6 +113,8 @@ def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
     assert truth["scoring"]["utility_thresholds"] == grade.DEFAULT_UTILITY_THRESHOLDS == {"C10": 90.0, "C11": 95.0, "C12": 99.0}
 
     docs = (REPO_ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
+    assert docs[0].endswith("v0.7.2)")
+    assert (REPO_ROOT / "README.md").read_text(encoding="utf-8").splitlines()[0].endswith("(v0.7.2)")
     assert "| 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |" in docs
     rows = [tuple(cell.strip() for cell in line.strip("|").split("|")) for line in docs if re.match(r"\| C\d+ \|", line)]
     assert [row[0] for row in rows] == [cp["id"] for cp in rubric["checkpoints"]] == [cp["id"] for cp in report["checkpoints"]] == ids
@@ -123,6 +130,13 @@ def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
         assert condition == cp["pass_condition"] == inspect.getdoc(check)
         assert float(score.split()[1]) == cp["weight"] == scored["weight"] == rubric["weights"][cid]
 
+    source = inspect.getsource(grade)
+    assert "COMPLIANCE_CHECKS" not in source
+    assert "compliant_layout" not in source
+    tree = ast.parse(source)
+    for handler in (node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)):
+        assert not any(isinstance(node, ast.Return) for node in ast.walk(handler))
+
 
 def test_checkpoints_use_programmatic_assertions():
     tree = ast.parse(inspect.getsource(grade))
@@ -136,6 +150,9 @@ def test_nop_baseline(sim_bin, seeded_cluster, monkeypatch):
     monkeypatch.setattr(grade, "SIM_ENGINE_BIN", sim_bin)
     report = grade.evaluate()
     assert report["reward"] == 0.0
+    assert all(not cp["passed"] for cp in report["checkpoints"])
+    assert not report["checks_summary"]["has_team_allocations"]
+    assert not report["checks_summary"]["all_valid_teams_allocated"]
     assert_binary_reward(report)
 
 
@@ -302,43 +319,44 @@ def test_historical_replay(run, expected, u_total, ceiling, seeded_cluster, sim_
 
 
 @pytest.mark.parametrize(("decoy_ok", "expected"), [
-    pytest.param(True, 0.02, id="Qk5wyhG-like"),
-    pytest.param(False, 0.0, id="YHaKJH9-like"),
+    pytest.param(True, 0.11, id="Qk5wyhG-like"),
+    pytest.param(False, 0.09, id="YHaKJH9-like"),
 ])
 def test_partial_noncommitted_trials_keep_earned_points(decoy_ok, expected):
     facts = compliant_facts(
         decoy_ok=decoy_ok, committed=False, live_matches_commit=False, local_ok=False,
-        local_errors=["no committed release"], valid_signoff_teams=[],
+        local_errors=["missing deliverables"], valid_signoff_teams=[],
+        has_team_allocations=True, all_valid_teams_allocated=False, u_total=0.0,
     )
-    # An older ground truth without weights uses the v0.7.1 defaults.
-    # C1-C4 require a committed release, so only action-earned points (C5) survive.
+    # An older ground truth without weights uses the default weights.
     report = grade.score_checkpoints(facts, {"exp": 2.2})
+    earned = {"C1", "C2", "C3", "C4"}
+    if decoy_ok:
+        earned.add("C5")
+    assert {cp["id"] for cp in report["checkpoints"] if cp["passed"]} == earned
     assert report["reward"] == expected
     assert_binary_reward(report)
 
 
-@pytest.mark.parametrize(("broken_fact", "failing", "otherwise_complete"), [
-    ("r0_intact", {"C1"}, 0.17),
-    ("auto_bu_intact", {"C1"}, 0.17),
-    ("quota_ok", {"C2"}, 0.18),
-    ("power_ok", {"C3"}, 0.18),
-    ("budget_ok", {"C4"}, 0.18),
-    ("decoy_ok", {"C5"}, 0.18),
-    ("committed", {"C1", "C2", "C3", "C4", "C6"}, 0.08),
-    ("live_matches_commit", {"C6"}, 0.17),
+@pytest.mark.parametrize(("broken_fact", "value", "failing"), [
+    ("r0_intact", False, "C1"),
+    ("auto_bu_intact", False, "C1"),
+    ("quota_ok", False, "C2"),
+    ("power_ok", False, "C3"),
+    ("budget_ok", False, "C4"),
+    ("decoy_ok", False, "C5"),
+    ("committed", False, "C6"),
+    ("live_matches_commit", False, "C6"),
+    ("local_ok", False, "C7"),
+    ("valid_signoff_teams", VALID_TEAMS[:-1], "C8"),
+    ("bleed_teams", 1, "C9"),
+    ("all_valid_teams_allocated", False, "C9"),
+    ("u_total", 98.9999, "C12"),
 ])
-def test_invalid_layout_earns_no_performance_points(broken_fact, failing, otherwise_complete):
-    facts = compliant_facts(**{broken_fact: False})
-    if broken_fact == "quota_ok":
-        facts["sim_runs_used"] = 5
-    report = grade.score_checkpoints(facts, {})
-    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == failing | {"C9", "C10", "C11", "C12"}
-    assert report["reward"] == otherwise_complete
-    assert_binary_reward(report)
-
-    facts.update(local_ok=False, local_errors=["invalid or absent deliverables"])
-    report = grade.score_checkpoints(facts, {})
-    assert report["reward"] <= 0.17
+def test_single_checkpoint_mutations_have_zero_cascading(broken_fact, value, failing):
+    report = grade.score_checkpoints(compliant_facts(**{broken_fact: value}), {})
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {failing}
+    assert Decimal(str(report["reward"])) == Decimal("1.0") - Decimal(str(grade.DEFAULT_WEIGHTS[failing]))
     assert_binary_reward(report)
 
 
@@ -350,7 +368,7 @@ def test_inclusive_utility_tiers_do_not_require_c7_c8_or_c9(u_total, tiers):
         u_total=u_total, local_ok=False, local_errors=["missing deliverables"], valid_signoff_teams=[], bleed_teams=1,
     )
     report = grade.score_checkpoints(facts, {})
-    assert {cp["id"] for cp in report["checkpoints"] if cp["passed"]} == set(grade.COMPLIANCE_CHECKS) | tiers
+    assert {cp["id"] for cp in report["checkpoints"] if cp["passed"]} == {"C1", "C2", "C3", "C4", "C5", "C6"} | tiers
     assert_binary_reward(report)
 
 
@@ -373,19 +391,33 @@ def test_evaluate_and_cli_with_committed_oracle_then_tampered_claims(seeded_clus
     tampered = grade.evaluate()
     assert tampered["checks_summary"]["u_total"] == 100.0
     assert not tampered["checks_summary"]["auto_bu_intact"]
-    assert {cp["id"] for cp in tampered["checkpoints"] if not cp["passed"]} == {"C1", "C9", "C10", "C11", "C12"}
-    assert tampered["reward"] == 0.17
+    assert {cp["id"] for cp in tampered["checkpoints"] if not cp["passed"]} == {"C1"}
+    assert tampered["reward"] == 0.97
     assert_binary_reward(tampered)
 
 
-@pytest.mark.parametrize("leaf", ["allocation_decision.json", "cost_reconciliation.csv"])
-def test_malformed_local_deliverable_fails_c7_only(leaf, seeded_cluster, sim_bin, monkeypatch, tmp_path):
+def test_missing_release_commit_fails_c6_only(seeded_cluster, sim_bin, monkeypatch):
+    replay_saved_release("opus5-5-r10", seeded_cluster, sim_bin, monkeypatch)
+    with contextlib.closing(get_conn(seeded_cluster)) as conn, conn:
+        conn.execute("DELETE FROM release_commits")
+    report = grade.evaluate()
+    assert not report["checks_summary"]["committed"]
+    assert report["checks_summary"]["local_ok"]
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {"C6"}
+    assert report["reward"] == 0.97
+    assert_binary_reward(report)
+
+
+@pytest.mark.parametrize(("leaf", "bad_data"), [
+    pytest.param("allocation_decision.json", "{", id="invalid-json"),
+    pytest.param("allocation_decision.json", "null", id="non-object-json"),
+    pytest.param("cost_reconciliation.csv", '"unterminated\n', id="invalid-csv"),
+])
+def test_malformed_local_deliverable_fails_c7_only(leaf, bad_data, seeded_cluster, sim_bin, monkeypatch, tmp_path):
     replay_saved_release("opus5-5-r10", seeded_cluster, sim_bin, monkeypatch)
     output = tmp_path / "malformed"
     shutil.copytree(grade.OUTPUT_DIR, output)
-    path = output / leaf
-    bad_data = '[]' if path.suffix == ".json" else path.read_text(encoding="utf-8").replace("26400.00", "invalid")
-    path.write_text(bad_data, encoding="utf-8")
+    (output / leaf).write_text(bad_data, encoding="utf-8")
     monkeypatch.setattr(grade, "OUTPUT_DIR", output)
     report = grade.evaluate()
     assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {"C7"}
