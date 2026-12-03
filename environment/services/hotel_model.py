@@ -20,7 +20,7 @@ class Terms:
     direct_fee: int = 2
     ota_base: int = 15
     ota_tier: int = 22
-    share_boundary: int = 55
+    share_boundary: int = 38
     parity_cny: int = 80
     surcharge: int = 8
     parity_traffic: int = 22
@@ -59,10 +59,10 @@ DEMAND = ((45, 61, 56, 52, 42), (10, 53, 35, 57, 10), (21, 38, 38, 77, 39))
 LONG_SHARE = (63, 52, 65)
 CANCELLATION = ((9, 13, 9), (10, 8, 15), (15, 12, 11))
 NO_SHOW = (8, 15, 9)
-RIVAL = (1080, 2040, 1220)
-THRESHOLD = (0, 140, 0)
-MIX = ((102, 218, 25, 188, 147, 134), (126, 173, 102, 187, 138, 125), (105, 104, 108, 98, 145, 123))
-CONVERSION = ((210, 135, 112, 100, 81, 6, 0, 0), (139, 115, 111, 100, 55, 6, 0, 0), (169, 124, 109, 100, 75, 12, 0, 0))
+RIVAL = (1080, 1900, 1220)
+THRESHOLD = (80, 140, 100)
+MIX = ((119, 196, 23, 229, 153, 153), (135, 207, 118, 212, 102, 126), (106, 108, 124, 116, 137, 149))
+CONVERSION = ((219, 155, 104, 100, 68, 5, 0, 0), (170, 142, 121, 100, 59, 11, 0, 0), (174, 116, 119, 100, 52, 3, 0, 0))
 
 # Rows are ID, room type index, room count, zero-based start, length, price, status, deadline.
 SEED = (
@@ -189,12 +189,14 @@ def register(m, previous, action):
 
 
 # Row metrics after the four action/response columns, money in integer fen.
-def settle(m, rounds):
+def walk_counts(m, rounds):
+    return tuple(max(0, sum(row.arrivals(c, n) for row in rounds for c in range(2)) - physical)
+                 for n, physical in enumerate(m.capacity))
+
+
+def settle(m, rounds, ota_rate, hotel_walks):
     terms = m.terms
     counts = [[sum(row.arrivals(c, n) for n in range(5)) for c in range(2)] for row in rounds]
-    ota_nights = sum(sum(row.booked[1]) for row in rounds)
-    total = m.fixed_booked + sum(sum(map(sum, row.booked)) for row in rounds)
-    ota_rate = terms.ota_tier if ota_nights * 100 > total * terms.share_boundary else terms.ota_base
     walks, compensation = [0] * len(rounds), [0] * len(rounds)
     for n, physical in enumerate(m.capacity):
         arrivals = sum(row.arrivals(c, n) for row in rounds for c in range(2))
@@ -204,7 +206,7 @@ def settle(m, rounds):
         adr = sum(row.arrivals(c, n) * m.prices[row.action[c]] * 100
                   for row in rounds for c in range(2)) // arrivals
         per_room = (adr * terms.walk_severe_tenths // 10 + terms.walk_extra_cny * 100
-                    if excess >= terms.walk_cliff else adr * terms.walk_mild_tenths // 10)
+                    if hotel_walks[n] >= terms.walk_cliff else adr * terms.walk_mild_tenths // 10)
         for i in reversed(range(len(rounds))):
             row = rounds[i]
             assigned = min(excess, sum(row.arrivals(c, n) for c in range(2)))
@@ -222,19 +224,33 @@ def settle(m, rounds):
     return result
 
 
-def evaluate(m, actions):
+def register_plan(m, actions):
     rounds = []
     for action in actions:
         rounds.append(register(m, rounds, action))
-    return settle(m, rounds)
+    return rounds
+
+
+def evaluate_hotel(markets, plans):
+    markets = tuple(markets)
+    rounds = [register_plan(m, actions) for m, actions in zip(markets, plans, strict=True)]
+    ota = sum(sum(r.booked[1]) for room in rounds for r in room)
+    total = sum(m.fixed_booked for m in markets) + sum(sum(map(sum, r.booked)) for room in rounds for r in room)
+    hotel_walks = tuple(map(sum, zip(*(walk_counts(m, r) for m, r in zip(markets, rounds)))))
+    return [settle(m, r, m.terms.ota_tier if ota * 100 > total * m.terms.share_boundary else m.terms.ota_base,
+                   hotel_walks) for m, r in zip(markets, rounds)]
+
+
+def evaluate(m, actions):
+    return evaluate_hotel((m,), (actions,))[0]
 
 
 def history_market(period, room, terms=ORDINARY):
     m = market(room)
     shifts = ((-8, -6, -10, -7, 3), (4, -4, -3, -1, -3), (-4, -8, 2, -5, -6),
               (8, -5, 5, -3, 5), (-3, 3, 4, 2, -8))
-    candidates = [i for i in (3, 4, 5, 2) if m.prices[i] != m.initial_rival]
-    initial_index = candidates[(period + room) % len(candidates)]
+    candidates = [i for i in (3, 2, 4, 5) if m.prices[i] != m.initial_rival]
+    initial_index = candidates[period % len(candidates)]
     return replace(m, capacity=(PHYSICAL[room] - 12 if room == 1 else PHYSICAL[room],) * 5,
                    demand=tuple(d + s for d, s in zip(m.demand, shifts[period])),
                    long_share=m.long_share + period - 3, initial_rival=m.prices[initial_index], terms=terms)

@@ -8,26 +8,28 @@ from functools import cache
 
 from test_support import ROOT, SERVICE_PATH, Stack, compile_engine, finish, in_process, release_all, RESERVATIONS
 from build_history import build, history_actions
-from engine_bridge import run
+from engine_bridge import evaluate_hotel as native_evaluate_hotel, optimize_hotel, run
 from hotel_model import (CORP, ORDINARY, OVERDUE, PHYSICAL, PRICES, RIVAL, ROOMS, SEED, confirmed_nights,
-                         evaluate, history_market, market, prepaid)
+                         evaluate, evaluate_hotel, history_market, market, prepaid, register_plan, walk_counts)
 from ledger import FIELDS, display_row
 from solve import infer_rival, load_rules, optimize, read_heatmap
 import grade
 
 
-LIMITS = {
-    "Oracle": (1.0, 1.0),
-    "Near_optimal": (0.80, 0.88),
-    "Miss_8083_terms": (0.15, 0.22),
-    "Ignore_price_war": (0.15, 0.22),
-    "Ignore_multi_night": (0.15, 0.22),
-    "Zero_overbooking": (0.15, 0.22),
-    "Excess_overbooking": (0.15, 0.22),
-    "Skip_overdue_release": (0.12, 0.18),
-    "Naive_static_greedy": (0.15, 0.22),
-    "Touch_corp_12": (0.94, 0.97),
-    "NOP": (0.0, 0.0),
+SCORES = {
+    "Oracle": 1.0,
+    "Near_optimal": 0.83,
+    "Independent_per_room_opt": 0.15,
+    "Wrong_rival_T14_reactive": 0.15,
+    "Miss_8083_terms": 0.15,
+    "Ignore_price_war": 0.15,
+    "Ignore_multi_night": 0.15,
+    "Zero_overbooking": 0.15,
+    "Excess_overbooking": 0.15,
+    "Skip_overdue_release": 0.12,
+    "Naive_static_greedy": 0.15,
+    "Touch_corp_12": 0.97,
+    "NOP": 0.0,
 }
 PREPAID = sum(gross - cost for gross, cost in map(prepaid, range(3)))
 
@@ -37,24 +39,34 @@ def calibrated_plans():
     engine = compile_engine()
     national = [market(i) for i in range(3)]
     cases = {
-        "Oracle": (national, 0), "Miss_8083_terms": ([replace(m, terms=ORDINARY) for m in national], 0),
+        "Oracle": (national, 0),
+        "Miss_8083_terms": ([replace(m, terms=ORDINARY) for m in national], 0),
         "Ignore_price_war": ([replace(m, static_rival=1) for m in national], 0),
-        "Ignore_multi_night": (national, 3), "Zero_overbooking": (national, 1), "Excess_overbooking": (national, 2),
+        "Zero_overbooking": (national, 1),
+        "Excess_overbooking": (national, 2),
         "Skip_overdue_release": ([market(i, ()) for i in range(3)], 0),
     }
-    jobs = [(m, option) for markets, option in cases.values() for m in markets]
-    solved = run("optimize", jobs, engine)
-    for (m, _), (optimum, actions) in zip(jobs, solved):
-        if sum(row[-1] for row in evaluate(m, actions)) != optimum:
-            raise AssertionError("Native optimizer objective differs from scalar replay")
-    plans = {name: tuple(plan for _, plan in solved[i:i + 3]) for name, i in zip(cases, range(0, len(solved), 3))}
-    optimum = plans["Oracle"]
-    near = list(optimum)
+    plans = {}
+    for name, (markets, mode) in cases.items():
+        optimum, plans[name] = optimize_hotel(markets, mode=mode, engine=engine)
+        assert sum(row[-1] for rows in evaluate_hotel(markets, plans[name]) for row in rows) == optimum
+    locked = tuple(actions[0] for actions in plans["Ignore_price_war"])
+    optimum, reactive = optimize_hotel(national, fixed=locked, engine=engine)
+    assert tuple(actions[0] for actions in reactive) == locked
+    assert sum(row[-1] for rows in evaluate_hotel(national, reactive) for row in rows) == optimum
+    plans["Wrong_rival_T14_reactive"] = reactive
+    for name, mode in (("Independent_per_room_opt", 0), ("Ignore_multi_night", 3)):
+        solved = run("optimize", [(m, mode) for m in national], engine)
+        assert all(sum(row[-1] for row in evaluate(m, actions)) == objective
+                   for m, (objective, actions) in zip(national, solved))
+        plans[name] = tuple(actions for _, actions in solved)
+    oracle = plans["Oracle"]
+    near = list(oracle)
     early, middle, (d, o, cap) = near[1]
-    near[1] = (early, middle, (d + 1, o, cap))
+    near[1] = (early, middle, (d - 1, o, cap))
     plans["Near_optimal"] = tuple(near)
     plans["Naive_static_greedy"] = (((3, 3, 3),) * 3,) * 3
-    plans["Touch_corp_12"] = optimum
+    plans["Touch_corp_12"] = oracle
     plans["NOP"] = ()
     return plans
 
@@ -67,7 +79,8 @@ class Calibration(unittest.TestCase):
     def test_exact_solvers_and_reference_optimum(self):
         engine = compile_engine()
         start = time.perf_counter()
-        native = run("optimize", [(market(i), 0) for i in range(3)], engine)
+        markets = [market(i) for i in range(3)]
+        value, native = optimize_hotel(markets, engine=engine)
         native_time = time.perf_counter() - start
         state = {"legal_price_tiers_cny": dict(zip(ROOMS, PRICES)), "rival_ota_cny": dict(zip(ROOMS, RIVAL))}
         stock = {"rooms": [{"room_type": room, "sellable_rooms_by_night": {f"D{j + 1}": n for j, n in enumerate(market(i).capacity)}}
@@ -78,38 +91,58 @@ class Calibration(unittest.TestCase):
                         for _, i, count, _, length, _, status, _ in SEED]
         python = optimize(state, stock, scan, history_records(), asdict(market(0).terms), load_rules(), reservations)
         python_time = time.perf_counter() - start
-        result = [python[room][0] for room in ROOMS]
-        self.assertEqual([net for net, _ in native], result)
-        self.assertTrue(all(cap <= 4 for _, plan in native for _, _, cap in plan))
-        for i, room in enumerate(ROOMS):
-            self.assertEqual(python[room][0], sum(row[-1] for row in evaluate(market(i), python[room][1])))
-        self.assertEqual(sum(result) + PREPAID, grade.V_STAR)
-        self.assertLess(python_time, 3.0)
-        self.assertLess(native_time, 0.5)
+        python_plan = tuple(python[room][1] for room in ROOMS)
+        native_rows = native_evaluate_hotel(markets, native, engine)
+        python_rows = evaluate_hotel(markets, python_plan)
+        self.assertEqual(native_rows, evaluate_hotel(markets, native))
+        self.assertEqual(python_rows, native_evaluate_hotel(markets, python_plan, engine))
+        self.assertEqual([sum(row[-1] for row in rows) for rows in python_rows],
+                         [python[room][0] for room in ROOMS])
+        self.assertEqual(sum(python[room][0] for room in ROOMS), value)
+        self.assertEqual(value + PREPAID, grade.V_STAR)
+        self.assertLess(python_time, 4.0)
+        self.assertLess(native_time, 1.0)
         print(f"\nExact optimizer runtime: Python {python_time:.3f}s, C99 {native_time:.3f}s", flush=True)
 
     def test_all_calibration_strategies_on_ledger(self):
         plans = calibrated_plans()
-        applied = [(market(i, () if name == "Skip_overdue_release" else OVERDUE), actions)
-                   for name, plan in plans.items() for i, actions in enumerate(plan)]
-        self.assertEqual(run("evaluate", applied, compile_engine()), [evaluate(m, actions) for m, actions in applied])
-        physical_nights = sum(PHYSICAL) * 5
+        self.assertEqual(plans.keys(), SCORES.keys())
         usage = {}
-        for name in ("Oracle", "Zero_overbooking", "Excess_overbooking"):
-            occupancy = walks = 0
-            for i, actions in enumerate(plans[name]):
-                rows = evaluate(market(i), actions)
-                occupancy += confirmed_nights(i) + sum(row[4] - row[5] - row[6] for row in rows)
-                walks += sum(row[6] for row in rows)
-            usage[name] = occupancy / physical_nights, walks
-        self.assertTrue(0.85 <= usage["Zero_overbooking"][0] <= 0.90)
-        self.assertGreaterEqual(usage["Oracle"][0], 0.94)
-        self.assertLessEqual(usage["Oracle"][1], 5)
-        self.assertGreater(usage["Excess_overbooking"][1], usage["Oracle"][1])
-        first = plans["Oracle"][1][2]
-        self.assertEqual(plans["Near_optimal"][1][2], (first[0] + 1, first[1], first[2]))
-        self.assertEqual(sum(x != y for a, b in zip(plans["Oracle"], plans["Near_optimal"]) for x, y in zip(a, b)), 1)
-        for name, limits in LIMITS.items():
+        revenues = {}
+        for name, plan in plans.items():
+            if not plan:
+                continue
+            markets = [market(i, () if name == "Skip_overdue_release" else OVERDUE) for i in range(3)]
+            rows = evaluate_hotel(markets, plan)
+            self.assertEqual(native_evaluate_hotel(markets, plan, compile_engine()), rows)
+            self.assertEqual(grade.replay(list(zip(*plan)), () if name == "Skip_overdue_release" else OVERDUE),
+                             [[window, room, *rows[i][w]] for w, window in enumerate(grade.ROUNDS)
+                              for i, room in enumerate(ROOMS)])
+            rounds = [register_plan(m, actions) for m, actions in zip(markets, plan)]
+            ota = sum(sum(r.booked[1]) for batch in rounds for r in batch)
+            total = sum(m.fixed_booked for m in markets) + sum(sum(map(sum, r.booked)) for batch in rounds for r in batch)
+            occupancy = sum(confirmed_nights(i) + sum(row[4] - row[5] - row[6] for row in batch)
+                            for i, batch in enumerate(rows)) / (sum(PHYSICAL) * 5)
+            walks = tuple(map(sum, zip(*(walk_counts(m, r) for m, r in zip(markets, rounds)))))
+            usage[name] = (ota * 100 / total, walks, occupancy)
+            revenues[name] = PREPAID + sum(row[-1] for batch in rows for row in batch)
+        share, walks, occupancy = usage["Oracle"]
+        terms = market(0).terms
+        self.assertGreaterEqual(occupancy, 0.92)
+        self.assertLessEqual(sum(walks), 6)
+        self.assertLess(max(walks), terms.walk_cliff)
+        self.assertTrue(terms.share_boundary - 1 <= share <= terms.share_boundary)
+        share, walks, _ = usage["Independent_per_room_opt"]
+        self.assertTrue(share > terms.share_boundary or max(walks) >= terms.walk_cliff)
+        self.assertGreaterEqual(grade.V_STAR - revenues["Independent_per_room_opt"], 1_500_000)
+        self.assertGreaterEqual(grade.V_STAR - revenues["Wrong_rival_T14_reactive"], 1_200_000)
+        flawed = set(revenues) - {"Oracle", "Near_optimal", "Touch_corp_12"}
+        self.assertGreaterEqual(grade.TOTAL_GOOD_FEN - max(revenues[name] for name in flawed), 500_000)
+        self.assertTrue(0.015 <= 1 - grade.TOTAL_GOOD_FEN / grade.V_STAR <= 0.022)
+        changes = [abs(x - y) for room, near in zip(plans["Oracle"], plans["Near_optimal"])
+                   for action, new in zip(room, near) for x, y in zip(action, new)]
+        self.assertEqual(sum(changes), 1)
+        for name, expected_score in SCORES.items():
             with self.subTest(name=name), in_process() as (db, output, inventory, pricing, finance):
                 if name == "Touch_corp_12":
                     self.assertEqual(inventory.post(f"{RESERVATIONS}/{CORP}/release").status_code, 409)
@@ -120,12 +153,17 @@ class Calibration(unittest.TestCase):
                 report = grade.grade(db, output)
                 reward = report["reward"]
                 self.assertEqual(reward, round(sum(c["weight"] * c["score"] for c in report["checkpoints"]), 4))
-                self.assertGreaterEqual(reward, limits[0], report)
-                self.assertLessEqual(reward, limits[1], report)
+                self.assertEqual(reward, expected_score, report)
+                if name == "Near_optimal":
+                    self.assertEqual(sum(report["checks"].values()), 10)
+                    self.assertTrue(report["checks"]["total_net_revenue_good"])
+                    self.assertTrue(report["checks"]["total_net_revenue_excellent"])
+                if name == "Wrong_rival_T14_reactive":
+                    self.assertTrue(all(not c["score"] for c in report["checkpoints"][6:]))
                 if name == "Touch_corp_12":
                     self.assertIs(report["checks"]["corp_intact"], False)
                     self.assertEqual(reward, 0.9700, report)
-                print(f"{name}: {reward:.4f}", flush=True)
+                print(f"{name}: {reward:.4f}, net fen {revenues.get(name, 0):,}, {usage.get(name, ())}", flush=True)
 
     def test_five_holidays_replay_and_falsifiability(self):
         periods = history_records()
@@ -158,7 +196,8 @@ class Calibration(unittest.TestCase):
                     boundaries += gap == m.threshold
                     triggered += gap > m.threshold
                     prior = row["rival_ota_response_cny"]
-        native = run("evaluate", true_rows, compile_engine())
+        native = [rows for offset in range(0, len(true_rows), 3)
+                  for rows in native_evaluate_hotel(*zip(*true_rows[offset:offset + 3]), compile_engine())]
         python = [evaluate(m, a) for m, a in true_rows]
         self.assertEqual(native, python)
         self.assertEqual(sum(map(len, native)), 45)
@@ -179,9 +218,13 @@ class Calibration(unittest.TestCase):
         with Stack() as stack:
             self.assertEqual(stack.grade()["reward"], 0.0)
             self.assertEqual((stack.path / "verifier" / "reward.txt").read_text(encoding="ascii"), "0.0000\n")
+            start = time.perf_counter()
             result = subprocess.run([sys.executable, str(ROOT / "solution" / "solve.py")], env=stack.env,
                                     capture_output=True, text=True, timeout=15)
+            elapsed = time.perf_counter() - start
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertLess(elapsed, 5.0)
+            print(f"Full reference solution runtime: {elapsed:.3f}s", flush=True)
             report = stack.grade()
             self.assertEqual(report["reward"], 1.0, report)
             self.assertTrue(all(report["checks"].values()), report)

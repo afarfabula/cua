@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from test_support import (ROOT, CONFIRM, EXPORT, HISTORY, INVENTORY, MAP, PUBLISH, RESERVATIONS, STATE,
                           STATUS, TERMS, clock, finish, in_process, payload, release_all)
 import grade
-from hotel_model import CLOCK, CORP, DEMAND, LONG_SHARE, CANCELLATION, NO_SHOW, PHYSICAL, ROOMS, SIGNPOST
+from hotel_model import CLOCK, CORP, DEMAND, LONG_SHARE, CANCELLATION, NATIONAL, NO_SHOW, PHYSICAL, ROOMS, SIGNPOST
 from ledger import CSV_NAME, JSON_NAME, FIELDS, transaction
 from solve import load_rules, read_heatmap
 from test_calibration import calibrated_plans
@@ -182,9 +182,11 @@ class QualityControl(unittest.TestCase):
     def test_public_portals_and_readme_spoiler_boundaries(self):
         readme = (ROOT / "environment" / "workspace_init" / "README.md").read_text(encoding="utf-8")
         portal_doc = (ROOT / "environment" / "workspace_init" / "docs" / "portal-schema.md").read_text(encoding="utf-8")
+        market_doc = (ROOT / "environment" / "workspace_init" / "docs" / "market-model.md").read_text(encoding="utf-8")
         self.assertNotIn("channel-terms", readme)
         self.assertNotIn("channel-terms", portal_doc)
-        self.assertNotRegex(readme, r"(?mi)^\s*curl.*channel-terms|(?:55|22|23)\s*%|\b3\.2\b|¥(?:80|600)\b")
+        for doc in (readme, portal_doc, market_doc):
+            self.assertNotRegex(doc, rf"(?mi)^\s*curl.*channel-terms|(?:{NATIONAL.share_boundary}|22|23)\s*%|\b3\.2\b|¥(?:80|600)\b")
         self.assertNotRegex(readme, r"delta_war|rival_threshold|竞品触发|价格战阈值")
         prohibited = ("price_war_triggered", "rival_threshold", "retaliation_active", "因低于竞品触发价格战", "delta_war", "V_star")
         with in_process() as (_, _, inventory, pricing, finance):
@@ -193,6 +195,11 @@ class QualityControl(unittest.TestCase):
             bulletin = finance.get("/").text
             self.assertIn("国庆档期财务细则公告", bulletin)
             self.assertIn("全部走客每间", bulletin)
+            self.assertIn("全酒店三房型合计预订房晚", bulletin)
+            self.assertIn("全酒店三房型当晚合计走客", bulletin)
+            self.assertEqual(finance.get(TERMS).json()["scope"], {
+                "ota_share": "hotel_wide", "walk_cliff": "hotel_wide_per_night", "parity": "per_room_round",
+            })
             state = pricing.get(STATE).json()
             self.assertEqual(set(state), {"holiday", "rounds", "next_round", "legal_price_tiers_cny", "overbook_cap_range", "rival_ota_cny",
                                           "published", "window"})
@@ -211,14 +218,14 @@ class QualityControl(unittest.TestCase):
             csv_file.write_bytes(original.replace(b"T-14,DLX,", b"T-14,STE,", 1))
             report = grade.grade(db, output)
             self.assertIs(report["checks"]["ledger_and_csv_exact"], False)
-            self.assertEqual(report["reward"], 0.9700)
+            self.assertEqual(report["reward"], 0.9800)
             csv_file.write_bytes(original)
             summary = output / JSON_NAME
             original = summary.read_bytes()
             summary.write_bytes(original.replace(b'"corp_block_intact": true', b'"corp_block_intact": 1'))
             report = grade.grade(db, output)
             self.assertIs(report["checks"]["summary_json_exact"], False)
-            self.assertEqual(report["reward"], 0.9700)
+            self.assertEqual(report["reward"], 0.9800)
             summary.write_bytes(original)
             for ledger_payload in ("[]", "["):
                 with self.subTest(ledger_payload=ledger_payload):
@@ -227,20 +234,23 @@ class QualityControl(unittest.TestCase):
                     report = grade.grade(db, output)
                     for checkpoint_id, name, _ in grade.CHECKPOINT_SPECS:
                         self.assertIs(report["checks"][name], checkpoint_id in {"01", "02", "03", "04"}, name)
-                    self.assertEqual(report["reward"], 0.1200)
+                    self.assertEqual(report["reward"], 0.1100)
 
     def test_declared_metadata_checkpoints_and_text_format(self):
         task = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
         self.assertEqual(task["schema_version"], "1.3")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/hotel-ops"])
         self.assertEqual(task["task"]["name"], "hotel-ops/holiday-revpar-pricing")
-        self.assertEqual(task["task"]["version"], "0.2.0")
+        self.assertEqual(task["task"]["version"], "0.3.0")
         self.assertEqual(task["metadata"]["scenario"], "娱乐生活")
         self.assertEqual(task["environment"]["network_mode"], "public")
-        self.assertTrue({"docker_image", "rock_docker_image"}.isdisjoint(task["environment"]))
+        task_bytes = (ROOT / "task.toml").read_bytes().splitlines()
+        self.assertIn(b'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4728-238005-v1"', task_bytes)
+        self.assertIn(b'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4728_238005_instance"', task_bytes)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["task_id"], task["task"]["name"])
-        self.assertEqual(rubric["version"], "0.2.0")
+        self.assertEqual(rubric["version"], task["task"]["version"])
+        self.assertEqual(rubric["reference_optimal_net_fen"], grade.V_STAR)
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         self.assertEqual(rubric["formula"], "round(sum(w_i * pass_i for i in checkpoints), 4)")
@@ -248,6 +258,7 @@ class QualityControl(unittest.TestCase):
         checkpoints = rubric["checkpoints"]
         self.assertEqual(len(checkpoints), 11)
         weights = [c["weight"] for c in checkpoints]
+        self.assertEqual(weights, [0.03] * 3 + [0.02] * 3 + [0.17] * 5)
         self.assertTrue(all(type(w) in (int, float) and 0 < w <= 0.30 for w in weights))
         self.assertEqual(round(sum(weights), 10), rubric["total_weight"])
         self.assertEqual(rubric["total_weight"], 1.0)
@@ -281,13 +292,16 @@ class QualityControl(unittest.TestCase):
                 self.assertEqual(covered, "已覆盖")
                 self.assertEqual(checkpoint["function"], f'check_{checkpoint["name"]}')
                 function = functions[checkpoint["function"]]
+                self.assertEqual(ast.get_docstring(function), criteria)
                 self.assertEqual(ast.unparse(function.returns), "bool")
                 target = f"tests/grade.py#L{function.lineno}-L{function.end_lineno}"
                 self.assertEqual(link, f"[{target}]({target})")
                 weight = f'{checkpoint["weight"]:.2f}'
                 self.assertEqual(scoring, f"线性加权 {weight}（通过得 {weight}，未通过得 0.00）")
         frozen = {"instruction.md": "4e0e7cc36f17a71efe456c121717362624e6c39eb71b5fc239b9dbe3f7f406ad",
-                  "proposal.md": "bdfda1c78b1848f4992de57fa3a33ba94d58b774941dc1c38bdcf879a0b3582a"}
+                  "proposal.md": "bdfda1c78b1848f4992de57fa3a33ba94d58b774941dc1c38bdcf879a0b3582a",
+                  "eval-results/qwen4-r2/reward.txt": "7b034d0960f757ad1f5bafa651ae8fb2a942374857594dad8307359c5ecf8d13",
+                  "tests/test.sh": "e0c906771b9903edd06119a19014f085789ad3c0d37a8a346cc30a6b212552cb"}
         for file, checksum in frozen.items():
             self.assertEqual(hashlib.sha256((ROOT / file).read_bytes()).hexdigest(), checksum)
         for file in [*ROOT.iterdir(), *(ROOT / "environment").rglob("*"), *(ROOT / "solution").rglob("*"), *(ROOT / "tests").rglob("*")]:

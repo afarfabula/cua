@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from engine_bridge import run
+from engine_bridge import evaluate_hotel
 from hotel_model import HOLIDAY, PHYSICAL, ROOMS, ROUNDS, SEED, market, prepaid
 
 
@@ -115,7 +115,7 @@ def cny(fen):
 def project(plans, released, engine=None):
     if not plans:
         return []
-    by_room = run("evaluate", [(market(i, released), [plan[i] for plan in plans]) for i in range(3)], engine)
+    by_room = evaluate_hotel([market(i, released) for i in range(3)], list(zip(*plans)), engine)
     return [[ROUNDS[w], room, *by_room[i][w]] for w in range(len(plans)) for i, room in enumerate(ROOMS)]
 
 

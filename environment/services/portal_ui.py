@@ -125,10 +125,11 @@ def finance_html(state, data):
     fees = table(("条款", "计算口径"), (
         ("官网收款手续费", f"新增官网实到房费 × {t['direct_fee']}%；已付款散客按相同费率入账；企业协议团无渠道费。"),
         ("OTA 官网价差", f"同一房型同一轮，官网价最多低于 OTA 价 ¥{t['parity_cny']}。超出后，该轮 OTA 需求保留 {t['parity_traffic']}%，佣金另加 {t['surcharge']} 个百分点。"),
-        ("OTA 阶梯佣金", f"同房型假期预订房晚中，OTA 占比超过 {t['share_boundary']}% 时，全部新增 OTA 实到房费按 {t['ota_tier']}%；其余按 {t['ota_base']}%。份额按接单时房晚计算，分母含已付款预订单和企业协议团。"),
-        ("走客赔付", f"同房型单晚走客 1–{t['walk_cliff'] - 1} 间，每间为当晚 ADR × {t['walk_mild_tenths'] / 10:g}。"
-         f"达到 {t['walk_cliff']} 间时，全部走客每间按 ADR × {t['walk_severe_tenths'] / 10:g} + ¥{t['walk_extra_cny']}。"
-         "ADR 取该房型当晚全部新增实到凭证的均价，含走客。赔付归入较晚发布轮次。"),
+        ("OTA 阶梯佣金", f"按全酒店三房型合计预订房晚计算 OTA 占比。分母包含三房型所有新增预订房晚、已付款预订单和企业协议团锁定房晚。"
+         f"占比超过 {t['share_boundary']}% 时，三房型全部新增 OTA 实到房费按 {t['ota_tier']}% 计佣金，否则按 {t['ota_base']}%。"),
+        ("走客赔付升级陡崖", f"全酒店三房型当晚合计走客少于 {t['walk_cliff']} 间时，每间按该房型当晚 ADR × {t['walk_mild_tenths'] / 10:g} 赔付。"
+         f"合计达到或超过 {t['walk_cliff']} 间时，三房型当晚全部走客每间按各自房型的 ADR × {t['walk_severe_tenths'] / 10:g} + ¥{t['walk_extra_cny']} 赔付。"
+         "ADR 取该房型当晚全部新增实到凭证的均价，含走客。赔付优先归入该房型较晚发布轮次。"),
     ))
     summary = data["settlement"]
     metrics = (("物理房晚", summary["total_available_room_nights"]), ("净房费（元）", summary["net_room_revenue_cny"]),

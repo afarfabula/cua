@@ -1,4 +1,4 @@
-"""Read the operating records, optimize the independent room types, and publish."""
+"""Read the operating records, optimize the coupled hotel ledger, and publish."""
 
 import io
 import json
@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 
-from planner import Planner
+from planner import Planner, optimize_hotel
 
 
 ROOMS = ("DLX", "STE", "FAM")
@@ -100,7 +100,7 @@ def infer_rival(history, tiers):
 def optimize(state, inventory, heatmap, recaps, terms, rules, reservations):
     tiers = state["legal_price_tiers_cny"]
     models = infer_rival(recaps, tiers)
-    result = {}
+    planners = {}
     fixed_nights = {room: 0 for room in ROOMS}
     for reservation in reservations:
         if reservation["status"] in {"PAID_CONFIRMED", "CONFIRMED_LOCKED"}:
@@ -112,8 +112,8 @@ def optimize(state, inventory, heatmap, recaps, terms, rules, reservations):
                           demand=demand, long_share=share, cancellation=cancellation, no_show=no_show,
                           initial_rival=state["rival_ota_cny"][room], fixed_booked=fixed_nights[room], rules=rules, room=room, terms=terms,
                           response=models[room])
-        result[room] = planner.optimize()
-    return result
+        planners[room] = planner
+    return dict(zip(ROOMS, optimize_hotel([planners[room] for room in ROOMS])))
 
 
 def main():

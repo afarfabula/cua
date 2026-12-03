@@ -295,7 +295,9 @@ def channel_terms():
         blocked = check(db, now, 3)
         if blocked:
             return blocked
-        return {"effective_holiday": HOLIDAY, "terms": asdict(NATIONAL), "window": window(db, now, 3)}
+        return {"effective_holiday": HOLIDAY, "terms": asdict(NATIONAL),
+                "scope": {"ota_share": "hotel_wide", "walk_cliff": "hotel_wide_per_night", "parity": "per_room_round"},
+                "window": window(db, now, 3)}
 
 
 @finance.get("/api/finance/settlement")

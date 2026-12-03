@@ -3,7 +3,7 @@ artifacts = ["/workspace/output", "/var/lib/hotel-ops"]
 
 [task]
 name = "hotel-ops/holiday-revpar-pricing"
-version = "0.2.0"
+version = "0.3.0"
 description = "国庆假期酒店收益管理与渠道调价"
 
 [metadata]

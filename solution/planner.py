@@ -111,20 +111,24 @@ class Planner:
             table[:, night] = np.maximum.accumulate(values.max(axis=(1, 2))[:, None, :] - walk, axis=2)
         return table
 
-    def value(self, early, middle, late):
+    def features(self, early, middle, late):
         total = self.fixed_booked + early.booked + middle.booked + late.booked
         ota = early.ota_booked + middle.ota_booked + late.ota_booked
+        slack = ota * 100 - total * self.terms["share_boundary"]
+        tier_delta = early.tier_delta + middle.tier_delta + late.tier_delta
         value = early.base_value + middle.base_value + late.base_value
-        value -= (ota * 100 > total * self.terms["share_boundary"]) * (early.tier_delta + middle.tier_delta + late.tier_delta)
         arrivals = early.final + middle.final + late.final
         walks = np.maximum(0, arrivals - self.capacity)
         adr = (early.night_gross + middle.night_gross + late.night_gross) * 100 // np.maximum(1, arrivals)
-        per_walk = np.where(walks >= self.terms["walk_cliff"],
-                            adr * self.terms["walk_severe_tenths"] // 10 + self.terms["walk_extra_cny"] * 100,
-                            adr * self.terms["walk_mild_tenths"] // 10)
-        return value - (per_walk * walks).sum(axis=1, dtype=np.int32)
+        mild = adr * self.terms["walk_mild_tenths"] // 10
+        severe = adr * self.terms["walk_severe_tenths"] // 10 + self.terms["walk_extra_cny"] * 100
+        cliff = self.terms["walk_cliff"]
+        penalty = (severe - mild) * walks
+        unavoidable = walks >= cliff
+        value -= (mild * walks + unavoidable * penalty).sum(axis=1, dtype=np.int32)
+        return np.column_stack((value, slack, tier_delta, np.minimum(cliff, walks), np.where(unavoidable, 0, penalty)))
 
-    def optimize(self, caps=CAP_ORDER):
+    def prepare(self, caps=CAP_ORDER):
         actions = np.asarray(list(product(TIERS, TIERS, caps)), dtype=np.int32)
         n = len(actions)
         early, early_before_mid = self.register(0, np.zeros((n, 5), dtype=np.int32), self.initial, actions)
@@ -141,11 +145,14 @@ class Planner:
                  + (maximum[middle.rival[:, None], np.arange(5), np.maximum(0, free), allotment]
                     + np.minimum(0, free) * self.min_walk).sum(axis=1, dtype=np.int32))
         order = np.argsort(-bound, kind="stable")
-        best = -(1 << 31)
-        plan = None
+        return actions, early, a0, a1, middle, bound, order
+
+    def candidates(self, prepared, cutoff):
+        actions, early, a0, a1, middle, bound, order = prepared
+        n = len(actions)
         for start in range(0, len(order), 32):
             shortlist = order[start:start + 32]
-            shortlist = shortlist[bound[shortlist] > best]
+            shortlist = shortlist[bound[shortlist] > cutoff()]
             if not len(shortlist):
                 break
             mid_indices = np.repeat(shortlist, n)
@@ -153,9 +160,104 @@ class Planner:
             a2 = np.tile(np.arange(n), len(shortlist))
             b0, b1 = early.take(early_indices), middle.take(mid_indices)
             late = self.register(2, b0.pre + b1.pre, b1.rival, actions[a2])
-            values = self.value(b0, b1, late)
-            winner = int(values.argmax())
-            if values[winner] > best:
-                best = int(values[winner])
-                plan = tuple(tuple(map(int, actions[i])) for i in (early_indices[winner], a1[mid_indices[winner]], a2[winner]))
-        return best, plan
+            yield self.features(b0, b1, late), np.column_stack((early_indices, a1[mid_indices], a2))
+
+    def seeds(self, prepared):
+        # Find the exact optimistic bound and the exact independently settled optimum.
+        scores = np.full(2, -(1 << 31), dtype=np.int32)
+        seeds = [None, None]
+        for features, indices in self.candidates(prepared, lambda: scores.min()):
+            value, slack, tier = features[:, :3].T
+            for i, objective in enumerate((value, value - (slack > 0) * tier)):
+                winner = int(objective.argmax())
+                if objective[winner] > scores[i]:
+                    scores[i] = objective[winner]
+                    seeds[i] = features[winner], indices[winner]
+        return seeds
+
+    def optimize(self, caps=CAP_ORDER):
+        prepared = self.prepare(caps)
+        _, (features, indices) = self.seeds(prepared)
+        value, slack, tier = map(int, features[:3])
+        return value - (tier if slack > 0 else 0), decode(prepared, indices)
+
+    def frontier(self, prepared, cutoff):
+        features, indices = [], []
+        for f, i in self.candidates(prepared, lambda: cutoff):
+            keep = f[:, 0] > cutoff
+            if np.any(keep):
+                features.append(f[keep])
+                indices.append(i[keep])
+        if not features:
+            return np.empty((0, 13), dtype=np.int32), np.empty((0, 3), dtype=np.int32)
+        features = np.concatenate(features)
+        indices = np.concatenate(indices)
+        order = np.argsort(-features[:, 0], kind="stable")
+        unique = np.unique(features[order, 1:], axis=0, return_index=True)[1]
+        keep = order[np.sort(unique)]
+        return features[keep], indices[keep]
+
+
+def decode(prepared, indices):
+    return tuple(tuple(map(int, row)) for row in prepared[0][indices])
+
+
+def coupled_value(features, cliff):
+    # Each room contributes optimistic value, OTA slack and delta, five walk counts,
+    # and five additional penalties if the other rooms cause a severe walk night.
+    total = sum(features)
+    severe = total[..., 3:8] >= cliff
+    return total[..., 0] - (total[..., 1] > 0) * total[..., 2] - (severe * total[..., 8:13]).sum(axis=-1)
+
+
+def optimize_hotel(planners):
+    cliff = planners[0].terms["walk_cliff"]
+    prepared = [p.prepare() for p in planners]
+    seeds = [p.seeds(batch) for p, batch in zip(planners, prepared)]
+    upper = [int(seed[0][0][0]) for seed in seeds]
+    best = max(product(*seeds), key=lambda rows: coupled_value([row[0] for row in rows], cliff))
+    value = int(coupled_value([row[0] for row in best], cliff))
+    # A narrow first pass can improve the incumbent before wider enumeration.
+    # If its margin covers the entire remaining gap, it is already exhaustive.
+    gap = sum(upper) - value
+    margin = min(gap, 220_000)
+    for pass_number in range(2):
+        frontiers = [p.frontier(batch, u - margin)
+                     for p, batch, u in zip(planners, prepared, upper)]
+        best, value = join_frontiers(frontiers, upper, cliff, best, value)
+        if sum(upper) - value <= margin:
+            break
+        assert pass_number == 0
+        margin = sum(upper) - value
+    totals = sum(f for f, _ in best)
+    severe = totals[3:8] >= cliff
+    return [(int(f[0] - (totals[1] > 0) * f[2] - f[8:13][severe].sum()), decode(batch, indices))
+            for batch, (f, indices) in zip(prepared, best)]
+
+
+def join_frontiers(frontiers, upper, cliff, best, value):
+    # Below this cutoff a room cannot improve the feasible incumbent even if both
+    # other rooms achieve their exact optimistic bounds. Equal signatures have
+    # identical coupling costs, so only their highest-value plan can improve it.
+    x, y, z = sorted(range(3), key=lambda i: len(frontiers[i][0]))
+    first, second, third = [frontiers[i][0] for i in (x, y, z)]
+    priority = -third[:, 0]
+    best = list(best)
+    for i, a in enumerate(first):
+        if int(a[0]) + upper[y] + upper[z] <= value:
+            break
+        for j, b in enumerate(second):
+            pair = a + b
+            if int(pair[0]) + upper[z] <= value:
+                break
+            forced = int(pair[8:13][pair[3:8] >= cliff].sum())
+            count = priority.searchsorted(int(pair[0]) - forced - value, side="left")
+            if count:
+                nets = coupled_value((pair, third[:count]), cliff)
+                k = int(nets.argmax())
+                if nets[k] > value:
+                    value = int(nets[k])
+                    for room, index in zip((x, y, z), (i, j, k)):
+                        f, indices = frontiers[room]
+                        best[room] = f[index], indices[index]
+    return best, value
