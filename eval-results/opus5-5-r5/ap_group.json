@@ -1,0 +1,9 @@
+{
+  "round": "r5",
+  "groups": {
+    "opus5-5": {
+      "model": "claude-opus-5-5-cc",
+      "group_id": "group-ad61b1753f4a4988976543250f0271df-p8"
+    }
+  }
+}
