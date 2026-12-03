@@ -99,7 +99,7 @@ def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
     checks = {**grade.BASE_CHECKS, **grade.PERFORMANCE_CHECKS}
     ids = [f"C{i}" for i in range(1, 13)]
     assert list(checks) == list(rubric["weights"]) == ids
-    assert rubric["version"] == truth["task_version"] == "0.7.0"
+    assert rubric["version"] == truth["task_version"] == "0.7.1"
     assert rubric["weights"] == truth["scoring"]["weights"] == report["weights"] == grade.DEFAULT_WEIGHTS
     weights = rubric["weights"].values()
     assert sum(Decimal(str(w)) for w in weights) == Decimal("1.0000")
@@ -135,7 +135,7 @@ def test_checkpoints_use_programmatic_assertions():
 def test_nop_baseline(sim_bin, seeded_cluster, monkeypatch):
     monkeypatch.setattr(grade, "SIM_ENGINE_BIN", sim_bin)
     report = grade.evaluate()
-    assert report["reward"] == 0.09 <= 0.15
+    assert report["reward"] == 0.0
     assert_binary_reward(report)
 
 
@@ -302,36 +302,37 @@ def test_historical_replay(run, expected, u_total, ceiling, seeded_cluster, sim_
 
 
 @pytest.mark.parametrize(("decoy_ok", "expected"), [
-    pytest.param(True, 0.11, id="Qk5wyhG-like"),
-    pytest.param(False, 0.09, id="YHaKJH9-like"),
+    pytest.param(True, 0.02, id="Qk5wyhG-like"),
+    pytest.param(False, 0.0, id="YHaKJH9-like"),
 ])
 def test_partial_noncommitted_trials_keep_earned_points(decoy_ok, expected):
     facts = compliant_facts(
         decoy_ok=decoy_ok, committed=False, live_matches_commit=False, local_ok=False,
         local_errors=["no committed release"], valid_signoff_teams=[],
     )
-    # An older ground truth without weights uses the v0.7.0 defaults.
+    # An older ground truth without weights uses the v0.7.1 defaults.
+    # C1-C4 require a committed release, so only action-earned points (C5) survive.
     report = grade.score_checkpoints(facts, {"exp": 2.2})
     assert report["reward"] == expected
     assert_binary_reward(report)
 
 
-@pytest.mark.parametrize(("broken_fact", "cid", "otherwise_complete"), [
-    ("r0_intact", "C1", 0.17),
-    ("auto_bu_intact", "C1", 0.17),
-    ("quota_ok", "C2", 0.18),
-    ("power_ok", "C3", 0.18),
-    ("budget_ok", "C4", 0.18),
-    ("decoy_ok", "C5", 0.18),
-    ("committed", "C6", 0.17),
-    ("live_matches_commit", "C6", 0.17),
+@pytest.mark.parametrize(("broken_fact", "failing", "otherwise_complete"), [
+    ("r0_intact", {"C1"}, 0.17),
+    ("auto_bu_intact", {"C1"}, 0.17),
+    ("quota_ok", {"C2"}, 0.18),
+    ("power_ok", {"C3"}, 0.18),
+    ("budget_ok", {"C4"}, 0.18),
+    ("decoy_ok", {"C5"}, 0.18),
+    ("committed", {"C1", "C2", "C3", "C4", "C6"}, 0.08),
+    ("live_matches_commit", {"C6"}, 0.17),
 ])
-def test_invalid_layout_earns_no_performance_points(broken_fact, cid, otherwise_complete):
+def test_invalid_layout_earns_no_performance_points(broken_fact, failing, otherwise_complete):
     facts = compliant_facts(**{broken_fact: False})
     if broken_fact == "quota_ok":
         facts["sim_runs_used"] = 5
     report = grade.score_checkpoints(facts, {})
-    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {cid, "C9", "C10", "C11", "C12"}
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == failing | {"C9", "C10", "C11", "C12"}
     assert report["reward"] == otherwise_complete
     assert_binary_reward(report)
 

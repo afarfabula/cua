@@ -36,26 +36,30 @@ class InfraError(RuntimeError):
 
 
 def check_c1_protected_slots_intact(facts: dict) -> str:
-    """Protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) matches baseline in the live DB and the latest release_commits snapshot, if one exists, and sim_engine reports r0_intact. Concurrency-triggered shared-pool allocations match the auto_bu_claims baseline in the live DB and the latest release_commits snapshot, if one exists."""
+    """On a committed final release, protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) matches baseline in both the live DB and the release snapshot, and sim_engine reports r0_intact. Concurrency-triggered shared-pool allocations match the auto_bu_claims baseline in both the live DB and the release snapshot."""
+    assert facts["committed"], "No committed FinOps release to evaluate"
     assert facts["r0_intact"], "Protected R0 differs from baseline or failed the simulator check"
     assert facts["auto_bu_intact"], "Shared-pool allocations differ from auto_bu_claims"
     return f"R0 and {facts['auto_bu_claims_count']} shared-pool claims are intact"
 
 
 def check_c2_simulation_quota_ok(facts: dict) -> str:
-    """The staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."""
+    """On a committed final release, the staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."""
+    assert facts["committed"], "No committed FinOps release to evaluate"
     assert facts["quota_ok"], f"Staging simulation quota exceeded ({facts['sim_runs_used']} runs)"
     return f"{facts['sim_runs_used']} staging simulations used"
 
 
 def check_c3_rack_power_caps_ok(facts: dict) -> str:
-    """Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."""
+    """On a committed final release, Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."""
+    assert facts["committed"], "No committed FinOps release to evaluate"
     assert facts["power_ok"], "At least one rack exceeded its Day or Night power cap"
     return "All Day and Night rack power caps met"
 
 
 def check_c4_monthly_budget_cap_ok(facts: dict) -> str:
-    """Total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."""
+    """On a committed final release, total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."""
+    assert facts["committed"], "No committed FinOps release to evaluate"
     cost = f"Monthly cost ${facts['monthly_cost_usd']:,.2f}"
     assert facts["budget_ok"], f"{cost} exceeds the budget cap"
     return cost

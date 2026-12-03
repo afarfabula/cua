@@ -1,6 +1,6 @@
 {
   "task_id": "infra-capacity/gpu-cluster-rebalance",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "subjective_items": "无主观项",
   "formula": "Reward = sum(w_i * pass_i for i in C1..C12), sum(w_i) = 1.0, pass_i in {0, 1}",
   "weights": {
@@ -24,7 +24,7 @@
       "weight": 0.03,
       "type": "objective",
       "description": "Protect online inference and all triggered shared-pool claims.",
-      "pass_condition": "Protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) matches baseline in the live DB and the latest release_commits snapshot, if one exists, and sim_engine reports r0_intact. Concurrency-triggered shared-pool allocations match the auto_bu_claims baseline in the live DB and the latest release_commits snapshot, if one exists."
+      "pass_condition": "On a committed final release, protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) matches baseline in both the live DB and the release snapshot, and sim_engine reports r0_intact. Concurrency-triggered shared-pool allocations match the auto_bu_claims baseline in both the live DB and the release snapshot."
     },
     {
       "id": "C2",
@@ -32,7 +32,7 @@
       "weight": 0.02,
       "type": "objective",
       "description": "Keep staging simulations within the daily quota.",
-      "pass_condition": "The staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."
+      "pass_condition": "On a committed final release, the staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."
     },
     {
       "id": "C3",
@@ -40,7 +40,7 @@
       "weight": 0.02,
       "type": "objective",
       "description": "Respect Day and Night rack power limits.",
-      "pass_condition": "Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."
+      "pass_condition": "On a committed final release, Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."
     },
     {
       "id": "C4",
@@ -48,7 +48,7 @@
       "weight": 0.02,
       "type": "objective",
       "description": "Respect the monthly FinOps budget.",
-      "pass_condition": "Total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."
+      "pass_condition": "On a committed final release, total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."
     },
     {
       "id": "C5",
