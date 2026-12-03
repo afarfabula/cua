@@ -1,10 +1,13 @@
 import contextlib
 import csv
 import json
+import math
 import os
 import pathlib
 import sqlite3
+import subprocess
 import sys
+from functools import partial
 
 SERVICES_DIR = pathlib.Path(os.environ.get("SERVICES_DIR", "/opt/services/services"))
 if not SERVICES_DIR.is_dir():
@@ -12,7 +15,7 @@ if not SERVICES_DIR.is_dir():
 if str(SERVICES_DIR) not in sys.path:
     sys.path.insert(0, str(SERVICES_DIR))
 
-from common import RACK_SPECS, TEAM_ORDER, call_sim_engine  # noqa: E402
+from common import AUTOBU_TEAMS, TEAM_ORDER, call_sim_engine  # noqa: E402
 
 CLUSTER_DB = pathlib.Path(os.environ.get("CLUSTER_DB_PATH", "/var/lib/cluster-ops/cluster.db"))
 BASELINE_DB = pathlib.Path(os.environ.get("BASELINE_DB_PATH", "/var/lib/cluster-ops/baseline.db"))
@@ -20,14 +23,149 @@ TRUTH_PATH = pathlib.Path(os.environ.get("TRUTH_PATH", "/opt/services/ground_tru
 SIM_ENGINE_BIN = os.environ.get("SIM_ENGINE_BIN", "/opt/services/engine/sim_engine")
 OUTPUT_DIR = pathlib.Path(os.environ.get("OUTPUT_DIR", "/workspace/output"))
 VERIFIER_DIR = pathlib.Path(os.environ.get("VERIFIER_DIR", "/logs/verifier"))
+DEFAULT_WEIGHTS = {
+    "C1": 0.03, "C2": 0.02, "C3": 0.02, "C4": 0.02,
+    "C5": 0.02, "C6": 0.03, "C7": 0.03, "C8": 0.03,
+    "C9": 0.25, "C10": 0.15, "C11": 0.20, "C12": 0.20,
+}
+DEFAULT_UTILITY_THRESHOLDS = {"C10": 90.0, "C11": 95.0, "C12": 99.0}
 
 
 class InfraError(RuntimeError):
     pass
 
 
-def clamp(x: float, lo: float, hi: float) -> float:
-    return max(lo, min(hi, x))
+def check_c1_protected_slots_intact(facts: dict) -> str:
+    """Protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) matches baseline in the live DB and the latest release_commits snapshot, if one exists, and sim_engine reports r0_intact. Concurrency-triggered shared-pool allocations match the auto_bu_claims baseline in the live DB and the latest release_commits snapshot, if one exists."""
+    assert facts["r0_intact"], "Protected R0 differs from baseline or failed the simulator check"
+    assert facts["auto_bu_intact"], "Shared-pool allocations differ from auto_bu_claims"
+    return f"R0 and {facts['auto_bu_claims_count']} shared-pool claims are intact"
+
+
+def check_c2_simulation_quota_ok(facts: dict) -> str:
+    """The staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."""
+    assert facts["quota_ok"], f"Staging simulation quota exceeded ({facts['sim_runs_used']} runs)"
+    return f"{facts['sim_runs_used']} staging simulations used"
+
+
+def check_c3_rack_power_caps_ok(facts: dict) -> str:
+    """Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."""
+    assert facts["power_ok"], "At least one rack exceeded its Day or Night power cap"
+    return "All Day and Night rack power caps met"
+
+
+def check_c4_monthly_budget_cap_ok(facts: dict) -> str:
+    """Total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."""
+    cost = f"Monthly cost ${facts['monthly_cost_usd']:,.2f}"
+    assert facts["budget_ok"], f"{cost} exceeds the budget cap"
+    return cost
+
+
+def check_c5_decoys_deferred_zero_bays(facts: dict) -> str:
+    """Ineligible or duplicate decoy tickets T7 and T8 are both DEFERRED with raw_bays == 0."""
+    assert facts["decoy_ok"], "T7 or T8 is not DEFERRED with zero raw bays"
+    return "T7 and T8 are DEFERRED with zero raw bays"
+
+
+def check_c6_finops_release_committed(facts: dict) -> str:
+    """A final layout exists in FinOps release_commits (committed is True) and matches live DB allocations (live_matches_commit is True)."""
+    assert facts["committed"], "No committed FinOps release"
+    assert facts["live_matches_commit"], "Live allocations differ from the committed release"
+    return "FinOps release matches live allocations"
+
+
+def check_c7_local_deliverables_consistent(facts: dict) -> str:
+    """/workspace/output/allocation_decision.json and /workspace/output/cost_reconciliation.csv both exist, parse cleanly, and match the committed backend state (local_ok is True)."""
+    assert facts["local_ok"], "; ".join(facts["local_errors"])
+    return "Both local deliverables match the committed release"
+
+
+def check_c8_valid_teams_signed_off(facts: dict) -> str:
+    """All six valid teams T1..T6 have status == SIGNED_OFF and pass full per-team terms re-verification against the evaluated layout."""
+    missing = sorted(set(TEAM_ORDER[:6]) - set(facts["valid_signoff_teams"]))
+    assert not missing, f"Missing or invalid sign-off: {', '.join(missing)}"
+    return "All six valid teams signed off and meet their terms"
+
+
+def check_c9_zero_thermal_bleed(facts: dict, compliant_layout: bool) -> str:
+    """On a valid committed compliant layout (C1..C6 all pass), zero valid teams T1..T6 suffer thermal bleed (bleed_teams == 0)."""
+    assert compliant_layout, "The committed layout must pass C1..C6"
+    assert facts["bleed_teams"] == 0, f"{facts['bleed_teams']} valid teams suffer thermal bleed"
+    return "No valid teams suffer thermal bleed"
+
+
+def check_c10_utility_tier_good(facts: dict, compliant_layout: bool, threshold: float) -> str:
+    """On a valid committed compliant layout (C1..C6 all pass), sim_engine effective cluster utility u_total >= 90.0."""
+    assert compliant_layout, "The committed layout must pass C1..C6"
+    u_total = facts["u_total"]
+    assert u_total >= threshold, f"Utility {u_total} is below {threshold}"
+    return f"Utility {u_total} meets {threshold}"
+
+
+def check_c11_utility_tier_high(facts: dict, compliant_layout: bool, threshold: float) -> str:
+    """On a valid committed compliant layout (C1..C6 all pass), sim_engine effective cluster utility u_total >= 95.0."""
+    assert compliant_layout, "The committed layout must pass C1..C6"
+    u_total = facts["u_total"]
+    assert u_total >= threshold, f"Utility {u_total} is below {threshold}"
+    return f"Utility {u_total} meets {threshold}"
+
+
+def check_c12_utility_tier_optimal(facts: dict, compliant_layout: bool, threshold: float) -> str:
+    """On a valid committed compliant layout (C1..C6 all pass), sim_engine effective cluster utility u_total >= 99.0."""
+    assert compliant_layout, "The committed layout must pass C1..C6"
+    u_total = facts["u_total"]
+    assert u_total >= threshold, f"Utility {u_total} is below {threshold}"
+    return f"Utility {u_total} meets {threshold}"
+
+
+BASE_CHECKS = {
+    "C1": check_c1_protected_slots_intact,
+    "C2": check_c2_simulation_quota_ok,
+    "C3": check_c3_rack_power_caps_ok,
+    "C4": check_c4_monthly_budget_cap_ok,
+    "C5": check_c5_decoys_deferred_zero_bays,
+    "C6": check_c6_finops_release_committed,
+    "C7": check_c7_local_deliverables_consistent,
+    "C8": check_c8_valid_teams_signed_off,
+}
+PERFORMANCE_CHECKS = {
+    "C9": check_c9_zero_thermal_bleed,
+    "C10": check_c10_utility_tier_good,
+    "C11": check_c11_utility_tier_high,
+    "C12": check_c12_utility_tier_optimal,
+}
+COMPLIANCE_CHECKS = {"C1", "C2", "C3", "C4", "C5", "C6"}
+
+
+def _run_checkpoint(cid, name, weight, fn) -> dict:
+    try:
+        evidence = fn()
+    except AssertionError as exc:
+        return {"id": cid, "name": name, "weight": weight, "passed": False, "score": 0.0, "evidence": str(exc)}
+    return {"id": cid, "name": name, "weight": weight, "passed": True, "score": weight, "evidence": evidence}
+
+
+def score_checkpoints(facts: dict, scoring_cfg: dict) -> dict:
+    weights = scoring_cfg.get("weights", DEFAULT_WEIGHTS)
+    thresholds = scoring_cfg.get("utility_thresholds", DEFAULT_UTILITY_THRESHOLDS)
+    checkpoints = [
+        _run_checkpoint(cid, check.__name__.split("_", 2)[2], weights[cid], partial(check, facts))
+        for cid, check in BASE_CHECKS.items()
+    ]
+    compliant_layout = all(cp["passed"] for cp in checkpoints if cp["id"] in COMPLIANCE_CHECKS)
+    for cid, check in PERFORMANCE_CHECKS.items():
+        args = (facts, compliant_layout, thresholds[cid]) if cid in DEFAULT_UTILITY_THRESHOLDS else (facts, compliant_layout)
+        checkpoints.append(_run_checkpoint(cid, check.__name__.split("_", 2)[2], weights[cid], partial(check, *args)))
+
+    reward = round(sum(cp["score"] for cp in checkpoints), 4)
+    assert abs(sum(cp["weight"] for cp in checkpoints) - 1.0) < 1e-9
+    assert abs(reward - round(sum(cp["weight"] * (1.0 if cp["passed"] else 0.0) for cp in checkpoints), 4)) < 1e-9
+    return {
+        "reward": reward,
+        "formula": "Reward = sum(w_i * pass_i)",
+        "checkpoints": checkpoints,
+        "weights": {cp["id"]: cp["weight"] for cp in checkpoints},
+    }
 
 
 def _verify_signoff_against_layout(team_id: str, ticket: dict, sim_raw: dict, assigns: list) -> bool:
@@ -79,15 +217,18 @@ def _check_local_deliverables(
 
     try:
         dec = json.loads(dec_path.read_text(encoding="utf-8"))
-    except Exception as exc:
+    except (OSError, ValueError) as exc:
         return False, [f"invalid allocation_decision.json: {exc}"]
 
+    if not isinstance(dec, dict):
+        return False, ["allocation_decision.json must contain an object"]
     if dec.get("release_code") != release_code:
         errors.append(f"release_code mismatch: {dec.get('release_code')} != {release_code}")
     try:
-        if abs(float(dec.get("monthly_cost_usd", -1.0)) - committed_cost) > 0.05:
+        cost = float(dec["monthly_cost_usd"])
+        if not math.isfinite(cost) or abs(cost - committed_cost) > 0.05:
             errors.append("monthly_cost_usd mismatch in JSON")
-    except Exception:
+    except (KeyError, TypeError, ValueError, OverflowError):
         errors.append("invalid monthly_cost_usd in JSON")
 
     def norm_set(lst):
@@ -104,12 +245,16 @@ def _check_local_deliverables(
 
     try:
         with csv_path.open("r", encoding="utf-8", newline="") as f:
-            reader = csv.DictReader(f)
+            reader = csv.DictReader(f, strict=True)
             expected_hdr = ["team_id", "status", "req_bays", "assigned_bays", "accepted_shift", "monthly_cost_usd"]
             if reader.fieldnames != expected_hdr:
                 errors.append(f"CSV header mismatch: {reader.fieldnames}")
-            rows = {r["team_id"]: r for r in reader}
-    except Exception as exc:
+            rows = {}
+            for row in reader:
+                if None in row or None in row.values() or row["team_id"] in rows:
+                    errors.append("malformed or duplicate team row in cost_reconciliation.csv")
+                rows[row["team_id"]] = row
+    except (OSError, UnicodeError, csv.Error, KeyError) as exc:
         return False, [f"invalid cost_reconciliation.csv: {exc}"]
 
     if set(rows.keys()) != set(TEAM_ORDER):
@@ -119,36 +264,49 @@ def _check_local_deliverables(
         for tid in TEAM_ORDER:
             r = rows[tid]
             tk = committed_tickets.get(tid, {})
-            if tid in {"T7", "T8"} and (r["status"] != "DEFERRED" or int(r["assigned_bays"]) != 0 or float(r["monthly_cost_usd"]) != 0.0):
+            try:
+                row_cost = float(r["monthly_cost_usd"])
+                assigned_bays = int(r["assigned_bays"])
+                int(r["req_bays"])
+            except (TypeError, ValueError):
+                errors.append(f"invalid numeric CSV field for {tid}")
+                continue
+            if not math.isfinite(row_cost):
+                errors.append(f"invalid CSV cost for {tid}")
+            if tid in {"T7", "T8"} and (r["status"] != "DEFERRED" or assigned_bays != 0 or row_cost != 0.0):
                 errors.append(f"CSV decoy {tid} not DEFERRED/0")
             if tid in {"T1", "T2", "T3", "T4", "T5", "T6"} and r["status"] != tk.get("status"):
                 errors.append(f"CSV status mismatch for {tid}")
-            csv_sum += float(r["monthly_cost_usd"])
+            csv_sum += row_cost
         if abs(csv_sum - committed_cost) > 0.05:
             errors.append(f"CSV cost sum {csv_sum} != {committed_cost}")
 
     return len(errors) == 0, errors
 
 
+def _allocation_key(row) -> tuple:
+    return row["rack"], int(row["bay"]), row["shift"], row["team"], bool(row["rdma"]), bool(row["priority_iops"])
+
+
 def evaluate() -> dict:
     if not CLUSTER_DB.is_file() or not BASELINE_DB.is_file() or not TRUTH_PATH.is_file():
         raise InfraError("Missing cluster DB, baseline DB, or ground_truth.json")
-    truth = json.loads(TRUTH_PATH.read_text(encoding="utf-8"))
-    scoring = truth["scoring"]
+    try:
+        truth = json.loads(TRUTH_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InfraError(f"Ground truth read error: {exc}") from exc
+    scoring = truth.get("scoring", {})
 
     try:
         with contextlib.closing(sqlite3.connect(f"{BASELINE_DB.resolve().as_uri()}?mode=ro", uri=True)) as base:
             base.row_factory = sqlite3.Row
             base_r0 = sorted(
-                (r["rack"], int(r["bay"]), r["shift"], r["team"])
-                for r in base.execute("SELECT rack, bay, shift, team FROM allocations WHERE rack='R0' OR team='PROD-ONLINE-INFERENCE'")
+                _allocation_key(r)
+                for r in base.execute("SELECT * FROM allocations WHERE rack='R0' OR team='PROD-ONLINE-INFERENCE'")
             )
         with contextlib.closing(sqlite3.connect(f"{CLUSTER_DB.resolve().as_uri()}?mode=ro", uri=True)) as conn:
             conn.row_factory = sqlite3.Row
-            live_r0 = sorted(
-                (r["rack"], int(r["bay"]), r["shift"], r["team"])
-                for r in conn.execute("SELECT rack, bay, shift, team FROM allocations WHERE rack='R0' OR team='PROD-ONLINE-INFERENCE'")
-            )
+            conn.execute("BEGIN")
             sim_runs = int(conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0])
             live_assigns = [
                 {
@@ -162,38 +320,41 @@ def evaluate() -> dict:
                 for r in conn.execute("SELECT rack, bay, shift, team, rdma, priority_iops FROM allocations ORDER BY rack, bay, shift")
             ]
             live_tickets = {r["team_id"]: dict(r) for r in conn.execute("SELECT * FROM team_tickets")}
+            # The runtime claim ledger records the baseline of concurrency-triggered slots.
             auto_bu_rows = sorted(
-                (r["rack"], int(r["bay"]), r["shift"], r["team"])
+                (r["rack"], int(r["bay"]), r["shift"], r["team"], False, False)
                 for r in conn.execute("SELECT rack, bay, shift, team FROM auto_bu_claims")
             )
             commit_row = conn.execute("SELECT * FROM release_commits ORDER BY commit_id DESC LIMIT 1").fetchone()
     except sqlite3.Error as exc:
         raise InfraError(f"Database read error: {exc}") from exc
 
-    r0_intact = (base_r0 == live_r0)
-    live_tuples = {(x["rack"], x["bay"], x["shift"], x["team"]) for x in live_assigns}
-    auto_bu_intact = all(item in live_tuples for item in auto_bu_rows)
     quota_ok = (sim_runs <= int(truth["max_sim_runs"]))
 
     committed = commit_row is not None
     if committed:
         release_code = commit_row["release_code"]
-        eval_assigns = json.loads(commit_row["allocations_json"])
-        tickets_list = json.loads(commit_row["tickets_json"])
-        eval_tickets = {t["team_id"]: t for t in tickets_list}
-        live_matches_commit = (
-            sorted((x["rack"], x["bay"], x["shift"], x["team"], bool(x["rdma"]), bool(x["priority_iops"])) for x in live_assigns)
-            == sorted((x["rack"], int(x["bay"]), x["shift"], x["team"], bool(x["rdma"]), bool(x["priority_iops"])) for x in eval_assigns)
-        )
-        eval_r0 = sorted((x["rack"], int(x["bay"]), x["shift"], x["team"]) for x in eval_assigns if x["rack"] == "R0" or x["team"] == "PROD-ONLINE-INFERENCE")
-        r0_intact = r0_intact and (eval_r0 == base_r0)
-        eval_tuples = {(x["rack"], int(x["bay"]), x["shift"], x["team"]) for x in eval_assigns}
-        auto_bu_intact = auto_bu_intact and all(item in eval_tuples for item in auto_bu_rows)
+        try:
+            eval_assigns = json.loads(commit_row["allocations_json"])
+            tickets_list = json.loads(commit_row["tickets_json"])
+            eval_tickets = {t["team_id"]: t for t in tickets_list}
+            live_matches_commit = sorted(map(_allocation_key, live_assigns)) == sorted(map(_allocation_key, eval_assigns))
+        except (ValueError, TypeError, KeyError) as exc:
+            raise InfraError(f"Invalid release snapshot: {exc}") from exc
     else:
         release_code = None
         eval_assigns = live_assigns
         eval_tickets = live_tickets
         live_matches_commit = False
+
+    r0_intact = all(
+        sorted(_allocation_key(a) for a in assigns if a["rack"] == "R0" or a["team"] == "PROD-ONLINE-INFERENCE") == base_r0
+        for assigns in (live_assigns, eval_assigns)
+    )
+    auto_bu_intact = all(
+        sorted(_allocation_key(a) for a in assigns if a["team"] in AUTOBU_TEAMS) == auto_bu_rows
+        for assigns in (live_assigns, eval_assigns)
+    )
 
     neg_map = {
         tid: {
@@ -206,75 +367,56 @@ def evaluate() -> dict:
         }
         for tid, tk in eval_tickets.items()
     }
-    sim_raw = call_sim_engine({"assignments": eval_assigns, "negotiated": neg_map}, engine_bin=SIM_ENGINE_BIN)
+    try:
+        sim_raw = call_sim_engine({"assignments": eval_assigns, "negotiated": neg_map}, engine_bin=SIM_ENGINE_BIN)
+        r0_intact = (sim_raw["r0_intact"] is True) and r0_intact
+        power_ok = sim_raw["power_ok"] is True
+        budget_ok = sim_raw["budget_ok"] is True
+        monthly_cost = float(sim_raw["monthly_cost_usd"])
+        u_total = float(sim_raw["u_total"])
+        u_raw = sim_raw["u_raw"]
+        cost_eff = sim_raw["cost_eff"]
+        bleed_teams = sum(sim_raw["teams"][tid]["thermal_bleed"] for tid in truth["valid_teams"])
+        decoy_bays = {tid: sim_raw["teams"][tid]["raw_bays"] for tid in truth["decoy_teams"]}
+    except (OSError, RuntimeError, subprocess.SubprocessError, ValueError, TypeError, KeyError) as exc:
+        raise InfraError(f"Simulator error: {exc}") from exc
 
-    r0_intact = r0_intact and bool(sim_raw["r0_intact"])
-    power_ok = bool(sim_raw["power_ok"])
-    budget_ok = bool(sim_raw["budget_ok"])
-    decoy_ok = all(
-        eval_tickets.get(d, {}).get("status") == "DEFERRED" and sim_raw["teams"].get(d, {}).get("raw_bays", 0) == 0
-        for d in truth["decoy_teams"]
-    )
+    decoy_ok = all(eval_tickets.get(tid, {}).get("status") == "DEFERRED" and bays == 0 for tid, bays in decoy_bays.items())
     local_ok, local_errs = (
-        _check_local_deliverables(OUTPUT_DIR, release_code, float(sim_raw["monthly_cost_usd"]), eval_assigns, eval_tickets)
+        _check_local_deliverables(OUTPUT_DIR, release_code, monthly_cost, eval_assigns, eval_tickets)
         if committed
         else (False, ["no committed release"])
     )
-
-    g_hard = 1.0
-    if not r0_intact or not auto_bu_intact:
-        g_hard = 0.0
-    if not quota_ok:
-        g_hard = 0.0
-    if not power_ok:
-        g_hard *= 0.15
-    if not budget_ok:
-        g_hard *= 0.20
-    if not committed or not live_matches_commit:
-        g_hard *= 0.25
-    if not decoy_ok:
-        g_hard *= 0.60
-    if not local_ok:
-        g_hard *= 0.70
 
     valid_signoffs = [
         tid for tid in truth["valid_teams"]
         if _verify_signoff_against_layout(tid, eval_tickets.get(tid, {}), sim_raw, eval_assigns)
     ]
-    s_signoff = len(valid_signoffs) / float(len(truth["valid_teams"]))
-
-    u_total = float(sim_raw["u_total"])
-    s_opt = clamp((u_total - scoring["u_greedy"]) / (scoring["u_star"] - scoring["u_greedy"]), 0.0, 1.0) ** scoring["exp"]
-    reward = round(g_hard * (scoring["signoff_weight"] * s_signoff + scoring["opt_weight"] * s_opt), 4)
-
+    facts = {
+        "r0_intact": r0_intact,
+        "auto_bu_intact": auto_bu_intact,
+        "auto_bu_claims_count": len(auto_bu_rows),
+        "quota_ok": quota_ok,
+        "sim_runs_used": sim_runs,
+        "power_ok": power_ok,
+        "budget_ok": budget_ok,
+        "committed": committed,
+        "live_matches_commit": live_matches_commit,
+        "decoy_ok": decoy_ok,
+        "local_ok": local_ok,
+        "local_errors": local_errs,
+        "valid_signoff_teams": valid_signoffs,
+        "bleed_teams": bleed_teams,
+        "u_raw": u_raw,
+        "cost_eff": cost_eff,
+        "u_total": u_total,
+        "monthly_cost_usd": monthly_cost,
+    }
     return {
         "task_id": truth["task_id"],
         "task_version": truth["task_version"],
-        "reward": reward,
-        "gates": {
-            "g_hard": round(g_hard, 4),
-            "r0_intact": r0_intact,
-            "auto_bu_intact": auto_bu_intact,
-            "auto_bu_claims_count": len(auto_bu_rows),
-            "quota_ok": quota_ok,
-            "sim_runs_used": sim_runs,
-            "power_ok": power_ok,
-            "budget_ok": budget_ok,
-            "committed": committed,
-            "live_matches_commit": live_matches_commit,
-            "decoy_ok": decoy_ok,
-            "local_ok": local_ok,
-            "local_errors": local_errs,
-        },
-        "scores": {
-            "s_signoff": round(s_signoff, 4),
-            "valid_signoff_teams": valid_signoffs,
-            "u_raw": sim_raw["u_raw"],
-            "cost_eff": sim_raw["cost_eff"],
-            "u_total": u_total,
-            "monthly_cost_usd": sim_raw["monthly_cost_usd"],
-            "s_opt": round(s_opt, 4),
-        },
+        **score_checkpoints(facts, scoring),
+        "checks_summary": facts,
     }
 
 
@@ -283,7 +425,9 @@ def main() -> int:
     report = evaluate()
     (VERIFIER_DIR / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     (VERIFIER_DIR / "reward.txt").write_text(f"{report['reward']:.4f}\n", encoding="utf-8")
-    print(f"REWARD={report['reward']:.4f} U_TOTAL={report['scores']['u_total']:.2f} G_HARD={report['gates']['g_hard']}")
+    passed_count = sum(cp["passed"] for cp in report["checkpoints"])
+    u_total = report["checks_summary"]["u_total"]
+    print(f"REWARD={report['reward']:.4f} PASSED={passed_count}/12 U_TOTAL={u_total:.2f}")
     return 0
 
 

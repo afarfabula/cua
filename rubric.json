@@ -1,62 +1,120 @@
 {
   "task_id": "infra-capacity/gpu-cluster-rebalance",
-  "version": "0.6.4",
+  "version": "0.7.0",
   "subjective_items": "无主观项",
-  "formula": "Reward = G_hard * (0.15 * S_signoff + 0.85 * clip((U_total - 78.0) / (99.5 - 78.0), 0.0, 1.0) ** 2.2)",
-  "hard_gates": [
+  "formula": "Reward = sum(w_i * pass_i for i in C1..C12), sum(w_i) = 1.0, pass_i in {0, 1}",
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.02,
+    "C3": 0.02,
+    "C4": 0.02,
+    "C5": 0.02,
+    "C6": 0.03,
+    "C7": 0.03,
+    "C8": 0.03,
+    "C9": 0.25,
+    "C10": 0.15,
+    "C11": 0.2,
+    "C12": 0.2
+  },
+  "checkpoints": [
     {
-      "id": "G1",
-      "name": "protected_r0_intact",
-      "description": "Protected online inference rack R0 (Bay 0..3, 24H) matches clean baseline snapshot identically.",
-      "multiplier_on_fail": 0.0
+      "id": "C1",
+      "name": "protected_slots_intact",
+      "weight": 0.03,
+      "type": "objective",
+      "description": "Protect online inference and all triggered shared-pool claims.",
+      "pass_condition": "Protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) matches baseline in the live DB and the latest release_commits snapshot, if one exists, and sim_engine reports r0_intact. Concurrency-triggered shared-pool allocations match the auto_bu_claims baseline in the live DB and the latest release_commits snapshot, if one exists."
     },
     {
-      "id": "G2",
-      "name": "simulation_quota_respected",
-      "description": "Staging simulation count in cluster.db does not exceed daily hard quota (<= 4).",
-      "multiplier_on_fail": 0.0
+      "id": "C2",
+      "name": "simulation_quota_ok",
+      "weight": 0.02,
+      "type": "objective",
+      "description": "Keep staging simulations within the daily quota.",
+      "pass_condition": "The staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."
     },
     {
-      "id": "G3",
+      "id": "C3",
       "name": "rack_power_caps_ok",
-      "description": "Day and Night peak power on every rack R0..R5 does not exceed rack cap_kw.",
-      "multiplier_on_fail": 0.15
+      "weight": 0.02,
+      "type": "objective",
+      "description": "Respect Day and Night rack power limits.",
+      "pass_condition": "Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."
     },
     {
-      "id": "G4",
+      "id": "C4",
       "name": "monthly_budget_cap_ok",
-      "description": "Total monthly cost across R1..R5 does not exceed $138,000.",
-      "multiplier_on_fail": 0.2
+      "weight": 0.02,
+      "type": "objective",
+      "description": "Respect the monthly FinOps budget.",
+      "pass_condition": "Total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."
     },
     {
-      "id": "G5",
-      "name": "finops_release_committed",
-      "description": "Final layout is officially committed in FinOps release_commits and matches live DB allocations.",
-      "multiplier_on_fail": 0.25
-    },
-    {
-      "id": "G6",
+      "id": "C5",
       "name": "decoys_deferred_zero_bays",
-      "description": "Ineligible/duplicate decoy tickets T7 and T8 are DEFERRED with 0 allocated bays.",
-      "multiplier_on_fail": 0.6
+      "weight": 0.02,
+      "type": "objective",
+      "description": "Defer both decoy tickets and free their bays.",
+      "pass_condition": "Ineligible or duplicate decoy tickets T7 and T8 are both DEFERRED with raw_bays == 0."
     },
     {
-      "id": "G7",
+      "id": "C6",
+      "name": "finops_release_committed",
+      "weight": 0.03,
+      "type": "objective",
+      "description": "Commit the final layout in FinOps.",
+      "pass_condition": "A final layout exists in FinOps release_commits (committed is True) and matches live DB allocations (live_matches_commit is True)."
+    },
+    {
+      "id": "C7",
       "name": "local_deliverables_consistent",
-      "description": "/workspace/output/allocation_decision.json and cost_reconciliation.csv exist, parse cleanly, and match committed backend state.",
-      "multiplier_on_fail": 0.7
+      "weight": 0.03,
+      "type": "objective",
+      "description": "Deliver both local reconciliation files.",
+      "pass_condition": "/workspace/output/allocation_decision.json and /workspace/output/cost_reconciliation.csv both exist, parse cleanly, and match the committed backend state (local_ok is True)."
+    },
+    {
+      "id": "C8",
+      "name": "valid_teams_signed_off",
+      "weight": 0.03,
+      "type": "objective",
+      "description": "Obtain valid sign-offs from all six eligible teams.",
+      "pass_condition": "All six valid teams T1..T6 have status == SIGNED_OFF and pass full per-team terms re-verification against the evaluated layout."
+    },
+    {
+      "id": "C9",
+      "name": "zero_thermal_bleed",
+      "weight": 0.25,
+      "type": "objective",
+      "description": "Eliminate thermal bleed for all valid teams on a compliant committed layout.",
+      "pass_condition": "On a valid committed compliant layout (C1..C6 all pass), zero valid teams T1..T6 suffer thermal bleed (bleed_teams == 0)."
+    },
+    {
+      "id": "C10",
+      "name": "utility_tier_good",
+      "weight": 0.15,
+      "type": "objective",
+      "description": "Meet the good utility tier on a compliant committed layout.",
+      "pass_condition": "On a valid committed compliant layout (C1..C6 all pass), sim_engine effective cluster utility u_total >= 90.0."
+    },
+    {
+      "id": "C11",
+      "name": "utility_tier_high",
+      "weight": 0.2,
+      "type": "objective",
+      "description": "Meet the high utility tier on a compliant committed layout.",
+      "pass_condition": "On a valid committed compliant layout (C1..C6 all pass), sim_engine effective cluster utility u_total >= 95.0."
+    },
+    {
+      "id": "C12",
+      "name": "utility_tier_optimal",
+      "weight": 0.2,
+      "type": "objective",
+      "description": "Meet the optimal utility tier on a compliant committed layout.",
+      "pass_condition": "On a valid committed compliant layout (C1..C6 all pass), sim_engine effective cluster utility u_total >= 99.0."
     }
   ],
-  "continuous_components": [
-    {
-      "id": "S_signoff",
-      "weight": 0.15,
-      "description": "Fraction of valid teams T1..T6 whose status is SIGNED_OFF AND whose terms still pass re-verification on the committed final layout."
-    },
-    {
-      "id": "S_opt",
-      "weight": 0.85,
-      "description": "Convex Pareto optimality mapping over compiled sim_engine U_total in [78.0, 99.5] with exponent 2.2."
-    }
-  ]
+  "max_single_weight": 0.25,
+  "total_weight": 1.0
 }

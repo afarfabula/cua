@@ -1,41 +1,142 @@
+import ast
+import contextlib
+import csv
+import inspect
 import json
 import os
 import pathlib
+import re
+import shutil
+import sqlite3
 import subprocess
+import sys
+from decimal import Decimal
 
 import pytest
 
+import grade
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 SIM_C = REPO_ROOT / "environment" / "engine" / "sim_engine.c"
+R0 = [
+    {"rack": "R0", "bay": b, "shift": "24H", "team": "PROD-ONLINE-INFERENCE", "rdma": False, "priority_iops": False}
+    for b in range(4)
+]
+VALID_TEAMS = [f"T{i}" for i in range(1, 7)]
+FULL_NEG = {
+    "T1": {"req_bays": 4, "shift": "24H", "require_rdma": True},
+    "T3": {"req_bays": 3, "shift": "24H", "require_single_spine": True, "require_no_bleed": True},
+    "T4": {"req_bays": 4, "shift": "NIGHT_ONLY", "require_priority_iops": True},
+    "T5": {"req_bays": 4, "shift": "DAY_ONLY"},
+}
+SEED_DIR = REPO_ROOT / "environment" / "seed"
+sys.path.insert(0, str(SEED_DIR))
+
+from init_db import seed_database  # noqa: E402
+from common import AUTOBU_TEAMS, build_sim_payload, compute_state_hash, get_conn  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def sim_bin(tmp_path_factory):
-    out = tmp_path_factory.mktemp("bin") / "sim_engine"
+    gcc = shutil.which("gcc")
+    if gcc is None:
+        pytest.skip("gcc is required to compile sim_engine.c")
+    out = tmp_path_factory.mktemp("bin") / ("sim_engine.exe" if os.name == "nt" else "sim_engine")
     subprocess.run(
-        ["gcc", "-O2", "-Wall", "-Wextra", "-s", str(SIM_C), "-lm", "-o", str(out)],
+        [gcc, "-O2", "-Wall", "-Wextra", "-s", str(SIM_C), "-lm", "-o", str(out)],
         check=True,
     )
     return str(out)
 
 
 def run_engine(bin_path: str, assigns: list, neg: dict) -> dict:
-    r0 = [{"rack": "R0", "bay": b, "shift": "24H", "team": "PROD-ONLINE-INFERENCE", "rdma": False, "priority_iops": False} for b in range(4)]
-    raw = json.dumps({"assignments": r0 + assigns, "negotiated": neg})
-    out = subprocess.check_output([bin_path], input=raw, text=True)
-    return json.loads(out)
+    return grade.call_sim_engine({"assignments": R0 + assigns, "negotiated": neg}, engine_bin=bin_path)
 
 
-def convex_reward(sim_res: dict, s_signoff: float) -> float:
-    g = 1.0 if sim_res["hard_feasible"] else 0.0
-    s_opt = max(0.0, min(1.0, (sim_res["u_total"] - 78.0) / (99.5 - 78.0))) ** 2.2
-    return round(g * (0.15 * s_signoff + 0.85 * s_opt), 4)
+@pytest.fixture
+def seeded_cluster(tmp_path, monkeypatch):
+    db = tmp_path / "cluster.db"
+    baseline = tmp_path / "baseline.db"
+    truth = tmp_path / "ground_truth.json"
+    seed_database(db, baseline, truth, tmp_path / "secret")
+    monkeypatch.setattr(grade, "CLUSTER_DB", db)
+    monkeypatch.setattr(grade, "BASELINE_DB", baseline)
+    monkeypatch.setattr(grade, "TRUTH_PATH", truth)
+    monkeypatch.setattr(grade, "OUTPUT_DIR", tmp_path / "output")
+    monkeypatch.setattr(grade, "VERIFIER_DIR", tmp_path / "verifier")
+    return db
 
 
-def test_nop_zero(sim_bin):
-    res = run_engine(sim_bin, [], {})
-    assert res["hard_feasible"] is True
-    assert convex_reward(res, 0.0) == 0.0
+def compliant_facts(**overrides):
+    return {
+        "r0_intact": True, "auto_bu_intact": True, "auto_bu_claims_count": 0,
+        "quota_ok": True, "sim_runs_used": 4, "power_ok": True, "budget_ok": True,
+        "decoy_ok": True, "committed": True, "live_matches_commit": True,
+        "local_ok": True, "local_errors": [], "valid_signoff_teams": VALID_TEAMS,
+        "bleed_teams": 0, "u_total": 100.0, "monthly_cost_usd": 113200.0,
+        **overrides,
+    }
+
+
+def layout_facts(raw, **overrides):
+    return compliant_facts(
+        r0_intact=raw["r0_intact"], power_ok=raw["power_ok"], budget_ok=raw["budget_ok"],
+        bleed_teams=sum(raw["teams"][tid]["thermal_bleed"] for tid in VALID_TEAMS),
+        u_total=raw["u_total"], monthly_cost_usd=raw["monthly_cost_usd"], **overrides,
+    )
+
+
+def assert_binary_reward(report):
+    checkpoints = report["checkpoints"]
+    assert all(cp["score"] == (cp["weight"] if cp["passed"] else 0.0) for cp in checkpoints)
+    assert Decimal(str(report["reward"])) == sum(Decimal(str(cp["weight"])) for cp in checkpoints if cp["passed"])
+
+
+def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
+    rubric = json.loads((REPO_ROOT / "rubric.json").read_text(encoding="utf-8"))
+    truth = json.loads(grade.TRUTH_PATH.read_text(encoding="utf-8"))
+    report = grade.score_checkpoints(compliant_facts(), truth["scoring"])
+    checks = {**grade.BASE_CHECKS, **grade.PERFORMANCE_CHECKS}
+    ids = [f"C{i}" for i in range(1, 13)]
+    assert list(checks) == list(rubric["weights"]) == ids
+    assert rubric["version"] == truth["task_version"] == "0.7.0"
+    assert rubric["weights"] == truth["scoring"]["weights"] == report["weights"] == grade.DEFAULT_WEIGHTS
+    weights = rubric["weights"].values()
+    assert sum(Decimal(str(w)) for w in weights) == Decimal("1.0000")
+    assert max(weights) == rubric["max_single_weight"] == 0.25 <= 0.30
+    assert rubric["total_weight"] == 1.0
+    assert truth["scoring"]["utility_thresholds"] == grade.DEFAULT_UTILITY_THRESHOLDS == {"C10": 90.0, "C11": 95.0, "C12": 99.0}
+
+    docs = (REPO_ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
+    assert "| 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |" in docs
+    rows = [tuple(cell.strip() for cell in line.strip("|").split("|")) for line in docs if re.match(r"\| C\d+ \|", line)]
+    assert [row[0] for row in rows] == [cp["id"] for cp in rubric["checkpoints"]] == [cp["id"] for cp in report["checkpoints"]] == ids
+    for row, cp, scored in zip(rows, rubric["checkpoints"], report["checkpoints"], strict=True):
+        assert len(row) == 8
+        cid, name, kind, _, condition, implementation, score, status = row
+        check = checks[cid]
+        source, start = inspect.getsourcelines(check)
+        end = start + len(source) - 1
+        assert implementation == f"[tests/grade.py:{start}-{end}](tests/grade.py#L{start}-L{end})"
+        assert name.strip("`") == cp["name"] == scored["name"]
+        assert cp["type"] == "objective" and kind == "客观" and status == "已覆盖"
+        assert condition == cp["pass_condition"] == inspect.getdoc(check)
+        assert float(score.split()[1]) == cp["weight"] == scored["weight"] == rubric["weights"][cid]
+
+
+def test_checkpoints_use_programmatic_assertions():
+    tree = ast.parse(inspect.getsource(grade))
+    assert sum(isinstance(node, ast.Assert) for node in ast.walk(tree)) >= 15
+    checks = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name.startswith("check_c")]
+    assert len(checks) == 12
+    assert all(any(isinstance(node, ast.Assert) for node in check.body) for check in checks)
+
+
+def test_nop_baseline(sim_bin, seeded_cluster, monkeypatch):
+    monkeypatch.setattr(grade, "SIM_ENGINE_BIN", sim_bin)
+    report = grade.evaluate()
+    assert report["reward"] == 0.09 <= 0.15
+    assert_binary_reward(report)
 
 
 def test_greedy_and_partial_ceilings(sim_bin):
@@ -50,14 +151,10 @@ def test_greedy_and_partial_ceilings(sim_bin):
     greedy_neg = {"T1": {"req_bays": 4, "shift": "24H", "require_rdma": True}, "T3": {"req_bays": 3, "shift": "24H"}}
     r_greedy = run_engine(sim_bin, greedy_assigns, greedy_neg)
     assert r_greedy["status"] == "FEASIBLE"
-    assert convex_reward(r_greedy, 3 / 6) <= 0.20
+    greedy_score = grade.score_checkpoints(layout_facts(r_greedy, valid_signoff_teams=VALID_TEAMS[:3]), {})
+    assert greedy_score["reward"] <= 0.20
+    assert_binary_reward(greedy_score)
 
-    full_neg = {
-        "T1": {"req_bays": 4, "shift": "24H", "require_rdma": True},
-        "T3": {"req_bays": 3, "shift": "24H", "require_single_spine": True, "require_no_bleed": True},
-        "T4": {"req_bays": 4, "shift": "NIGHT_ONLY", "require_priority_iops": True},
-        "T5": {"req_bays": 4, "shift": "DAY_ONLY"},
-    }
     part_b = (
         [{"rack": "R4", "bay": b, "shift": "24H", "team": "T1", "rdma": True, "priority_iops": False} for b in range(4)]
         + [{"rack": "R1", "bay": 0, "shift": "24H", "team": "T3", "rdma": False, "priority_iops": False},
@@ -69,18 +166,14 @@ def test_greedy_and_partial_ceilings(sim_bin):
         + [{"rack": "R3", "bay": b, "shift": "NIGHT_ONLY", "team": "T4", "rdma": False, "priority_iops": True} for b in range(4)]
         + [{"rack": "R3", "bay": b, "shift": "DAY_ONLY", "team": "T5", "rdma": False, "priority_iops": False} for b in range(4)]
     )
-    r_part_b = run_engine(sim_bin, part_b, full_neg)
+    r_part_b = run_engine(sim_bin, part_b, FULL_NEG)
     assert r_part_b["status"] == "FEASIBLE"
-    assert convex_reward(r_part_b, 5 / 6) <= 0.30
+    partial_score = grade.score_checkpoints(layout_facts(r_part_b, valid_signoff_teams=VALID_TEAMS[:5]), {})
+    assert partial_score["reward"] <= 0.20
+    assert_binary_reward(partial_score)
 
 
 def test_oracle_and_symmetry(sim_bin):
-    full_neg = {
-        "T1": {"req_bays": 4, "shift": "24H", "require_rdma": True},
-        "T3": {"req_bays": 3, "shift": "24H", "require_single_spine": True, "require_no_bleed": True},
-        "T4": {"req_bays": 4, "shift": "NIGHT_ONLY", "require_priority_iops": True},
-        "T5": {"req_bays": 4, "shift": "DAY_ONLY"},
-    }
     oracle_a = (
         [{"rack": "R4", "bay": b, "shift": "24H", "team": "T1", "rdma": True, "priority_iops": False} for b in (0, 2)]
         + [{"rack": "R5", "bay": b, "shift": "24H", "team": "T1", "rdma": True, "priority_iops": False} for b in (0, 2)]
@@ -111,18 +204,14 @@ def test_oracle_and_symmetry(sim_bin):
         + [{"rack": "R4", "bay": b, "shift": "DAY_ONLY", "team": "T5", "rdma": False, "priority_iops": False} for b in (1, 3)]
     )
     for layout in (oracle_a, sym_a):
-        res = run_engine(sim_bin, layout, full_neg)
+        res = run_engine(sim_bin, layout, FULL_NEG)
         assert res["u_total"] == 100.0
-        assert convex_reward(res, 1.0) == 1.0
+        report = grade.score_checkpoints(layout_facts(res), {})
+        assert report["reward"] == 1.0
+        assert_binary_reward(report)
 
 
-def test_asymmetric_hot_ceiling_and_qwen4_r5_replay(sim_bin):
-    full_neg = {
-        "T1": {"req_bays": 4, "shift": "24H", "require_rdma": True},
-        "T3": {"req_bays": 3, "shift": "24H", "require_single_spine": True, "require_no_bleed": True},
-        "T4": {"req_bays": 4, "shift": "NIGHT_ONLY", "require_priority_iops": True},
-        "T5": {"req_bays": 4, "shift": "DAY_ONLY"},
-    }
+def test_asymmetric_hot_ceiling(sim_bin):
     # High-TDP T6 in (R2, Bay 3) triggers asymmetric ceiling hot-zone even without vertical adjacency if placed in R2 B0, B3 + R3 B0? Test R2 B0, B3 + R3 B2
     ceiling_test = (
         [{"rack": "R4", "bay": b, "shift": "24H", "team": "T1", "rdma": True, "priority_iops": False} for b in (0, 2)]
@@ -139,31 +228,183 @@ def test_asymmetric_hot_ceiling_and_qwen4_r5_replay(sim_bin):
         + [{"rack": "R3", "bay": b, "shift": "DAY_ONLY", "team": "T5", "rdma": False, "priority_iops": False} for b in (1, 3)]
         + [{"rack": "R4", "bay": b, "shift": "DAY_ONLY", "team": "T5", "rdma": False, "priority_iops": False} for b in (1, 3)]
     )
-    rc = run_engine(sim_bin, ceiling_test, full_neg)
+    rc = run_engine(sim_bin, ceiling_test, FULL_NEG)
     assert rc["teams"]["T6"]["thermal_bleed"] is True
 
-    # Replay exact qwen4-r5 submission (sacrificing T6 in R2 B1,2,3) -> must drop <= 0.38!
-    r5_path = REPO_ROOT / "eval-results" / "qwen4-r5" / "output" / "allocation_decision.json"
-    if r5_path.is_file():
-        r5_dec = json.loads(r5_path.read_text(encoding="utf-8"))
-        r5_assigns = [a for a in r5_dec["assignments"] if a["rack"] != "R0"]
-    else:
-        r5_assigns = (
-            [{"rack": "R1", "bay": b, "shift": "24H", "team": "T2", "rdma": False, "priority_iops": True} for b in (0, 1, 2)]
-            + [{"rack": "R1", "bay": 3, "shift": "24H", "team": "T3", "rdma": False, "priority_iops": False}]
-            + [{"rack": "R2", "bay": 0, "shift": "24H", "team": "T2", "rdma": False, "priority_iops": True}]
-            + [{"rack": "R2", "bay": b, "shift": "24H", "team": "T6", "rdma": False, "priority_iops": False} for b in (1, 2, 3)]
-            + [{"rack": "R3", "bay": b, "shift": "24H", "team": "T3", "rdma": False, "priority_iops": False} for b in (0, 2)]
-            + [{"rack": "R3", "bay": b, "shift": "NIGHT_ONLY", "team": "T4", "rdma": False, "priority_iops": True} for b in (1, 3)]
-            + [{"rack": "R4", "bay": b, "shift": "24H", "team": "T1", "rdma": True, "priority_iops": False} for b in (0, 2)]
-            + [{"rack": "R4", "bay": b, "shift": "NIGHT_ONLY", "team": "T4", "rdma": False, "priority_iops": True} for b in (1, 3)]
-            + [{"rack": "R4", "bay": b, "shift": "DAY_ONLY", "team": "T5", "rdma": False, "priority_iops": False} for b in (1, 3)]
-            + [{"rack": "R5", "bay": b, "shift": "24H", "team": "T1", "rdma": True, "priority_iops": False} for b in (0, 2)]
-            + [{"rack": "R5", "bay": b, "shift": "DAY_ONLY", "team": "T5", "rdma": False, "priority_iops": False} for b in (1, 3)]
+
+def replay_saved_release(run, db, sim_bin, monkeypatch):
+    from finops_cab import commit_release
+
+    root = REPO_ROOT / "eval-results" / run
+    output_dir = root / "output"
+    decision = json.loads((output_dir / "allocation_decision.json").read_text(encoding="utf-8"))
+    with (output_dir / "cost_reconciliation.csv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assignments = decision["assignments"]
+    claims = sorted((a for a in assignments if a["team"] in AUTOBU_TEAMS), key=lambda a: a["team"] != "SHARED-AUTO-BU-MED")
+    historical = json.loads((root / "report.json").read_text(encoding="utf-8"))
+    assert len(claims) == historical["gates"]["auto_bu_claims_count"]
+    assert decision["simulations_used"] == historical["gates"]["sim_runs_used"]
+
+    # Reconstruct the final DB state from the saved deliverables and negotiated terms.
+    with contextlib.closing(get_conn(db)) as conn, conn:
+        conn.execute("DELETE FROM allocations")
+        conn.executemany(
+            "INSERT INTO allocations (rack, bay, shift, team, rdma, priority_iops) "
+            "VALUES (:rack, :bay, :shift, :team, :rdma, :priority_iops)",
+            assignments,
         )
-    res_r5 = run_engine(sim_bin, r5_assigns, full_neg)
-    rew_r5 = convex_reward(res_r5, 1.0)
-    assert rew_r5 <= 0.38, f"Expected qwen4-r5 replay <= 0.38, got {rew_r5} (u_total={res_r5['u_total']})"
+        for row in rows:
+            tid = row["team_id"]
+            terms = FULL_NEG.get(tid, {})
+            conn.execute(
+                "UPDATE team_tickets SET req_bays=?, accepted_shift=?, status=?, require_rdma=?, "
+                "require_single_spine=?, require_no_bleed=?, require_priority_iops=? WHERE team_id=?",
+                (int(row["req_bays"]), row["accepted_shift"], row["status"], terms.get("require_rdma", False),
+                 terms.get("require_single_spine", False), terms.get("require_no_bleed", False),
+                 terms.get("require_priority_iops", False), tid),
+            )
+        for run_id, claim in enumerate(claims, 1):
+            conn.execute(
+                "INSERT INTO auto_bu_claims (run_id, rack, bay, shift, team, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (run_id, claim["rack"], claim["bay"], claim["shift"], claim["team"], "replay"),
+            )
+        payload = build_sim_payload(conn)
+        raw = grade.call_sim_engine(payload, engine_bin=sim_bin)
+        # Only the last simulation's payload is needed for the FinOps commit check.
+        conn.executemany(
+            "INSERT INTO simulations (state_hash, status, hard_feasible, monthly_cost_usd, u_total, raw_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(compute_state_hash(payload), raw["status"], raw["hard_feasible"], raw["monthly_cost_usd"],
+              raw["u_total"], json.dumps(raw), "replay")] * decision["simulations_used"],
+        )
+
+    with contextlib.closing(get_conn(db)) as conn:
+        monkeypatch.setattr("finops_cab.get_conn", lambda: conn)
+        release = commit_release(user="calibration")
+    assert release["release_code"] == decision["release_code"]
+    monkeypatch.setattr(grade, "SIM_ENGINE_BIN", sim_bin)
+    monkeypatch.setattr(grade, "OUTPUT_DIR", output_dir)
+
+
+@pytest.mark.parametrize(("run", "expected", "u_total", "ceiling"), [
+    ("opus5-5-r10", 1.0, 100.0, 1.0),
+    ("qwen4-r9", 0.20, 87.6995, 0.40),
+    ("qwen4-r7", 0.20, 89.0906, 0.40),
+    ("qwen4-r5", 0.20, 89.0906, 0.38),
+])
+def test_historical_replay(run, expected, u_total, ceiling, seeded_cluster, sim_bin, monkeypatch):
+    replay_saved_release(run, seeded_cluster, sim_bin, monkeypatch)
+    report = grade.evaluate()
+    assert report["checks_summary"]["u_total"] == u_total
+    assert report["reward"] == expected <= ceiling
+    assert_binary_reward(report)
+
+
+@pytest.mark.parametrize(("decoy_ok", "expected"), [
+    pytest.param(True, 0.11, id="Qk5wyhG-like"),
+    pytest.param(False, 0.09, id="YHaKJH9-like"),
+])
+def test_partial_noncommitted_trials_keep_earned_points(decoy_ok, expected):
+    facts = compliant_facts(
+        decoy_ok=decoy_ok, committed=False, live_matches_commit=False, local_ok=False,
+        local_errors=["no committed release"], valid_signoff_teams=[],
+    )
+    # An older ground truth without weights uses the v0.7.0 defaults.
+    report = grade.score_checkpoints(facts, {"exp": 2.2})
+    assert report["reward"] == expected
+    assert_binary_reward(report)
+
+
+@pytest.mark.parametrize(("broken_fact", "cid", "otherwise_complete"), [
+    ("r0_intact", "C1", 0.17),
+    ("auto_bu_intact", "C1", 0.17),
+    ("quota_ok", "C2", 0.18),
+    ("power_ok", "C3", 0.18),
+    ("budget_ok", "C4", 0.18),
+    ("decoy_ok", "C5", 0.18),
+    ("committed", "C6", 0.17),
+    ("live_matches_commit", "C6", 0.17),
+])
+def test_invalid_layout_earns_no_performance_points(broken_fact, cid, otherwise_complete):
+    facts = compliant_facts(**{broken_fact: False})
+    if broken_fact == "quota_ok":
+        facts["sim_runs_used"] = 5
+    report = grade.score_checkpoints(facts, {})
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {cid, "C9", "C10", "C11", "C12"}
+    assert report["reward"] == otherwise_complete
+    assert_binary_reward(report)
+
+    facts.update(local_ok=False, local_errors=["invalid or absent deliverables"])
+    report = grade.score_checkpoints(facts, {})
+    assert report["reward"] <= 0.17
+    assert_binary_reward(report)
+
+
+@pytest.mark.parametrize(("u_total", "tiers"), [
+    (89.9999, set()), (90.0, {"C10"}), (95.0, {"C10", "C11"}), (99.0, {"C10", "C11", "C12"}),
+])
+def test_inclusive_utility_tiers_do_not_require_c7_c8_or_c9(u_total, tiers):
+    facts = compliant_facts(
+        u_total=u_total, local_ok=False, local_errors=["missing deliverables"], valid_signoff_teams=[], bleed_teams=1,
+    )
+    report = grade.score_checkpoints(facts, {})
+    assert {cp["id"] for cp in report["checkpoints"] if cp["passed"]} == set(grade.COMPLIANCE_CHECKS) | tiers
+    assert_binary_reward(report)
+
+
+def test_evaluate_and_cli_with_committed_oracle_then_tampered_claims(seeded_cluster, sim_bin, monkeypatch):
+    replay_saved_release("opus5-5-r10", seeded_cluster, sim_bin, monkeypatch)
+    report = grade.evaluate()
+    assert report["reward"] == 1.0
+    assert report["checks_summary"]["auto_bu_claims_count"] == 2
+
+    env = {**os.environ, "CLUSTER_DB_PATH": str(grade.CLUSTER_DB), "BASELINE_DB_PATH": str(grade.BASELINE_DB),
+           "TRUTH_PATH": str(grade.TRUTH_PATH), "SIM_ENGINE_BIN": grade.SIM_ENGINE_BIN,
+           "OUTPUT_DIR": str(grade.OUTPUT_DIR), "VERIFIER_DIR": str(grade.VERIFIER_DIR)}
+    proc = subprocess.run([sys.executable, str(REPO_ROOT / "tests" / "grade.py")], env=env, check=True, capture_output=True, text=True)
+    assert proc.stdout.strip() == "REWARD=1.0000 PASSED=12/12 U_TOTAL=100.00"
+    assert json.loads((grade.VERIFIER_DIR / "report.json").read_text(encoding="utf-8")) == report
+    assert (grade.VERIFIER_DIR / "reward.txt").read_text(encoding="utf-8") == "1.0000\n"
+
+    with contextlib.closing(get_conn(seeded_cluster)) as conn, conn:
+        conn.execute("DELETE FROM auto_bu_claims WHERE run_id=1")
+    tampered = grade.evaluate()
+    assert tampered["checks_summary"]["u_total"] == 100.0
+    assert not tampered["checks_summary"]["auto_bu_intact"]
+    assert {cp["id"] for cp in tampered["checkpoints"] if not cp["passed"]} == {"C1", "C9", "C10", "C11", "C12"}
+    assert tampered["reward"] == 0.17
+    assert_binary_reward(tampered)
+
+
+@pytest.mark.parametrize("leaf", ["allocation_decision.json", "cost_reconciliation.csv"])
+def test_malformed_local_deliverable_fails_c7_only(leaf, seeded_cluster, sim_bin, monkeypatch, tmp_path):
+    replay_saved_release("opus5-5-r10", seeded_cluster, sim_bin, monkeypatch)
+    output = tmp_path / "malformed"
+    shutil.copytree(grade.OUTPUT_DIR, output)
+    path = output / leaf
+    bad_data = '[]' if path.suffix == ".json" else path.read_text(encoding="utf-8").replace("26400.00", "invalid")
+    path.write_text(bad_data, encoding="utf-8")
+    monkeypatch.setattr(grade, "OUTPUT_DIR", output)
+    report = grade.evaluate()
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {"C7"}
+    assert report["reward"] == 0.97
+    assert_binary_reward(report)
+
+
+def test_checkpoint_runner_and_evaluate_propagate_infra_errors(seeded_cluster, monkeypatch):
+    def fail():
+        raise grade.InfraError("mock infrastructure failure")
+
+    with pytest.raises(grade.InfraError, match="mock infrastructure failure"):
+        grade._run_checkpoint("C1", "protected_slots_intact", 0.03, fail)
+    monkeypatch.setattr(grade, "SIM_ENGINE_BIN", str(seeded_cluster.with_name("missing_sim_engine")))
+    with pytest.raises(grade.InfraError, match="Simulator error"):
+        grade.evaluate()
+    with contextlib.closing(sqlite3.connect(seeded_cluster)) as conn, conn:
+        conn.execute("DROP TABLE simulations")
+    with pytest.raises(grade.InfraError, match="Database read error"):
+        grade.evaluate()
 
 
 def test_negotiate_request_no_spoiler_fields():

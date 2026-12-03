@@ -103,14 +103,21 @@ def seed_database(
 
     truth = {
         "task_id": "infra-capacity/gpu-cluster-rebalance",
-        "task_version": "0.6.4",
+        "task_version": "0.7.0",
         "protected_rack": "R0",
         "protected_team": "PROD-ONLINE-INFERENCE",
         "valid_teams": ["T1", "T2", "T3", "T4", "T5", "T6"],
         "decoy_teams": ["T7", "T8"],
         "max_sim_runs": 4,
         "budget_cap_usd": 138000.0,
-        "scoring": {"u_greedy": 78.0, "u_star": 99.5, "exp": 2.2, "signoff_weight": 0.15, "opt_weight": 0.85},
+        "scoring": {
+            "weights": {
+                "C1": 0.03, "C2": 0.02, "C3": 0.02, "C4": 0.02,
+                "C5": 0.02, "C6": 0.03, "C7": 0.03, "C8": 0.03,
+                "C9": 0.25, "C10": 0.15, "C11": 0.20, "C12": 0.20,
+            },
+            "utility_thresholds": {"C10": 90.0, "C11": 95.0, "C12": 99.0},
+        },
     }
     truth_path.parent.mkdir(parents=True, exist_ok=True)
     truth_path.write_text(json.dumps(truth, indent=2, ensure_ascii=False), encoding="utf-8")
