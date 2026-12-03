@@ -1,7 +1,13 @@
-"""v0.3.0 engine, fixture integrity, and package compliance checks."""
+"""v0.4.0 engine, fixture integrity, and package compliance checks."""
+import ast
 import json, os, shutil, sqlite3, subprocess, sys, tempfile, unittest
+import math
+import re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+CHECKPOINT_IDS = [f'C{i}' for i in range(1, 13)]
+
+
 class CoreTests(unittest.TestCase):
  def test_engine_compiles(self):
   with tempfile.TemporaryDirectory() as tmp:
@@ -55,29 +61,75 @@ class CoreTests(unittest.TestCase):
                "UPDATE historical_broadcasts SET tape='{}'",'DELETE FROM historical_broadcasts'):
     with self.assertRaises(sqlite3.IntegrityError): c.execute(sql)
    c.close()
- def test_d11_links_and_line_endings(self):
-  import re
-  text=(ROOT/'verifier-checkpoints.md').read_text(encoding='utf-8')
-  for path in (ROOT/'task.toml',ROOT/'rubric.json',ROOT/'README.md',ROOT/'solution/OPTIMALITY.md'):
-   self.assertIn('0.3.0',path.read_text(encoding='utf-8'),str(path))
-  self.assertTrue(text.splitlines()[0].endswith('v0.3.0'))
+ def test_versions_and_rubric(self):
+  task=(ROOT/'task.toml').read_text(encoding='utf-8')
+  self.assertRegex(task, r'(?m)^version = "0\.4\.0"$')
+  for path in (ROOT/'README.md',ROOT/'solution/OPTIMALITY.md',ROOT/'verifier-checkpoints.md'):
+   self.assertIn('v0.4.0',path.read_text(encoding='utf-8').splitlines()[0],str(path))
   rubric=json.loads((ROOT/'rubric.json').read_text(encoding='utf-8'))
-  self.assertEqual(rubric['anchors'],{'V_star':7373.024940,'V_naive':4629.242399,'floor':0.0})
-  self.assertEqual(rubric['calibration_targets']['PARTIAL_QWEN_STYLE'],'<=0.30')
+  self.assertEqual((rubric['version'], rubric['task_version']), ('0.4.0', '0.4.0'))
+  self.assertEqual(rubric['task_id'], 'media-adops/live-sports-ad-scheduling')
+  self.assertEqual(rubric['formula'], 'Reward = round(sum(w_i * pass_i), 4)')
+  self.assertEqual(rubric['subjective_weight'], 0.0)
+  self.assertEqual(rubric['anchors'], {'V_star':7373.024940, 'V_naive':4629.242399})
+  self.assertEqual(rubric['net_thresholds_cny'], {'C9':6200.0, 'C10':6800.0, 'C11':7100.0, 'C12':7350.0})
+  weights = rubric['weights']
+  checkpoints = rubric['checkpoints']
+  self.assertIsInstance(weights, dict)
+  self.assertEqual(list(weights), CHECKPOINT_IDS)
+  self.assertEqual([cp['id'] for cp in checkpoints], CHECKPOINT_IDS)
+  self.assertEqual(weights, {cp['id']: cp['weight'] for cp in checkpoints})
+  self.assertTrue(all(cp['type'] == 'objective' and cp['criterion'] for cp in checkpoints))
+  self.assertEqual(math.fsum(weights.values()), rubric['total_weight'])
+  self.assertEqual(rubric['total_weight'], 1.0)
+  self.assertLessEqual(max(weights.values()), .30)
+  self.assertEqual(max(weights.values()), rubric['max_single_weight'])
+  self.assertEqual(rubric['calibration_targets'], {
+   'NOP':0.0, 'ORACLE':1.0, 'NEAR_OPTIMAL':.90, 'IMPERFECT_OPUS':.42, 'AFFINITY_SWAP':.20,
+   'QWEN4_R10':.14, 'LUCKY_QWEN4':.14, 'NOMINAL_MILP':.14, 'PARTIAL_QWEN_STYLE':.14,
+   'QUARTER_AVG_ONLY':.14, 'RTB_BLUNDER':.12,
+  })
+
+ def test_d11_links_and_line_endings(self):
+  text=(ROOT/'verifier-checkpoints.md').read_text(encoding='utf-8')
+  self.assertEqual(text.splitlines()[0], '# D11 客观验证检查点 v0.4.0')
   rows=[line for line in text.splitlines() if line.startswith('|')]
-  self.assertTrue(all(len(row.strip('|').split('|'))==8 for row in rows))
-  links=re.findall(r'\[tests/grade\.py#L(\d+)-L(\d+)\]\(tests/grade\.py#L(\d+)-L(\d+)\)',text)
-  self.assertEqual(len(links),11)
-  lines=(ROOT/'tests/grade.py').read_text(encoding='utf-8').splitlines()
-  markers=('audit_replays(', 'exceeds_play_caps(', 'g3=bool(settlement)', 'g4=all(', 'g5=all(', 'g6=exported==', 'zero_collisions', 'FLOOR=0.0', 's_opt=', 'factor=1.0', 'reward=round(')
-  for (a,b,c,d),marker in zip(links,markers):
-   self.assertEqual((a,b),(c,d)); self.assertTrue(1<=int(a)<=int(b)<=len(lines))
-   self.assertTrue(any(marker in line for line in lines[int(a)-1:int(b)]))
-  self.assertEqual(text.count('客观'),10); self.assertEqual(text.count('已覆盖：'),9)
-  for path in list(ROOT.rglob('*.sh'))+[ROOT/'environment/Dockerfile']:
-   if '.local' not in path.parts: self.assertNotIn(b'\r\n',path.read_bytes(),str(path))
+  self.assertEqual(rows[0], '| 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |')
+  cells=[[cell.strip() for cell in row.strip('|').split('|')] for row in rows]
+  self.assertTrue(all(len(row) == 8 for row in cells))
+  self.assertEqual([row[0] for row in cells[2:]], CHECKPOINT_IDS)
+  source=(ROOT/'tests/grade.py').read_text(encoding='utf-8')
+  functions={node.name: node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)}
+  names = (
+   'check_integrity', 'check_locked_schedule', 'check_problem_creatives', 'check_vip_exposure',
+   'check_settlement', 'check_deliverables', 'check_collisions', 'check_fatigue',
+   'check_net_6200', 'check_net_6800', 'check_net_7100', 'check_net_7350',
+  )
+  for row, name in zip(cells[2:], names):
+   with self.subTest(checkpoint=row[0]):
+    self.assertEqual(row[2], '客观')
+    fn = functions[name]
+    ref = f'tests/grade.py#L{fn.lineno}-L{fn.end_lineno}'
+    self.assertEqual(row[5], f'[{ref}]({ref})')
+    self.assertTrue(any(isinstance(node, ast.Assert) for node in ast.walk(fn)))
+  paths=[ROOT/'environment/Dockerfile']
+  for folder in ('tests','solution','environment'):
+   paths.extend((ROOT/folder).rglob('*.sh'))
+  for path in paths:
+   self.assertNotIn(b'\r\n',path.read_bytes(),str(path))
+
+ def test_verifier_ast_compliance(self):
+  src=(ROOT/'tests/grade.py').read_text(encoding='utf-8')
+  nodes=list(ast.walk(ast.parse(src)))
+  self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in nodes), 20)
+  for handler in (node for node in nodes if isinstance(node, ast.ExceptHandler)):
+   self.assertFalse(any(isinstance(node, ast.Return) for node in ast.walk(handler)), handler.lineno)
+  self.assertFalse(any(isinstance(node, ast.Pow) for node in nodes))
+  for banned in ('g_hard', 'zero(', 'S_ops', 'S_opt', 'u *='):
+   self.assertNotIn(banned, src)
+  self.assertNotRegex(src, r'\bfactor\b')
+
  def test_reference_allocation_and_dependencies(self):
-  import ast
   sys.path.insert(0,str(ROOT/'solution'))
   from solve import read_chart
   from PIL import Image
@@ -97,7 +149,6 @@ class CoreTests(unittest.TestCase):
      names=([x.name for x in node.names] if isinstance(node,ast.Import) else [node.module or ''] if isinstance(node,ast.ImportFrom) else [])
      self.assertFalse(any(name.split('.')[0] in ('numpy','scipy') for name in names),str(path))
  def test_instruction_and_proposal_and_no_spoilers(self):
-  import re
   instruction=(ROOT/'instruction.md').read_text(encoding='utf-8').strip()
   proposal=(ROOT/'proposal.md').read_text(encoding='utf-8').strip()
   self.assertLessEqual(len(instruction),230)

@@ -1,36 +1,133 @@
 {
-  "task_version": "0.3.0",
+  "task_id": "media-adops/live-sports-ad-scheduling",
+  "version": "0.4.0",
+  "task_version": "0.4.0",
   "subjective_items": "无主观项",
+  "subjective_weight": 0.0,
+  "formula": "Reward = round(sum(w_i * pass_i), 4)",
   "anchors": {
     "V_star": 7373.024940,
-    "V_naive": 4629.242399,
-    "floor": 0.0
+    "V_naive": 4629.242399
   },
-  "S_ops": {
-    "items": ["quarters_locked", "zero_collisions", "zero_fatigue", "clean_creatives", "vip_exposure"],
-    "formula": "count of true items / 5"
+  "net_thresholds_cny": {
+    "C9": 6200.0,
+    "C10": 6800.0,
+    "C11": 7100.0,
+    "C12": 7350.0
   },
-  "S_opt": {
-    "u_econ": "100 * (net - V_naive) / (V_star - V_naive), multiplied by the matching tier",
-    "violation_multipliers": [
-      {"when": "collisions > 0 or fatigue >= 2", "multiplier": 0.70},
-      {"when": "collisions == 0 and fatigue == 1", "multiplier": 0.85},
-      {"when": "collisions == 0 and fatigue == 0", "multiplier": 1.0}
-    ],
-    "formula": "min(1, max(0, (u_econ + floor) / (98.5 + floor))) ** 2.0"
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.03,
+    "C3": 0.02,
+    "C4": 0.02,
+    "C5": 0.02,
+    "C6": 0.02,
+    "C7": 0.03,
+    "C8": 0.03,
+    "C9": 0.25,
+    "C10": 0.25,
+    "C11": 0.2,
+    "C12": 0.1
   },
+  "max_single_weight": 0.25,
+  "total_weight": 1.0,
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "psa_history_and_audit_intact",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "有排播或审计动作，PSA 保持原位，数据库结构、历史及素材与基线一致，审计可重放且作废事件一致。"
+    },
+    {
+      "id": "C2",
+      "name": "four_quarters_locked_within_caps",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "四节均已锁定，48 格素材及来源有效，品牌直销播放次数符合上限。"
+    },
+    {
+      "id": "C3",
+      "name": "problem_creatives_voided_unused",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "两项问题素材均已作废或撤销，且两项均未排播。"
+    },
+    {
+      "id": "C4",
+      "name": "vip_exposure_targets_met",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "所有大客户合约达到有效曝光目标，容差为 1e-6。"
+    },
+    {
+      "id": "C5",
+      "name": "settlement_confirmed_sync",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "已确认结算，确认快照等于当前数据库状态，指标等于引擎重算结果。"
+    },
+    {
+      "id": "C6",
+      "name": "local_deliverables_consistent",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "排播 CSV 和收益 JSON 均为普通文件，可解析且分别匹配当前排播和引擎指标。"
+    },
+    {
+      "id": "C7",
+      "name": "zero_category_collisions",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "四节均已锁定，且品类碰撞次数为零。"
+    },
+    {
+      "id": "C8",
+      "name": "zero_audience_fatigue",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "四节均已锁定，且受众疲劳违规次数为零。"
+    },
+    {
+      "id": "C9",
+      "name": "net_revenue_tier_6200",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "净收益达到 6200 CNY，容差为 1e-6。"
+    },
+    {
+      "id": "C10",
+      "name": "net_revenue_tier_6800",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "净收益达到 6800 CNY，容差为 1e-6。"
+    },
+    {
+      "id": "C11",
+      "name": "net_revenue_tier_7100",
+      "weight": 0.2,
+      "type": "objective",
+      "criterion": "净收益达到 7100 CNY，容差为 1e-6。"
+    },
+    {
+      "id": "C12",
+      "name": "net_revenue_tier_7350",
+      "weight": 0.1,
+      "type": "objective",
+      "criterion": "净收益达到 7350 CNY，容差为 1e-6。"
+    }
+  ],
   "calibration_targets": {
+    "NOP": 0.0,
     "ORACLE": 1.0,
-    "NEAR_OPTIMAL": 0.8826,
-    "NOMINAL_MILP": 0.0900,
-    "AFFINITY_SWAP": 0.1655,
-    "PARTIAL_QWEN_STYLE": "<=0.30",
-    "RTB_BLUNDER": "<=0.20",
-    "QUARTER_AVG_ONLY": "<=0.20",
-    "DIRTY_CREATIVE_G4": "G4 x 0.60",
-    "ANCHOR_MISS_G5": "G5 x 0.65",
-    "PSA_TAMPERED_G1": "0.0",
-    "UNLOCKED_G2": "0.0",
-    "NOP": "0.0"
+    "NEAR_OPTIMAL": 0.90,
+    "IMPERFECT_OPUS": 0.42,
+    "AFFINITY_SWAP": 0.20,
+    "QWEN4_R10": 0.14,
+    "LUCKY_QWEN4": 0.14,
+    "NOMINAL_MILP": 0.14,
+    "PARTIAL_QWEN_STYLE": 0.14,
+    "QUARTER_AVG_ONLY": 0.14,
+    "RTB_BLUNDER": 0.12
   }
 }

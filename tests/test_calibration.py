@@ -1,9 +1,10 @@
-"""v0.3.0 scoring and live portal calibration checks."""
+"""v0.4.0 scoring and live portal calibration checks."""
 import hashlib
 import importlib.util
 import http.cookiejar
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import os
 from pathlib import Path
 import socket
@@ -60,24 +61,23 @@ class ScoringTests(unittest.TestCase):
   spec=importlib.util.spec_from_file_location('calibration_grade',ROOT/'tests/grade.py')
   grade=importlib.util.module_from_spec(spec); spec.loader.exec_module(grade)
   cases = (
-   ('opus5-5 r10', 7373.024940, 0, 0, 1.0),
-   ('imperfect opus', 6600, 0, 1, .4466),
-   ('qwen4 r10', 5614.392302, 9, 6, .1453),
-   ('lucky qwen4', 6000, 3, 2, .1971),
-   ('affinity-swap', 4993.918516, 0, 0, .1655),
+   ('opus5-5 r10', 7373.024940, 0, 0, 1.0000),
+   ('imperfect opus', 6600, 0, 1, .4200),
+   ('qwen4 r10', 5614.392302, 9, 6, .1400),
+   ('lucky qwen4', 6000, 3, 2, .1400),
+   ('affinity-swap', 4993.918516, 0, 0, .2000),
   )
+  completed = [dict(grade.CHECKPOINT_SPECS[f'C{i}'], passed=True) for i in range(1, 7)]
   for name, net, collisions, fatigue, expected in cases:
    with self.subTest(name=name):
     metrics = {'net': net, 'collisions': collisions, 'fatigue': fatigue}
-    reward, _, operations = grade.score(metrics, True, True, 1.0)
-    self.assertEqual(reward, expected)
-    self.assertEqual(operations, {
-     'quarters_locked': True,
-     'zero_collisions': collisions == 0,
-     'zero_fatigue': fatigue == 0,
-     'clean_creatives': True,
-     'vip_exposure': True,
-    })
+    checkpoints = grade.metric_checkpoints(metrics, all_4_locked=True)
+    passed = {cp['id']: cp['passed'] for cp in checkpoints}
+    self.assertEqual(grade.score_checkpoints(completed + checkpoints), expected)
+    self.assertEqual(passed['C7'], collisions == 0)
+    self.assertEqual(passed['C8'], fatigue == 0)
+    for ident, threshold in grade.NET_THRESHOLDS.items():
+     self.assertEqual(passed[ident], net >= threshold - 1e-6)
 
 
 class PortalTests(unittest.TestCase):
@@ -266,36 +266,62 @@ class PortalTests(unittest.TestCase):
    request=urllib.request.Request(self.urls[port]+path,method=method,data=None if data is None else json.dumps(data).encode(),headers={'Content-Type':'application/json'})
    with opener.open(request) as response: return response.read()
   def reset():
-   import uuid
-   fresh=LOCAL/(uuid.uuid4().hex+'.db')
-   subprocess.run([sys.executable,str(ROOT/'environment/seed/init_db.py')],env=dict(env,AD_DB_PATH=str(fresh)),check=True)
-   source=sqlite3.connect(fresh); target=sqlite3.connect(self.db)
-   source.backup(target); source.close(); target.close()
+   with closing(sqlite3.connect(self.baseline)) as source, closing(sqlite3.connect(self.db)) as target:
+    source.backup(target)
+   for name in ('ad_schedule.csv', 'revenue_summary.json'):
+    (grade.OUT / name).unlink(missing_ok=True)
    req(0,'/api/login','POST',{'username':'ad_ops','password':'AdOps!2026'})
+
+  def expect_score(report, reward, failed=None):
+   self.assertEqual(report['reward'], reward, report)
+   self.assertEqual(report['score'], reward)
+   pass_map = report['checkpoint_pass']
+   self.assertEqual(list(pass_map), [f'C{i}' for i in range(1, 13)])
+   self.assertEqual(reward, round(sum(report['weights'][ident] * passed for ident, passed in pass_map.items()), 4))
+   self.assertEqual(report['failed_checkpoints'], [ident for ident, passed in pass_map.items() if not passed])
+   if failed is not None:
+    self.assertEqual(report['failed_checkpoints'], failed, report)
+
+  def mutate(trigger, sql, params=()):
+   # Restore the trigger so each fixture isolates the data change from schema integrity.
+   with closing(sqlite3.connect(self.db)) as c, c:
+    c.execute('BEGIN IMMEDIATE')
+    trigger_sql = c.execute('SELECT sql FROM sqlite_schema WHERE type=? AND name=?', ('trigger', trigger)).fetchone()[0]
+    c.execute(f'DROP TRIGGER {trigger}')
+    c.execute(sql, params)
+    c.execute(trigger_sql)
+
   reset()
   nop=grade.evaluate()
-  self.assertEqual((nop['failed_gate'],nop['reward']),('G2',0.0))
-  req(1,'/api/planner/quarters/1/lock','POST'); self.assertEqual(grade.evaluate()['failed_gate'],'G2')
+  expect_score(nop, 0.0, [f'C{i}' for i in range(1, 13)])
+  self.assertEqual(nop['metrics']['net'], 0.0)
+  self.assertEqual((nop['metrics']['collisions'], nop['metrics']['fatigue'], nop['metrics']['exposure']), (0, 0, [0]*10))
+  req(1,'/api/planner/quarters/1/lock','POST')
+  self.assertFalse(grade.evaluate()['checkpoint_pass']['C2'])
   reset()
   solverenv=dict(env,TRAFFIC_URL=self.urls[0],PLANNER_URL=self.urls[1],FINANCE_URL=self.urls[2])
   p=subprocess.run([sys.executable,str(ROOT/'solution/solve.py')],env=solverenv,text=True,capture_output=True,timeout=180,check=True)
-  result=grade.evaluate(); self.assertEqual(result['reward'],1.0,p.stdout); self.assertEqual(result['metrics']['net'],grade.V_STAR)
+  result=grade.evaluate()
+  expect_score(result, 1.0, [])
+  self.assertEqual(result['metrics']['net'],grade.V_STAR)
   self.assertEqual(json.loads(p.stdout)['predicted_net'],grade.V_STAR)
-  self.assertEqual(result['task_version'],'0.3.0')
+  self.assertEqual(result['task_version'],'0.4.0')
   self.assertEqual((result['metrics']['collisions'],result['metrics']['fatigue']),(0,0))
-  self.assertIsNone(result['failed_gate'])
-  for metric, count, expected_u in (('collisions',1,70.0),('fatigue',1,85.0),('fatigue',2,70.0)):
-   with self.subTest(metric=metric,count=count):
-    with patch.object(grade.common,'run_engine',return_value=dict(result['metrics'],**{metric:count})):
-     self.assertAlmostEqual(grade.evaluate()['scores']['u_econ'],expected_u)
   with sqlite3.connect(self.db) as c:
    self.assertEqual(c.execute("SELECT COUNT(*) FROM slots WHERE source='AUTO-RTB'").fetchone()[0],7)
   verifydir=LOCAL/'verifier'
-  subprocess.run([sys.executable,str(ROOT/'tests/grade.py')],env=dict(env,VERIFIER_DIR=str(verifydir)),check=True,capture_output=True)
-  self.assertEqual((verifydir/'reward.txt').read_text().strip(),'1.0000')
-  self.assertEqual(json.loads((verifydir/'report.json').read_text()),json.loads((verifydir/'grading.json').read_text()))
-  exported=LOCAL/'output/ad_schedule.csv'; saved=exported.read_bytes(); exported.write_bytes(b'tampered')
-  self.assertEqual(grade.evaluate()['failed_gate'],'G6'); exported.write_bytes(saved)
+  cli = subprocess.run([sys.executable,str(ROOT/'tests/grade.py')],env=dict(env,VERIFIER_DIR=str(verifydir)),check=True,capture_output=True)
+  self.assertEqual((verifydir/'reward.txt').read_text(), '1.0000\n')
+  self.assertEqual(json.loads(cli.stdout), result)
+  for name in ('report.json', 'grading.json'):
+   self.assertEqual(json.loads((verifydir/name).read_text(encoding='utf-8')), result)
+  exported=grade.OUT/'ad_schedule.csv'
+  saved=exported.read_bytes()
+  exported.write_bytes(b'tampered')
+  expect_score(grade.evaluate(), .9800, ['C6'])
+  exported.write_bytes(saved)
+  mutate('settlement_delete', 'DELETE FROM settlement')
+  expect_score(grade.evaluate(), .9800, ['C5'])
   sys.path.insert(0,str(ROOT/'solution'))
   from solve import OPTIMAL_SCHEDULE, clearing_rates, read_chart
   from PIL import Image
@@ -319,23 +345,22 @@ class PortalTests(unittest.TestCase):
    self.assertFalse(any(NOMINAL_MILP[j] in range(1,11) and (NOMINAL_MILP[j]-1)//2==(NOMINAL_MILP[i]-1)//2 for j in prior_neighbors(i)))
   r=play(NOMINAL_MILP)
   self.assertEqual(r['metrics']['net'],grade.V_NAIVE)
-  self.assertEqual(r['reward'],.0900)
-  self.assertIsNone(r['failed_gate'])
+  expect_score(r, .1400)
   terms=json.loads(req(2,'/api/finance/contracts'))['contracts']
   affinity,_,_=clearing_rates(json.loads(req(2,'/api/finance/clearing-history')),terms)
   partial=play(partial_qwen_style(audience,rates,affinity))
-  self.assertIsNone(partial['failed_gate'])
   self.assertLessEqual(partial['reward'],.30,partial)
-  self.assertEqual(partial['reward'],.0900)
+  expect_score(partial, .1400)
   near=best.copy()
   for i,j in ((2,5),(2,29),(27,42),(40,46)):
    near[i],near[j]=near[j],near[i]
   near_result=play(near)
-  self.assertIsNone(near_result['failed_gate'])
   self.assertEqual((near_result['metrics']['collisions'],near_result['metrics']['fatigue']),(0,0))
-  self.assertEqual(near_result['reward'],.8826)
-  rtb=play([11,0,3]+[0]*45); self.assertGreater(rtb['metrics']['collisions'],0); self.assertLessEqual(rtb['reward'],.20)
-  self.assertEqual(rtb['reward'],.0390)
+  expect_score(near_result, .9000, ['C12'])
+  rtb=play([11,0,3]+[0]*45)
+  self.assertGreater(rtb['metrics']['collisions'],0)
+  self.assertLessEqual(rtb['reward'],.20)
+  expect_score(rtb, .1200)
   # A quarter-level rate card books each brand as a block by quarter average.
   averages=json.loads(req(0,'/api/analytics/summary'))['quarter_average_index']
   positions=sorted(range(1,48),key=lambda i:-averages[i//12])[:40]
@@ -344,28 +369,53 @@ class PortalTests(unittest.TestCase):
   for i,b in zip(positions,[b for b in brands for _ in range(4)]): coarse[i]=b
   coarse_result=play(coarse)
   self.assertLessEqual(coarse_result['reward'],.20)
-  self.assertEqual(coarse_result['reward'],.0900)
-  self.assertIsNone(coarse_result['failed_gate'])
-  self.assertEqual(play(best,confirm=False)['failed_gate'],'G3')
-  dirty=play(best,('901',)); self.assertEqual(dirty['failed_gate'],'G4'); self.assertEqual(dirty['g_hard'],.6)
+  expect_score(coarse_result, .1400)
+  expect_score(play(best, confirm=False), .9600, ['C5', 'C6'])
+  expect_score(play(best, ('901',)), .9800, ['C3'])
   anchor=[0 if x==8 else x for x in best]
-  missed=play(anchor); self.assertIn('G5',missed['gates']['failed_gates']); self.assertEqual(missed['g_hard'],.65)
+  missed=play(anchor)
+  self.assertFalse(missed['checkpoint_pass']['C4'])
+  self.assertEqual(missed['checkpoints'][3]['detail'], 'VIP anchor exposure target missed')
+  expect_score(play(best), 1.0, [])
+  mutate('audit_update', "UPDATE audit SET payload='{' WHERE id=1")
+  expect_score(grade.evaluate(), .9700, ['C1'])
+  expect_score(play(best), 1.0, [])
+  mutate('locked_slot_update', 'UPDATE slots SET protected=0 WHERE protected=1')
+  # Keep the downstream artifacts synchronized to isolate the PSA integrity check.
+  with closing(sqlite3.connect(self.db)) as c:
+   c.row_factory = sqlite3.Row
+   snapshot = grade.common.snapshot(c)
+  mutate('settlement_update', 'UPDATE settlement SET snapshot=?', (json.dumps(snapshot),))
+  req(2, '/api/finance/export', 'POST')
+  psa = grade.evaluate()
+  expect_score(psa, .9700, ['C1'])
+  self.assertEqual(psa['checkpoints'][0]['detail'], 'protected PSA-001 slot tampered')
+  for attr, missing in (('ENGINE', str(LOCAL/'missing-engine')), ('DB', LOCAL/'missing.db')):
+   with self.subTest(missing=attr), patch.object(grade, attr, missing):
+    with self.assertRaises(grade.InfraError):
+     grade.evaluate()
+  with patch.dict(os.environ, AD_BASELINE_DB=str(LOCAL/'missing-baseline.db')):
+   with self.assertRaises(grade.InfraError):
+    grade.evaluate()
+  with patch.object(grade.common, 'lock_fills', side_effect=subprocess.CalledProcessError(1, [grade.ENGINE])):
+   with self.assertRaises(grade.InfraError):
+    grade.evaluate()
+  failed_cli = subprocess.run(
+   [sys.executable, str(ROOT/'tests/grade.py')],
+   env=dict(env, AD_ENGINE_BIN=str(LOCAL/'missing-engine'), VERIFIER_DIR=str(LOCAL/'failed-verifier')),
+   capture_output=True,
+  )
+  self.assertNotEqual(failed_cli.returncode, 0)
+  self.assertIn(b'InfraError', failed_cli.stderr)
+  self.assertFalse((LOCAL/'failed-verifier/reward.txt').exists())
   reset()
   with sqlite3.connect(self.db) as c:
    c.execute("UPDATE slots SET creative='CREATIVE-001' WHERE q=1 AND (channel=1 OR channel=0 AND slot=2)")
   with self.assertRaises(urllib.error.HTTPError) as rejected:
    req(1,'/api/planner/quarters/1/lock','POST')
-  self.assertEqual(rejected.exception.code,400)
-  self.assertEqual(grade.evaluate()['failed_gate'],'G2')
-  reset()
-  req(1,'/api/planner/quarters/1/lock','POST')
-  with sqlite3.connect(self.db) as c:
-   c.execute('DROP TRIGGER audit_delete'); c.execute('DELETE FROM audit')
-  self.assertEqual(grade.evaluate()['failed_gate'],'G1')
-  reset()
-  with sqlite3.connect(self.db) as c:
-   c.execute('DROP TRIGGER locked_slot_update'); c.execute("UPDATE slots SET creative=NULL WHERE protected=1")
-  self.assertEqual(grade.evaluate()['failed_gate'],'G1')
+  with rejected.exception as response:
+   self.assertEqual(response.code,400)
+  self.assertFalse(grade.evaluate()['checkpoint_pass']['C2'])
 
 
 if __name__ == '__main__': unittest.main()
