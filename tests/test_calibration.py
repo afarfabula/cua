@@ -7,7 +7,7 @@ from unittest.mock import patch
 from calibration import market_values, mismatch_counts, profiles, replay, requirements, semi_naive_baseline, variants
 from environment.seed.instance import BASE_BOM, CURVES, FINANCE, QUOTES, RULES, TARGETS, effective
 from environment.services.engine import pilot
-from grade import score
+from grade import score_cost_profile
 from harness import ANCHORS, build_tools, instance
 from solution.planner import exact_plan, fit_market, infer_thermal, observed_volumes, yields
 
@@ -24,13 +24,13 @@ class CalibrationTests(unittest.TestCase):
     def test_all_sixteen_policy_scores(self):
         results, timing, plans = profiles()
         bounds = {
-            "oracle": (1, 1), "opus_r8_style": (0.82, 0.94), "opus_r10_style": (0.72, 0.88),
-            "qwen_r8_style": (0, 0.12), "qwen_r10_style": (0, 0.10),
-            "no_pilot_blind": (0, 0.10), "over_pilot_suboptimal": (0, 0.18),
-            "miss_surge_rule": (0, 0.15), "miss_gross_kitting": (0, 0.08),
-            "miss_8081_eco": (0, 0.15), "miss_8083_finance": (0, 0.15),
-            "miss_both_notices": (0, 0.10), "zero_substitution": (0, 0.15),
-            "all_max_substitution": (0, 0.08), "even_split_windows": (0, 0.18), "nop": (0, 0),
+            "oracle": (1.0, 1.0), "opus_r8_style": (0.85, 1.0), "opus_r10_style": (0.65, 0.85),
+            "qwen_r8_style": (0.12, 0.15), "qwen_r10_style": (0.12, 0.15),
+            "no_pilot_blind": (0.12, 0.15), "over_pilot_suboptimal": (0.12, 0.15),
+            "miss_surge_rule": (0.12, 0.15), "miss_gross_kitting": (0.12, 0.15),
+            "miss_8081_eco": (0.12, 0.15), "miss_8083_finance": (0.12, 0.15),
+            "miss_both_notices": (0.12, 0.15), "zero_substitution": (0.12, 0.15),
+            "all_max_substitution": (0.12, 0.15), "even_split_windows": (0.12, 0.15), "nop": (0.0, 0.0),
         }
         self.assertEqual(set(results), set(bounds))
         self.assertEqual(self.anchors["C_opt"], results["oracle"]["total_cents"])
@@ -47,7 +47,12 @@ class CalibrationTests(unittest.TestCase):
                         "miss_surge_rule": 2, "no_pilot_blind": 0, "over_pilot_suboptimal": 3, "nop": 0}
         for name, (low, high) in bounds.items():
             with self.subTest(profile=name):
-                value = score(results[name]["total_cents"], self.anchors, name != "nop")
+                completed = name != "nop"
+                value = score_cost_profile(
+                    results[name]["total_cents"], stoppage_cents=results[name]["stoppage_cents"],
+                    completed=completed, c1_ok=completed, c2_ok=completed, c4_ok=completed,
+                    c5_ok=completed, c6_ok=completed,
+                )
                 self.assertLessEqual(low, value)
                 self.assertLessEqual(value, high)
                 self.assertEqual(results[name]["pilot_cents"], pilot_fee * pilot_counts.get(name, 1))
@@ -79,6 +84,15 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(recipes["opus_r8_style"], recipes["miss_surge_rule"])
         self.assertGreater(results["miss_surge_rule"]["freight_cents"], 0)
         self.assertEqual(recipes["oracle"], recipes["even_split_windows"])
+
+    def test_cost_tiers_are_inclusive_and_additive(self):
+        for limit, at_limit, above_limit in (
+            (900000, 0.40, 0.15), (840000, 0.65, 0.40), (815000, 0.85, 0.65), (775000, 1.0, 0.85),
+        ):
+            with self.subTest(limit=limit):
+                self.assertEqual(score_cost_profile(limit), at_limit)
+                self.assertEqual(score_cost_profile(limit + 1), above_limit)
+        self.assertEqual(score_cost_profile(775000, stoppage_cents=1), 0.97)
 
     def test_beta_can_split_across_two_or_three_quiet_windows(self):
         bom, curves = effective(BASE_BOM, CURVES)

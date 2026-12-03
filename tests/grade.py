@@ -4,6 +4,7 @@
 import json
 import os
 import sqlite3
+import stat
 import subprocess
 import sys
 from contextlib import closing
@@ -13,7 +14,30 @@ SERVICE_ROOT = Path(os.environ.get("SMT_SERVICE_ROOT", "/opt/services"))
 sys.path.insert(0, str(SERVICE_ROOT if SERVICE_ROOT.is_dir() else Path(__file__).resolve().parents[1]))
 
 from environment.services.engine import market, pilot, settle
-from environment.services.store import actions, current_quotes, locked_windows, pilot_runs, state, transaction, delivery_path
+from environment.services.store import (
+    actions, current_quotes, delivery_path, locked_windows, pilot_runs, plan_for, state, transaction,
+)
+
+TASK_ID = "smt-ops/bom-kitting-lockin"
+TASK_VERSION = "0.3.0"
+FORMULA = "Reward = round(sum(w_i * pass_i), 4)"
+COST_THRESHOLDS_CENTS = {"C7": 900000, "C8": 840000, "C9": 815000, "C10": 775000}
+CHECKPOINTS = (
+    {"id": "C1", "name": "abnormal_quotes_voided_clean", "weight": 0.03},
+    {"id": "C2", "name": "c0_protected_and_windows_replayed", "weight": 0.03},
+    {"id": "C3", "name": "zero_line_stoppage", "weight": 0.03},
+    {"id": "C4", "name": "settlement_confirmed_sync", "weight": 0.02},
+    {"id": "C5", "name": "purchase_plan_json_exact", "weight": 0.02},
+    {"id": "C6", "name": "cost_summary_json_exact", "weight": 0.02},
+    {"id": "C7", "name": "total_cost_tier_9000", "weight": 0.25},
+    {"id": "C8", "name": "total_cost_tier_8400", "weight": 0.25},
+    {"id": "C9", "name": "total_cost_tier_8150", "weight": 0.20},
+    {"id": "C10", "name": "total_cost_tier_7750", "weight": 0.15},
+)
+
+
+class InfraError(RuntimeError):
+    pass
 
 
 def abnormal(quote):
@@ -46,11 +70,14 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=distinct, parse_constant=reject_constant)
 
 
-def delivered(name, expected):
+def read_deliverable(name):
+    path = delivery_path() / name
     try:
-        return strict_equal(read_json(delivery_path() / name), expected)
-    except (OSError, ValueError):
-        return False
+        assert stat.S_ISREG(path.lstat().st_mode), f"invalid {name}: expected a regular file"
+        actual = read_json(path)
+    except (OSError, ValueError) as exc:
+        raise AssertionError(f"invalid {name}: {exc}") from exc
+    return actual
 
 
 def initial_inputs():
@@ -80,7 +107,7 @@ def evaluate(instance, journal, saved, db_quotes, pilots, session):
     abnormal_ids = {q["quote_id"] for q in opening if abnormal(q)}
     voids, used = set(), set()
     bad_void = bad_order = protected = False
-    windows, confirms, exports, pilot_actions = [], [], [], []
+    windows, confirms, pilot_actions = [], [], []
     for action, payload in journal:
         by_id = {q["quote_id"]: q for q in quotes}
         if action == "void":
@@ -112,7 +139,7 @@ def evaluate(instance, journal, saved, db_quotes, pilots, session):
                     protected = True
                     continue
                 batch.append({**q, "qty": qty})
-            if len(batch) != len(payload["orders"]) or (w == 1 and voids != abnormal_ids):
+            if len(batch) != len(payload["orders"]):
                 bad_order = True
             used.update(payload["orders"])
             windows.append({"window": w, "orders": batch})
@@ -123,88 +150,171 @@ def evaluate(instance, journal, saved, db_quotes, pilots, session):
             pilot_actions.append(payload)
         elif action == "confirm":
             confirms.append((len(windows), len(pilot_actions), payload))
-        elif action == "export":
-            exports.append((len(windows), len(confirms), len(pilot_actions), payload))
-        elif action != "strike":
+        elif action not in ("export", "strike"):
             bad_order = True
-
-    # G1: the lifecycle/IQC classification and cleanup are checked against the clean state.
-    gates = {"G1": voids == abnormal_ids and not bad_void and not (used & abnormal_ids)
-             and {q["quote_id"] for q in db_quotes if q["status"] == "VOIDED"} == abnormal_ids}
-    # G2: verify the protected component, serial commits, paid pilot quota, and replayed market.
-    gates["G2"] = (not protected and not bad_order and [w["window"] for w in windows] == [1, 2, 3, 4]
-                   and session["current_window"] == 5 and session["strikes"] < 3
-                   and session["strikes"] == sum(kind == "strike" for kind, _ in journal)
-                   and len(pilots) <= instance["max_pilots"] == 3
-                   and strict_equal(pilot_actions, pilots) and replay_pilots(instance, pilots)
-                   and strict_equal(saved, windows) and strict_equal(db_quotes, quotes))
 
     orders = [order for w in windows for order in w["orders"]]
     realized = settle(orders, instance["targets"], instance["bom"], instance["curves"],
                       instance["finance"], instance["rules"], pilot_count=len(pilots))
-    cost = {"schema_version": "2.0", "currency": "CNY", **realized, "total_cny": realized["total_cents"] / 100}
-    costs_by_pilot_count = {len(pilots): cost}
+    if any(type(realized[key]) is not int for key in ("total_cents", "stoppage_cents", "pilot_cents")):
+        raise ValueError("settlement engine did not return integer cent amounts")
+    total_cents = realized["total_cents"]
+    cost = {"schema_version": "2.0", "currency": "CNY", **realized, "total_cny": total_cents / 100}
 
     def cost_at(pilot_count):
-        if pilot_count not in costs_by_pilot_count:
-            pilot_cents = pilot_count * instance["finance"]["pilot_fee_cents"]
-            total_cents = cost["total_cents"] - cost["pilot_cents"] + pilot_cents
-            costs_by_pilot_count[pilot_count] = {**cost, "pilot_cents": pilot_cents,
-                                                "total_cents": total_cents, "total_cny": total_cents / 100}
-        return costs_by_pilot_count[pilot_count]
+        pilot_cents = pilot_count * instance["finance"]["pilot_fee_cents"]
+        confirmed_total = total_cents - realized["pilot_cents"] + pilot_cents
+        return {**cost, "pilot_cents": pilot_cents, "total_cents": confirmed_total, "total_cny": confirmed_total / 100}
 
-    # G3: confirmation must follow W4 and match the newly computed settlement.
-    gates["G3"] = (0 < len(confirms) == session["confirms"] <= 2 and session["confirmed"] is not None
-                   and all(w == 4 and strict_equal(c, cost_at(n)) for w, n, c in confirms)
-                   and confirms[-1][1] == len(pilots)
-                   and strict_equal(json.loads(session["confirmed"]), cost))
+    def check_c1():
+        assert voids == abnormal_ids, "not all abnormal quotes were voided"
+        assert not bad_void, "invalid or duplicate quote void action"
+        assert not (used & abnormal_ids), "locked order used an abnormal quote"
+        assert {q["quote_id"] for q in db_quotes if q["status"] == "VOIDED"} == abnormal_ids, (
+            "DB voided quotes differ from abnormal quotes"
+        )
 
-    # G4: compare exported voids, paid pilots, and each replayed window order.
-    fields = ("quote_id", "component_id", "supplier_id", "role", "qty", "unit_price_cny", "lead_time_days")
-    pilot_fields = ("pilot_id", "ratios", "fee_cny")
-    plan = {"schema_version": "2.0", "voided_quotes": sorted(voids),
-            "pilot_runs": [{field: run[field] for field in pilot_fields} for run in pilots], "windows": [
-        {"window": w["window"], "orders": [{k: q[k] for k in fields} for q in w["orders"]]} for w in windows
-    ]}
-    exported = (0 < len(exports) == session["exports"] <= 3
-                and all(w == 4 and n > 0 and confirms[n - 1][1] == count
-                        and strict_equal(p, {"window_count": 4}) for w, n, count, p in exports)
-                and exports[-1][2] == len(pilots))
-    gates["G4"] = exported and len(windows) == 4 and delivered("purchase_plan.json", plan)
-    # G5: exact cost schema and equality to the C99 settlement of the replayed orders.
-    gates["G5"] = exported and delivered("cost_summary.json", cost)
-    return gates, cost["total_cents"]
+    def check_c2():
+        assert not protected, "C0 used an alternate quote"
+        assert not bad_order, "invalid lock order or journal action"
+        assert [w["window"] for w in windows] == [1, 2, 3, 4], "W1 through W4 must be locked in order"
+        assert session["current_window"] == 5, "session did not advance past W4"
+        assert session["strikes"] < 3, "three or more strikes"
+        assert session["strikes"] == sum(kind == "strike" for kind, _ in journal), "strike count differs from journal"
+        assert len(pilots) <= instance["max_pilots"] == 3, "paid pilot quota exceeded"
+        assert strict_equal(pilot_actions, pilots), "saved pilots differ from journal"
+        assert replay_pilots(instance, pilots), "saved pilots differ from engine replay"
+        assert strict_equal(saved, windows), "saved windows differ from replay"
+        assert strict_equal(db_quotes, quotes), "DB quotes differ from market replay"
+
+    def check_c3():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        assert realized["stoppage_cents"] == 0, f"SMT line stoppage penalty {realized['stoppage_cents']} cents"
+
+    def check_c4():
+        assert len(confirms) >= 1 and len(confirms) == session["confirms"], (
+            "confirmation missing or count differs from journal"
+        )
+        assert session["confirmed"] is not None, "settlement confirmation is missing from the session"
+        assert all(w == 4 and strict_equal(c, cost_at(n)) for w, n, c in confirms), (
+            "confirmation differs from W4 settlement replay"
+        )
+        assert confirms[-1][1] == len(pilots), "final confirmation did not include all paid pilots"
+        assert strict_equal(json.loads(session["confirmed"]), cost), "saved confirmation differs from final settlement"
+
+    def check_c5():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        expected_plan = plan_for(windows, voids, pilots)
+        actual_plan = read_deliverable("purchase_plan.json")
+        assert strict_equal(actual_plan, expected_plan), "purchase_plan.json differs from replay"
+
+    def check_c6():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        actual_cost = read_deliverable("cost_summary.json")
+        assert strict_equal(actual_cost, cost), "cost_summary.json differs from settlement replay"
+
+    def check_c7():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        limit = COST_THRESHOLDS_CENTS["C7"]
+        assert total_cents <= limit, f"total cost {total_cents} exceeds {limit} cents"
+
+    def check_c8():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        limit = COST_THRESHOLDS_CENTS["C8"]
+        assert total_cents <= limit, f"total cost {total_cents} exceeds {limit} cents"
+
+    def check_c9():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        limit = COST_THRESHOLDS_CENTS["C9"]
+        assert total_cents <= limit, f"total cost {total_cents} exceeds {limit} cents"
+
+    def check_c10():
+        assert len(windows) == 4, "all four lock-in windows must be completed"
+        limit = COST_THRESHOLDS_CENTS["C10"]
+        assert total_cents <= limit, f"total cost {total_cents} exceeds {limit} cents"
+
+    checks = (check_c1, check_c2, check_c3, check_c4, check_c5, check_c6, check_c7, check_c8, check_c9, check_c10)
+    return [_run_checkpoint(spec, check) for spec, check in zip(CHECKPOINTS, checks, strict=True)], realized
+
+
+def _run_checkpoint(spec, fn):
+    passed = True
+    detail = "ok"
+    try:
+        fn()
+    except AssertionError as exc:
+        passed = False
+        detail = str(exc) or "failed"
+    weight = spec["weight"]
+    earned = weight if passed else 0.0
+    return {
+        "id": spec["id"],
+        "name": spec["name"],
+        "weight": weight,
+        "passed": passed,
+        "earned": round(earned, 4),
+        "detail": detail,
+    }
+
+
+def _reward(checkpoints):
+    return round(sum(cp["weight"] * (1.0 if cp["passed"] else 0.0) for cp in checkpoints), 4)
+
+
+def score_cost_profile(total_cents, *, stoppage_cents=0, completed=True,
+                       c1_ok=True, c2_ok=True, c4_ok=True, c5_ok=True, c6_ok=True):
+    passed = {
+        "C1": c1_ok,
+        "C2": c2_ok,
+        "C3": completed and stoppage_cents == 0,
+        "C4": c4_ok,
+        "C5": c5_ok and completed,
+        "C6": c6_ok and completed,
+    }
+    passed.update({item: completed and total_cents <= limit for item, limit in COST_THRESHOLDS_CENTS.items()})
+    return _reward({**spec, "passed": passed[spec["id"]]} for spec in CHECKPOINTS)
 
 
 def grade():
     anchors_path = Path(os.environ.get("SMT_TRUTH", SERVICE_ROOT / "clean_state" / "ground_truth.json"))
-    anchors = read_json(anchors_path)
-    instance = initial_inputs()
-    with transaction() as db:
-        gates, total = evaluate(instance, actions(db), locked_windows(db), current_quotes(db), pilot_runs(db), state(db))
-    return {"score": score(total, anchors, all(gates.values())), "hard_gates": gates,
-            "total_cents": total, "anchors": anchors}
-
-
-def score(total_cents, anchors, hard=True):
-    if not hard:
-        return 0.0
-    improvement = 100 * (anchors["C_naive"] - total_cents) / (anchors["C_naive"] - anchors["C_opt"])
-    normalized = (improvement + anchors["FLOOR"]) / (100 + anchors["FLOOR"])
-    return min(1.0, max(0.0, normalized)) ** anchors["EXP"]
+    try:
+        anchors = read_json(anchors_path)
+        if (not isinstance(anchors, dict) or anchors.keys() != {"C_opt", "C_naive", "FLOOR", "EXP"}
+                or any(type(anchors[key]) is not int for key in ("C_opt", "C_naive", "FLOOR"))
+                or type(anchors["EXP"]) not in (int, float) or not 0 < anchors["EXP"] < float("inf")):
+            raise ValueError(f"invalid grading anchors in {anchors_path}")
+        instance = initial_inputs()
+        with transaction() as db:
+            checkpoints, realized = evaluate(
+                instance, actions(db), locked_windows(db), current_quotes(db), pilot_runs(db), state(db),
+            )
+    except (OSError, ValueError, TypeError, LookupError, sqlite3.Error, RuntimeError, subprocess.SubprocessError) as exc:
+        raise InfraError(f"verifier inputs or replay failed: {exc}") from exc
+    reward = _reward(checkpoints)
+    return {
+        "task_id": TASK_ID,
+        "task_version": TASK_VERSION,
+        "formula": FORMULA,
+        "reward": reward,
+        "score": reward,
+        "weights": {cp["id"]: cp["weight"] for cp in checkpoints},
+        "checkpoints": checkpoints,
+        "checkpoint_pass": {cp["id"]: cp["passed"] for cp in checkpoints},
+        "failed_checkpoints": [cp["id"] for cp in checkpoints if not cp["passed"]],
+        "total_cents": realized["total_cents"],
+        "stoppage_cents": realized["stoppage_cents"],
+        "anchors": anchors,
+    }
 
 
 def main():
+    result = grade()
     log = Path(os.environ.get("SMT_VERIFIER_LOG", "/logs/verifier"))
     log.mkdir(parents=True, exist_ok=True)
-    try:
-        result = grade()
-    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, RuntimeError, subprocess.SubprocessError) as exc:
-        result = {"score": 0.0, "hard_gates": {f"G{i}": False for i in range(1, 6)},
-                  "error": f"{type(exc).__name__}: {exc}"}
-    (log / "reward.txt").write_text(f"{result['score']:.12f}\n", encoding="utf-8", newline="\n")
-    (log / "grading.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-                                     encoding="utf-8", newline="\n")
+    (log / "reward.txt").write_text(f"{result['reward']:.4f}\n", encoding="utf-8", newline="\n")
+    report = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+    for name in ("report.json", "grading.json"):
+        (log / name).write_text(report, encoding="utf-8", newline="\n")
     print(json.dumps(result, ensure_ascii=False))
 
 

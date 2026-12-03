@@ -5,11 +5,13 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from unittest.mock import patch
 
 from environment.seed.instance import BASE_BOM, CURVES, LINE_MODULES, RULES, TARGETS, effective
 from solution.dashboard import decode
 from solution.planner import infer_thermal
 
+import grade
 from harness import (
     CONFIRM, ECO, EXPORT, HISTORY, LOCK, NOTICE, PILOT, PILOT_RUNS, PNG, SESSION, SETTLEMENT, STATE, VOID, live, script,
 )
@@ -293,16 +295,21 @@ class PortalTests(unittest.TestCase):
 
     def test_live_solver_replays_and_grades_then_detects_export_tampering(self):
         with live() as (client, root):
-            self.assertEqual(script("tests/grade.py")["score"], 0)
+            nop = script("tests/grade.py")
+            self.assertEqual(nop["reward"], 0.0)
+            self.assertEqual(nop["checkpoint_pass"], {f"C{i}": False for i in range(1, 11)})
             solved = script("solution/solve.py", dict(zip(
                 ("SMT_BOM_URL", "SMT_PROCUREMENT_URL", "SMT_FINANCE_URL"), client.urls, strict=True)))
             self.assertLess(solved["solve_seconds"], 3)
             report = script("tests/grade.py")
-            self.assertEqual(report["score"], 1.0)
-            self.assertTrue(all(report["hard_gates"].values()))
+            self.assertEqual(report["reward"], 1.0)
+            self.assertEqual(report["score"], report["reward"])
+            self.assertTrue(all(report["checkpoint_pass"].values()))
+            self.assertEqual(report["failed_checkpoints"], [])
             self.assertEqual(report["total_cents"], solved["total_cents"])
-            self.assertEqual(float((root / "verifier" / "reward.txt").read_text()), 1.0)
-            self.assertEqual(report, json.loads((root / "verifier" / "grading.json").read_text(encoding="utf-8")))
+            self.assertEqual((root / "verifier" / "reward.txt").read_bytes(), b"1.0000\n")
+            for name in ("report.json", "grading.json"):
+                self.assertEqual(report, json.loads((root / "verifier" / name).read_text(encoding="utf-8")))
             plan_file = root / "output" / "purchase_plan.json"
             cost_file = root / "output" / "cost_summary.json"
             plan = json.loads(plan_file.read_text(encoding="utf-8"))
@@ -316,18 +323,56 @@ class PortalTests(unittest.TestCase):
 
             invalid_order = json.loads(plan_file.read_text(encoding="utf-8"))
             next(order for window in invalid_order["windows"] for order in window["orders"])["qty"] = True
-            for path, modified, gate in (
-                (plan_file, invalid_order, "G4"),
-                (plan_file, {**plan, "pilot_runs": []}, "G4"),
-                (cost_file, {**cost, "pilot_cents": 0}, "G5"),
-                (cost_file, {**cost, "total_cny": cost["total_cny"] + 0.01}, "G5"),
+            for path, modified, checkpoint in (
+                (plan_file, json.dumps(invalid_order), "C5"),
+                (plan_file, json.dumps({**plan, "pilot_runs": []}), "C5"),
+                (plan_file, '{"schema_version":"2.0",' + json.dumps(plan)[1:], "C5"),
+                (cost_file, json.dumps({**cost, "pilot_cents": 0}), "C6"),
+                (cost_file, json.dumps({**cost, "total_cny": cost["total_cny"] + 0.01}), "C6"),
+                (cost_file, json.dumps({**cost, "total_cny": float("nan")}), "C6"),
             ):
-                with self.subTest(export=path.name, gate=gate):
+                with self.subTest(export=path.name, checkpoint=checkpoint):
                     original = path.read_bytes()
                     try:
-                        path.write_text(json.dumps(modified) + "\n", encoding="utf-8", newline="\n")
+                        path.write_text(modified + "\n", encoding="utf-8", newline="\n")
                         tampered = script("tests/grade.py")
-                        self.assertEqual(tampered["score"], 0)
-                        self.assertEqual({key for key, passed in tampered["hard_gates"].items() if not passed}, {gate})
+                        self.assertEqual(tampered["reward"], 0.98)
+                        self.assertEqual(tampered["failed_checkpoints"], [checkpoint])
+                        self.assertEqual(tampered["checkpoint_pass"], {**report["checkpoint_pass"], checkpoint: False})
                     finally:
                         path.write_bytes(original)
+
+            with closing(sqlite3.connect(root / "smt.db")) as db, db:
+                db.execute("UPDATE session_state SET exports=0")
+                db.execute("DELETE FROM actions WHERE kind='export'")
+                for _ in range(2):
+                    db.execute("INSERT INTO actions(kind,payload) SELECT kind,payload FROM actions "
+                               "WHERE kind='confirm' ORDER BY id DESC LIMIT 1")
+                db.execute("UPDATE session_state SET confirms=(SELECT COUNT(*) FROM actions WHERE kind='confirm')")
+            self.assertEqual(script("tests/grade.py"), report)
+
+            with closing(sqlite3.connect(root / "smt.db")) as db, db:
+                db.execute("UPDATE session_state SET confirmed=NULL, confirms=0")
+                db.execute("DELETE FROM actions WHERE kind='confirm'")
+            unconfirmed = script("tests/grade.py")
+            self.assertEqual(unconfirmed["reward"], 0.98)
+            self.assertEqual(unconfirmed["failed_checkpoints"], ["C4"])
+            self.assertEqual(unconfirmed["checkpoint_pass"], {**report["checkpoint_pass"], "C4": False})
+
+    def test_grader_propagates_infrastructure_errors(self):
+        with live() as (_, root):
+            corrupt = root / "corrupt.json"
+            corrupt.write_text("{\n", encoding="utf-8", newline="\n")
+            for setting, path in (
+                ("SMT_TRUTH", root / "missing.json"),
+                ("SMT_TRUTH", corrupt),
+                ("SMT_BASELINE", root / "missing.db"),
+                ("SMT_DB", corrupt),
+                ("SMT_ENGINE", root / "missing-engine"),
+            ):
+                with self.subTest(setting=setting, path=path.name), patch.dict("os.environ", {setting: str(path)}):
+                    with self.assertRaises(grade.InfraError):
+                        grade.grade()
+                    with self.assertRaises(grade.InfraError):
+                        grade.main()
+            self.assertFalse((root / "verifier").exists())

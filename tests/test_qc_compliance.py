@@ -1,11 +1,14 @@
+import ast
 import hashlib
 import json
+import math
 import re
 import shlex
 import tomllib
 import unittest
 
 from harness import ANCHORS, ROOT
+from grade import CHECKPOINTS, COST_THRESHOLDS_CENTS, FORMULA, TASK_ID, TASK_VERSION
 
 
 class ComplianceTests(unittest.TestCase):
@@ -65,36 +68,47 @@ class ComplianceTests(unittest.TestCase):
 
     def test_checkpoints_resolve_to_grader_lines(self):
         markdown = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
-        rows = [line for line in markdown.splitlines() if line.startswith("|")]
-        self.assertEqual([cell.strip() for cell in rows[0].split("|")[1:-1]],
+        self.assertEqual(markdown.splitlines()[0], "# 验收检查点 (smt-ops/bom-kitting-lockin v0.3.0)")
+        rows = [[cell.strip() for cell in line.split("|")[1:-1]]
+                for line in markdown.splitlines() if line.startswith("|")]
+        self.assertEqual(rows[0],
                          ["编号", "要求", "类型", "证据", "判定标准", "实现方式", "评分方式", "覆盖状态"])
-        grader = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8").splitlines()
-        assertions = {"G1": '"G1":', "G2": 'gates["G2"]', "G3": 'gates["G3"]',
-                      "G4": 'gates["G4"]', "G5": 'gates["G5"]', "S1": "def score("}
-        self.assertCountEqual([row.split("|")[1].strip() for row in rows[2:]], assertions.keys())
+        source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8")
+        functions = {node.name: node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.FunctionDef)}
+        self.assertEqual([row[0] for row in rows[2:]], [f"C{i}" for i in range(1, 11)])
         for row in rows:
-            self.assertEqual(len(row.split("|")[1:-1]), 8)
+            self.assertEqual(len(row), 8)
         for row in rows[2:]:
-            links = re.findall(r"\[(tests/grade\.py#L(\d+)-L(\d+))\]\((tests/grade\.py#L\d+-L\d+)\)", row)
-            self.assertTrue(links)
-            sections = []
-            for label, start, end, target in links:
-                self.assertEqual(label, target)
-                self.assertTrue(1 <= int(start) <= int(end) <= len(grader))
-                sections.extend(grader[int(start) - 1:int(end)])
-            item = row.split("|")[1].strip()
-            self.assertIn(assertions[item], "\n".join(sections))
+            checkpoint = row[0]
+            with self.subTest(checkpoint=checkpoint):
+                self.assertEqual(row[2], "客观")
+                check = functions[f"check_{checkpoint.lower()}"]
+                link = f"tests/grade.py#L{check.lineno}-L{check.end_lineno}"
+                self.assertEqual(row[5], f"[{link}]({link})")
+                self.assertTrue(any(isinstance(node, ast.Assert) for node in ast.walk(check)))
+
+    def test_grader_uses_assertions_without_collective_kill_gates(self):
+        source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8")
+        nodes = list(ast.walk(ast.parse(source)))
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in nodes), 20)
+        handlers = [node for node in nodes if isinstance(node, ast.ExceptHandler)]
+        self.assertFalse(any(isinstance(child, ast.Return) for handler in handlers for child in ast.walk(handler)))
+        self.assertNotIn("hard_gates", source)
+        for node in nodes:
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "all":
+                self.assertFalse(any(isinstance(arg, ast.Call) and isinstance(arg.func, ast.Attribute)
+                                     and arg.func.attr == "values" for arg in node.args))
 
     def test_metadata_rubric_and_screenshot_cleanup(self):
         task = (ROOT / "task.toml").read_text(encoding="utf-8")
         spec = tomllib.loads(task)
         self.assertEqual(spec["schema_version"], "1.3")
         self.assertEqual(spec["task"]["name"], "smt-ops/bom-kitting-lockin")
-        self.assertEqual(spec["task"]["version"], "0.2.3")
+        self.assertEqual(spec["task"]["version"], "0.3.0")
         self.assertEqual(spec["environment"]["network_mode"], "public")
         self.assertEqual(re.findall(r"^(?:rock_)?docker_image\s*=.*$", task, flags=re.M), [
             'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/'
-            'webide-label-l3-siriser-browserusepublic:4728-237995-v4"',
+            'webide-label-l3-siriser-browserusepublic:4728-237995-v6"',
             'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/'
             'siriser-browserusepublic:v1-4728_237995_instance"',
         ])
@@ -123,11 +137,34 @@ class ComplianceTests(unittest.TestCase):
                             self.assertFalse(any(item.suffix.lower() == ".c" or
                                                  re.search(r"(?i)smt[-_]plan[-_]search", item.name) for item in files))
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
+        self.assertEqual(rubric["task_id"], spec["task"]["name"])
+        self.assertEqual(rubric["task_id"], TASK_ID)
+        self.assertEqual(rubric["version"], spec["task"]["version"])
+        self.assertEqual(rubric["version"], TASK_VERSION)
+        self.assertEqual(rubric["formula"], "Reward = round(sum(w_i * pass_i), 4)")
+        self.assertEqual(rubric["formula"], FORMULA)
         self.assertEqual(rubric["subjective_items"], "无主观项")
+        self.assertEqual(rubric["subjective_weight"], 0.0)
         self.assertEqual(rubric["currency_unit"], "CNY cents")
         self.assertEqual(rubric["anchors"], json.loads(ANCHORS.read_text(encoding="utf-8")))
         self.assertEqual(rubric["anchors"], {"C_opt": 766707, "C_naive": 964536, "FLOOR": 0, "EXP": 1.0})
-        self.assertEqual(set(rubric["hard_gates"]), {f"G{i}" for i in range(1, 6)})
+        self.assertEqual(rubric["cost_thresholds_cents"], {"C7": 900000, "C8": 840000, "C9": 815000, "C10": 775000})
+        self.assertEqual(rubric["cost_thresholds_cents"], COST_THRESHOLDS_CENTS)
+        checkpoints = rubric["checkpoints"]
+        self.assertEqual([cp["id"] for cp in checkpoints], [f"C{i}" for i in range(1, 11)])
+        self.assertEqual(rubric["weights"], {cp["id"]: cp["weight"] for cp in checkpoints})
+        self.assertEqual(rubric["weights"], dict(zip(
+            (f"C{i}" for i in range(1, 11)), (0.03, 0.03, 0.03, 0.02, 0.02, 0.02, 0.25, 0.25, 0.20, 0.15), strict=True,
+        )))
+        self.assertEqual(tuple({key: cp[key] for key in ("id", "name", "weight")} for cp in checkpoints), CHECKPOINTS)
+        for cp in checkpoints:
+            self.assertEqual(cp["type"], "objective")
+            self.assertTrue(cp["criterion"].strip())
+        self.assertEqual(math.fsum(rubric["weights"].values()), rubric["total_weight"])
+        self.assertEqual(rubric["total_weight"], 1.0)
+        self.assertEqual(max(rubric["weights"].values()), rubric["max_single_weight"])
+        self.assertEqual(rubric["max_single_weight"], 0.25)
+        self.assertLessEqual(rubric["max_single_weight"], 0.30)
         test = (ROOT / "tests" / "test.sh").read_text(encoding="utf-8")
         cleanup = test.index("rm -f")
         grader = test.index("exec python3 /tests/grade.py")

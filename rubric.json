@@ -1,18 +1,106 @@
 {
+  "task_id": "smt-ops/bom-kitting-lockin",
+  "version": "0.3.0",
   "subjective_items": "无主观项",
+  "subjective_weight": 0.0,
   "currency_unit": "CNY cents",
+  "formula": "Reward = round(sum(w_i * pass_i), 4)",
   "anchors": {
     "C_opt": 766707,
     "C_naive": 964536,
     "FLOOR": 0,
     "EXP": 1.0
   },
-  "formula": "g_hard * clip((100 * (C_naive - C_total) / (C_naive - C_opt) + FLOOR) / (100 + FLOOR), 0, 1) ** EXP",
-  "hard_gates": {
-    "G1": "异常报价全部作废，正常报价无作废，锁单未使用异常报价",
-    "G2": "C0 零替代，W1 至 W4 依次锁价，违规少于 3 次，付费打样不超过 3 次，市场快照与回放一致",
-    "G3": "W4 后确认放单，确认记录与含付费打样费用的回放结算一致",
-    "G4": "purchase_plan.json 采用 2.0 版，作废报价、付费打样记录及 W1 至 W4 窗口订单与回放一致",
-    "G5": "cost_summary.json 采用 2.0 版，产线实绩及采购、空运、报废、停线、付费打样和总成本与回放一致"
-  }
+  "cost_thresholds_cents": {
+    "C7": 900000,
+    "C8": 840000,
+    "C9": 815000,
+    "C10": 775000
+  },
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.03,
+    "C3": 0.03,
+    "C4": 0.02,
+    "C5": 0.02,
+    "C6": 0.02,
+    "C7": 0.25,
+    "C8": 0.25,
+    "C9": 0.20,
+    "C10": 0.15
+  },
+  "max_single_weight": 0.25,
+  "total_weight": 1.0,
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "abnormal_quotes_voided_clean",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "停产或来料检验拒收的报价均作废，正常报价未作废，锁单未使用异常报价，数据库作废集合与异常集合一致。"
+    },
+    {
+      "id": "C2",
+      "name": "c0_protected_and_windows_replayed",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "C0 零替代，有效订单按 W1 至 W4 顺序锁价，违规记录一致且少于三次，付费打样不超过三次且与回放一致，已保存窗口和市场报价与回放一致。"
+    },
+    {
+      "id": "C3",
+      "name": "zero_line_stoppage",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，回放结算的停线罚金为零。"
+    },
+    {
+      "id": "C4",
+      "name": "settlement_confirmed_sync",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "W4 后至少确认一次，确认次数与会话记录一致，各次确认匹配当时的结算，最终确认及会话快照覆盖全部付费打样费用。"
+    },
+    {
+      "id": "C5",
+      "name": "purchase_plan_json_exact",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，purchase_plan.json 为可严格解析的 UTF-8 普通文件，其 2.0 版结构、作废报价、付费打样和各窗口订单均与回放一致。"
+    },
+    {
+      "id": "C6",
+      "name": "cost_summary_json_exact",
+      "weight": 0.02,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，cost_summary.json 为可严格解析的 UTF-8 普通文件，其 2.0 版结构、产线实绩及各项成本均与 C99 回放结算一致。"
+    },
+    {
+      "id": "C7",
+      "name": "total_cost_tier_9000",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 900000 分。"
+    },
+    {
+      "id": "C8",
+      "name": "total_cost_tier_8400",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 840000 分。"
+    },
+    {
+      "id": "C9",
+      "name": "total_cost_tier_8150",
+      "weight": 0.20,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 815000 分。"
+    },
+    {
+      "id": "C10",
+      "name": "total_cost_tier_7750",
+      "weight": 0.15,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 775000 分。"
+    }
+  ]
 }
