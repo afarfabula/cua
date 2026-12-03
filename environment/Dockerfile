@@ -26,7 +26,7 @@ RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list
     && mkdir -p /var/log/supervisor
 ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ARG PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright
-RUN pip install --no-cache-dir fastapi==0.115.12 uvicorn==0.34.3 python-multipart==0.0.20 Pillow==11.2.1 numpy==1.26.4 playwright==1.50.0 \
+RUN pip install --no-cache-dir fastapi==0.115.12 uvicorn==0.34.3 python-multipart==0.0.20 Pillow==11.2.1 numpy==1.26.4 scipy==1.14.1 playwright==1.50.0 \
     && playwright install chromium --with-deps \
     && chmod -R a+rX /opt/ms-playwright \
     && rm -rf /var/lib/apt/lists/* /root/.cache

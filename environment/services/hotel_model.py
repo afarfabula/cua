@@ -20,7 +20,7 @@ class Terms:
     direct_fee: int = 2
     ota_base: int = 15
     ota_tier: int = 22
-    share_boundary: int = 38
+    share_boundary: int = 32
     parity_cny: int = 80
     surcharge: int = 8
     parity_traffic: int = 22
@@ -59,10 +59,10 @@ DEMAND = ((45, 61, 56, 52, 42), (10, 53, 35, 57, 10), (21, 38, 38, 77, 39))
 LONG_SHARE = (63, 52, 65)
 CANCELLATION = ((9, 13, 9), (10, 8, 15), (15, 12, 11))
 NO_SHOW = (8, 15, 9)
-RIVAL = (1080, 1900, 1220)
-THRESHOLD = (80, 140, 100)
-MIX = ((119, 196, 23, 229, 153, 153), (135, 207, 118, 212, 102, 126), (106, 108, 124, 116, 137, 149))
-CONVERSION = ((219, 155, 104, 100, 68, 5, 0, 0), (170, 142, 121, 100, 59, 11, 0, 0), (174, 116, 119, 100, 52, 3, 0, 0))
+RIVAL = (920, 2180, 1220)
+THRESHOLD = (80, 140, 200)
+MIX = ((75, 221, 45, 228, 168, 135), (149, 53, 282, 216, 115, 246), (106, 156, 90, 147, 137, 206))
+CONVERSION = ((227, 155, 154, 100, 98, 0, 0, 0), (147, 135, 121, 100, 42, 0, 0, 0), (174, 163, 124, 100, 99, 3, 0, 0))
 
 # Rows are ID, room type index, room count, zero-based start, length, price, status, deadline.
 SEED = (
@@ -194,8 +194,11 @@ def walk_counts(m, rounds):
                  for n, physical in enumerate(m.capacity))
 
 
-def settle(m, rounds, ota_rate, hotel_walks):
+def settle(m, rounds):
     terms = m.terms
+    ota_nights = sum(sum(row.booked[1]) for row in rounds)
+    total = m.fixed_booked + sum(sum(map(sum, row.booked)) for row in rounds)
+    ota_rate = terms.ota_tier if ota_nights * 100 > total * terms.share_boundary else terms.ota_base
     counts = [[sum(row.arrivals(c, n) for n in range(5)) for c in range(2)] for row in rounds]
     walks, compensation = [0] * len(rounds), [0] * len(rounds)
     for n, physical in enumerate(m.capacity):
@@ -206,7 +209,7 @@ def settle(m, rounds, ota_rate, hotel_walks):
         adr = sum(row.arrivals(c, n) * m.prices[row.action[c]] * 100
                   for row in rounds for c in range(2)) // arrivals
         per_room = (adr * terms.walk_severe_tenths // 10 + terms.walk_extra_cny * 100
-                    if hotel_walks[n] >= terms.walk_cliff else adr * terms.walk_mild_tenths // 10)
+                    if excess >= terms.walk_cliff else adr * terms.walk_mild_tenths // 10)
         for i in reversed(range(len(rounds))):
             row = rounds[i]
             assigned = min(excess, sum(row.arrivals(c, n) for c in range(2)))
@@ -231,25 +234,20 @@ def register_plan(m, actions):
     return rounds
 
 
-def evaluate_hotel(markets, plans):
-    markets = tuple(markets)
-    rounds = [register_plan(m, actions) for m, actions in zip(markets, plans, strict=True)]
-    ota = sum(sum(r.booked[1]) for room in rounds for r in room)
-    total = sum(m.fixed_booked for m in markets) + sum(sum(map(sum, r.booked)) for room in rounds for r in room)
-    hotel_walks = tuple(map(sum, zip(*(walk_counts(m, r) for m, r in zip(markets, rounds)))))
-    return [settle(m, r, m.terms.ota_tier if ota * 100 > total * m.terms.share_boundary else m.terms.ota_base,
-                   hotel_walks) for m, r in zip(markets, rounds)]
-
-
 def evaluate(m, actions):
-    return evaluate_hotel((m,), (actions,))[0]
+    return settle(m, register_plan(m, actions))
+
+
+def evaluate_hotel(markets, plans):
+    return [evaluate(m, actions) for m, actions in zip(markets, plans, strict=True)]
 
 
 def history_market(period, room, terms=ORDINARY):
     m = market(room)
     shifts = ((-8, -6, -10, -7, 3), (4, -4, -3, -1, -3), (-4, -8, 2, -5, -6),
               (8, -5, 5, -3, 5), (-3, 3, 4, 2, -8))
-    candidates = [i for i in (3, 2, 4, 5) if m.prices[i] != m.initial_rival]
+    candidates = [i for i in (3, 2, 4, 5)
+                  if m.prices[i] != m.initial_rival and i > m.threshold // m.rung]
     initial_index = candidates[period % len(candidates)]
     return replace(m, capacity=(PHYSICAL[room] - 12 if room == 1 else PHYSICAL[room],) * 5,
                    demand=tuple(d + s for d, s in zip(m.demand, shifts[period])),

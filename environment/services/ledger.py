@@ -115,7 +115,8 @@ def cny(fen):
 def project(plans, released, engine=None):
     if not plans:
         return []
-    by_room = evaluate_hotel([market(i, released) for i in range(3)], list(zip(*plans)), engine)
+    markets = (market(i, released) for i in range(len(ROOMS)))
+    by_room = evaluate_hotel(markets, zip(*plans, strict=True), engine)
     return [[ROUNDS[w], room, *by_room[i][w]] for w in range(len(plans)) for i, room in enumerate(ROOMS)]
 
 

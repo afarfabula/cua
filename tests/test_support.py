@@ -61,8 +61,10 @@ def in_process(**overrides):
     with tempfile.TemporaryDirectory(dir=LOCAL) as temp, ExitStack() as stack:
         db, output = setup_directory(Path(temp))
         stack.enter_context(patch.dict(os.environ, {"HOTEL_DB": str(db), "HOTEL_OUTPUT": str(output), "HOTEL_ENGINE": str(ENGINE),
-                                                  "TOTAL_TTL_SEC": "2400", "STAGE1_TTL_SEC": "600", "STAGE2_TTL_SEC": "1200",
-                                                  "STAGE3_TTL_SEC": "600", **overrides}))
+                                                  **overrides}))
+        for key in ("TOTAL_TTL_SEC", "STAGE1_TTL_SEC", "STAGE2_TTL_SEC", "STAGE3_TTL_SEC"):
+            if key not in overrides:
+                os.environ.pop(key, None)
         clients = tuple(stack.enter_context(TestClient(app)) for app in (inventory, pricing, finance))
         yield (db, output, *clients)
 

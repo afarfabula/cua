@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 
-from planner import Planner, optimize_hotel
+from planner import Planner
 
 
 ROOMS = ("DLX", "STE", "FAM")
@@ -113,7 +113,7 @@ def optimize(state, inventory, heatmap, recaps, terms, rules, reservations):
                           initial_rival=state["rival_ota_cny"][room], fixed_booked=fixed_nights[room], rules=rules, room=room, terms=terms,
                           response=models[room])
         planners[room] = planner
-    return dict(zip(ROOMS, optimize_hotel([planners[room] for room in ROOMS])))
+    return {room: planners[room].optimize() for room in ROOMS}
 
 
 def main():

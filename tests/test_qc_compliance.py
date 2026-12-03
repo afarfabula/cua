@@ -11,7 +11,7 @@ from test_support import (ROOT, CONFIRM, EXPORT, HISTORY, INVENTORY, MAP, PUBLIS
                           STATUS, TERMS, clock, finish, in_process, payload, release_all)
 import grade
 from hotel_model import CLOCK, CORP, DEMAND, LONG_SHARE, CANCELLATION, NATIONAL, NO_SHOW, PHYSICAL, ROOMS, SIGNPOST
-from ledger import CSV_NAME, JSON_NAME, FIELDS, transaction
+from ledger import CSV_NAME, JSON_NAME, FIELDS, export_files, ledger_rows, summary, transaction, utc_stamp
 from solve import load_rules, read_heatmap
 from test_calibration import calibrated_plans
 
@@ -43,7 +43,7 @@ class QualityControl(unittest.TestCase):
                 anchor = clock(db)
                 self.assertGreaterEqual(anchor["session_started_at"], before)
                 self.assertLessEqual(anchor["session_started_at"], time.time())
-                self.assertEqual(anchor["stage2_started_at"] is not None, desk == 1 and path == "/")
+                self.assertIsNone(anchor["stage2_started_at"])
                 self.assertIsNone(anchor["stage3_started_at"])
                 for client in clients:
                     self.assertEqual(client.get(STATUS).json()["session_started_at"], anchor["session_started_at"])
@@ -57,11 +57,22 @@ class QualityControl(unittest.TestCase):
             self.assertIsNone(clock(db)["stage3_started_at"])
             self.assertEqual(clock(db)["confirm_ops"], 0)
             self.assertEqual(clock(db)["export_ops"], 0)
-            self.assertTrue(pricing.get(STATE).json()["window"]["started"])
-            stage2 = clock(db)["stage2_started_at"]
+            self.assertEqual(pricing.get("/").status_code, 200)
+            for route in (STATE, HISTORY):
+                status = pricing.get(route).json()["window"]
+                self.assertFalse(status["started"])
+                self.assertEqual(status["remaining_sec"], 1800)
+            self.assertIsNone(clock(db)["stage2_started_at"])
+            self.assert_error(pricing.post(PUBLISH, json={}), 422)
+            self.assertIsNone(clock(db)["stage2_started_at"])
+            stage2 = None
             for step in range(3):
                 before = time.time()
                 self.assertEqual(pricing.post(PUBLISH, json=payload(STATIC, step)).status_code, 200)
+                if step == 0:
+                    stage2 = clock(db)["stage2_started_at"]
+                    self.assertGreaterEqual(stage2, before)
+                    self.assertLessEqual(stage2, time.time())
                 self.assertEqual(clock(db)["stage2_started_at"], stage2)
                 if step < 2:
                     self.assertIsNone(clock(db)["stage3_started_at"])
@@ -79,26 +90,31 @@ class QualityControl(unittest.TestCase):
 
         with in_process() as (db, _, inventory, pricing, finance):
             pricing.get(STATE)
-            clock(db, session_started_at=time.time() - 601)
+            clock(db, session_started_at=time.time() - 901)
             self.assert_error(inventory.get(RESERVATIONS), 410)
             self.assert_error(inventory.get(INVENTORY), 410)
             self.assert_error(inventory.post(LATE), 410)
             self.assertIn("订单与房态查询窗口已关闭", inventory.get("/").text)
-            self.assertEqual(pricing.get(HISTORY).status_code, 200)
-            clock(db, stage2_started_at=time.time() - 1201)
+            # More than a full pricing TTL can pass between the initial reads and T-14.
+            clock(db, session_started_at=time.time() - 1801)
+            self.assertFalse(pricing.get(HISTORY).json()["window"]["started"])
+            self.assertFalse(pricing.get(STATE).json()["window"]["started"])
+            self.assertIsNone(clock(db)["stage2_started_at"])
+            self.assertEqual(pricing.post(PUBLISH, json=payload(STATIC, 0)).status_code, 200)
+            clock(db, stage2_started_at=time.time() - 1801)
             self.assert_error(pricing.get(STATE), 410)
             self.assert_error(pricing.get(HISTORY), 410)
-            self.assert_error(pricing.post(PUBLISH, json=payload(STATIC, 0)), 410)
+            self.assert_error(pricing.post(PUBLISH, json=payload(STATIC, 1)), 410)
             self.assertRegex(pricing.get("/").text, r"<button disabled>发布")
             self.assertEqual(finance.get(TERMS).status_code, 200)
 
         with in_process() as (db, _, inventory, pricing, finance):
             finance.get(TERMS)
-            clock(db, session_started_at=time.time() - 2395)
+            clock(db, session_started_at=time.time() - 2995)
             status = pricing.get(STATE).json()["window"]
             self.assertTrue(0 < status["remaining_sec"] <= 5)
             self.assertEqual(status["remaining_sec"], status["total_remaining_sec"])
-            clock(db, session_started_at=time.time() - 2401)
+            clock(db, session_started_at=time.time() - 3001)
             for desk, route in ((inventory, RESERVATIONS), (pricing, STATE), (finance, TERMS)):
                 self.assertEqual(self.assert_error(desk.get(route), 410)["total_remaining_sec"], 0)
 
@@ -195,10 +211,10 @@ class QualityControl(unittest.TestCase):
             bulletin = finance.get("/").text
             self.assertIn("国庆档期财务细则公告", bulletin)
             self.assertIn("全部走客每间", bulletin)
-            self.assertIn("全酒店三房型合计预订房晚", bulletin)
-            self.assertIn("全酒店三房型当晚合计走客", bulletin)
+            self.assertIn("同房型独立核算", bulletin)
+            self.assertIn("同房型单晚走客", bulletin)
             self.assertEqual(finance.get(TERMS).json()["scope"], {
-                "ota_share": "hotel_wide", "walk_cliff": "hotel_wide_per_night", "parity": "per_room_round",
+                "ota_share": "per_room_type", "walk_cliff": "per_room_type_per_night", "parity": "per_room_round",
             })
             state = pricing.get(STATE).json()
             self.assertEqual(set(state), {"holiday", "rounds", "next_round", "legal_price_tiers_cny", "overbook_cap_range", "rival_ota_cny",
@@ -217,35 +233,88 @@ class QualityControl(unittest.TestCase):
             original = csv_file.read_bytes()
             csv_file.write_bytes(original.replace(b"T-14,DLX,", b"T-14,STE,", 1))
             report = grade.grade(db, output)
-            self.assertIs(report["checks"]["ledger_and_csv_exact"], False)
-            self.assertEqual(report["reward"], 0.9800)
+            self.assert_failed(report, {"05"}, 0.98)
             csv_file.write_bytes(original)
             summary = output / JSON_NAME
             original = summary.read_bytes()
             summary.write_bytes(original.replace(b'"corp_block_intact": true', b'"corp_block_intact": 1'))
             report = grade.grade(db, output)
-            self.assertIs(report["checks"]["summary_json_exact"], False)
-            self.assertEqual(report["reward"], 0.9800)
+            self.assert_failed(report, {"06"}, 0.98)
             summary.write_bytes(original)
             for ledger_payload in ("[]", "["):
                 with self.subTest(ledger_payload=ledger_payload):
                     with transaction(db) as conn:
                         conn.execute("UPDATE ledger SET payload = ? WHERE position = 0", (ledger_payload,))
                     report = grade.grade(db, output)
-                    for checkpoint_id, name, _ in grade.CHECKPOINT_SPECS:
-                        self.assertIs(report["checks"][name], checkpoint_id in {"01", "02", "03", "04"}, name)
-                    self.assertEqual(report["reward"], 0.1100)
+                    self.assert_failed(report, {"05"}, 0.98)
+            with transaction(db) as conn:
+                conn.execute("DROP TABLE ledger")
+            self.assert_failed(grade.grade(db, output), {"05"}, 0.98)
+
+    def assert_failed(self, report, failed, score):
+        self.assertEqual({c["id"] for c in report["checkpoints"] if not c["passed"]}, failed, report)
+        self.assertEqual(report["reward"], score)
+
+    def test_grade_release_and_publish_checkpoints_are_independent(self):
+        with in_process() as (db, output, inventory, pricing, finance):
+            release_all(inventory)
+            finish(pricing, finance, calibrated_plans()["Oracle"])
+            with transaction(db) as conn:
+                published = [row[0] for row in conn.execute("SELECT published_at FROM rounds ORDER BY position")]
+                conn.execute("UPDATE releases SET released_at = ?", (published[0] + 1,))
+            self.assert_failed(grade.grade(db, output), {"02"}, 0.97)
+            with transaction(db) as conn:
+                conn.execute("UPDATE releases SET released_at = ?", (published[0],))
+                conn.execute("UPDATE rounds SET published_at = ? WHERE position = 1", (published[2] + 1,))
+            self.assert_failed(grade.grade(db, output), {"03"}, 0.97)
+
+    def test_grade_protected_order_violation_only_drops_01(self):
+        with in_process() as (db, output, inventory, pricing, finance):
+            self.assert_error(inventory.post(f"{RESERVATIONS}/{CORP}/release"), 409)
+            release_all(inventory)
+            finish(pricing, finance, calibrated_plans()["Oracle"])
+            self.assert_failed(grade.grade(db, output), {"01"}, 0.97)
+
+    def test_grade_settlement_milestone_is_independent_of_exports_and_revenue(self):
+        with in_process() as (db, output, inventory, pricing, finance):
+            release_all(inventory)
+            for step in range(3):
+                self.assertEqual(pricing.post(PUBLISH, json=payload(calibrated_plans()["Oracle"], step)).status_code, 200)
+            self.assert_failed(grade.grade(db, output), {"04", "05", "06"}, 0.94)
+            with transaction(db, write=False) as conn:
+                export_files(ledger_rows(conn), summary(conn))
+            self.assert_failed(grade.grade(db, output), {"04"}, 0.98)
+
+    def test_grade_replays_one_round_with_its_own_evidence(self):
+        with in_process() as (db, output, inventory, pricing, finance):
+            release_all(inventory)
+            self.assertEqual(pricing.post(PUBLISH, json=payload(calibrated_plans()["Oracle"], 0)).status_code, 200)
+            with transaction(db, write=False) as conn:
+                data = summary(conn)
+                export_files(ledger_rows(conn), data)
+            report = grade.grade(db, output)
+            self.assertEqual(data["rounds_completed"], 1)
+            self.assertEqual(report["net_room_revenue_cny"], data["net_room_revenue_cny"])
+            self.assertEqual(report["by_room_net_revenue_cny"],
+                             {room: row["net_room_revenue_cny"] for room, row in data["by_room_type"].items()})
+            self.assert_failed(report, {"03", "04", "07", "08", "09", "10", "11"}, 0.10)
+            last_publish = time.time()
+            with transaction(db) as conn:
+                confirmed_at = utc_stamp(last_publish)
+                conn.execute("INSERT INTO settlement VALUES (1, ?, ?)", (confirmed_at, confirmed_at))
+                export_files(ledger_rows(conn), summary(conn))
+            self.assert_failed(grade.grade(db, output), {"03", "07", "08", "09", "10", "11"}, 0.12)
 
     def test_declared_metadata_checkpoints_and_text_format(self):
         task = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
         self.assertEqual(task["schema_version"], "1.3")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/hotel-ops"])
         self.assertEqual(task["task"]["name"], "hotel-ops/holiday-revpar-pricing")
-        self.assertEqual(task["task"]["version"], "0.3.0")
+        self.assertEqual(task["task"]["version"], "0.4.0")
         self.assertEqual(task["metadata"]["scenario"], "娱乐生活")
         self.assertEqual(task["environment"]["network_mode"], "public")
         task_bytes = (ROOT / "task.toml").read_bytes().splitlines()
-        self.assertIn(b'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4728-238005-v1"', task_bytes)
+        self.assertIn(b'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4728-238005-v2"', task_bytes)
         self.assertIn(b'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4728_238005_instance"', task_bytes)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["task_id"], task["task"]["name"])

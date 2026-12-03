@@ -26,9 +26,9 @@ CAP_NAMES = ("reservation_reads", "release_ops", "confirm_ops", "export_ops")
 def window(db, now, stage):
     record = session(db)
     start = record["session_started_at"]
-    total_deadline = start + int(os.getenv("TOTAL_TTL_SEC", "2400"))
+    total_deadline = start + int(os.getenv("TOTAL_TTL_SEC", "3000"))
     anchor = (start, record["stage2_started_at"], record["stage3_started_at"])[stage - 1]
-    ttl = int(os.getenv(f"STAGE{stage}_TTL_SEC", ("600", "1200", "600")[stage - 1]))
+    ttl = int(os.getenv(f"STAGE{stage}_TTL_SEC", ("900", "1800", "600")[stage - 1]))
     total_left = max(0, total_deadline - now)
     left = min(total_left, ttl if anchor is None else max(0, anchor + ttl - now))
     strikes = max(0, 3 - record["invalid_strikes"])
@@ -68,8 +68,7 @@ def strike(db, now, stage, message, corp=False, conflict=False):
 
 
 def activate_pricing(db, now):
-    if not window(db, now, 2)["closed"]:
-        db.execute("UPDATE session_state SET stage2_started_at = ? WHERE stage2_started_at IS NULL", (now,))
+    db.execute("UPDATE session_state SET stage2_started_at = ? WHERE stage2_started_at IS NULL", (now,))
 
 
 def reservations_data(db):
@@ -156,10 +155,8 @@ def desk(stage, title):
 
     @app.get("/", response_class=HTMLResponse)
     def home():
-        with transaction(write=stage in (1, 2)) as db:
+        with transaction(write=stage == 1) as db:
             now = time.time()
-            if stage == 2:
-                activate_pricing(db, now)
             state = window(db, now, stage)
             if stage == 1:
                 rows = [] if check(db, now, 1, "reservation_reads") else reservations_data(db)
@@ -243,9 +240,8 @@ def release(reservation_id: str, request: Request):
 @pricing.get("/api/pricing/state")
 @pricing.get("/api/pricing/history")
 def pricing_read(request: Request):
-    with transaction() as db:
+    with transaction(write=False) as db:
         now = time.time()
-        activate_pricing(db, now)
         blocked = check(db, now, 2)
         if blocked:
             return blocked
@@ -266,7 +262,6 @@ async def pricing_publish(request: Request):
 def publish(body):
     with transaction() as db:
         now = time.time()
-        activate_pricing(db, now)
         if has_protected(body):
             return strike(db, now, 2, "企业年会团协议房受到保护。", corp=True, conflict=True)
         blocked = check(db, now, 2)
@@ -280,6 +275,7 @@ def publish(body):
         if len(plans) == len(ROUNDS) or body["round"] != ROUNDS[len(plans)]:
             return strike(db, now, 2, "该轮次已发布，或尚未轮到该轮次。", conflict=True)
         lines = project([*plans, actions], released_ids(db))
+        activate_pricing(db, now)
         db.execute("INSERT INTO rounds VALUES (?, ?, ?)", (len(plans), json.dumps(actions), now))
         db.execute("DELETE FROM ledger")
         db.executemany("INSERT INTO ledger VALUES (?, ?)", ((i, json.dumps(line)) for i, line in enumerate(lines)))
@@ -296,7 +292,7 @@ def channel_terms():
         if blocked:
             return blocked
         return {"effective_holiday": HOLIDAY, "terms": asdict(NATIONAL),
-                "scope": {"ota_share": "hotel_wide", "walk_cliff": "hotel_wide_per_night", "parity": "per_room_round"},
+                "scope": {"ota_share": "per_room_type", "walk_cliff": "per_room_type_per_night", "parity": "per_room_round"},
                 "window": window(db, now, 3)}
 
 

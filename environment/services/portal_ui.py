@@ -125,10 +125,10 @@ def finance_html(state, data):
     fees = table(("条款", "计算口径"), (
         ("官网收款手续费", f"新增官网实到房费 × {t['direct_fee']}%；已付款散客按相同费率入账；企业协议团无渠道费。"),
         ("OTA 官网价差", f"同一房型同一轮，官网价最多低于 OTA 价 ¥{t['parity_cny']}。超出后，该轮 OTA 需求保留 {t['parity_traffic']}%，佣金另加 {t['surcharge']} 个百分点。"),
-        ("OTA 阶梯佣金", f"按全酒店三房型合计预订房晚计算 OTA 占比。分母包含三房型所有新增预订房晚、已付款预订单和企业协议团锁定房晚。"
-         f"占比超过 {t['share_boundary']}% 时，三房型全部新增 OTA 实到房费按 {t['ota_tier']}% 计佣金，否则按 {t['ota_base']}%。"),
-        ("走客赔付升级陡崖", f"全酒店三房型当晚合计走客少于 {t['walk_cliff']} 间时，每间按该房型当晚 ADR × {t['walk_mild_tenths'] / 10:g} 赔付。"
-         f"合计达到或超过 {t['walk_cliff']} 间时，三房型当晚全部走客每间按各自房型的 ADR × {t['walk_severe_tenths'] / 10:g} + ¥{t['walk_extra_cny']} 赔付。"
+        ("OTA 阶梯佣金", f"同房型独立核算。OTA 占比分子为该房型新增 OTA 预订房晚，分母为该房型所有新增预订房晚、已付款预订单和企业协议团锁定房晚。"
+         f"占比超过 {t['share_boundary']}% 时，该房型全部新增 OTA 实到房费按 {t['ota_tier']}% 计佣金，否则按 {t['ota_base']}%。"),
+        ("走客赔付升级陡崖", f"同房型单晚走客少于 {t['walk_cliff']} 间时，每间按该房型当晚 ADR × {t['walk_mild_tenths'] / 10:g} 赔付。"
+         f"该房型当晚走客达到或超过 {t['walk_cliff']} 间时，该房型当晚全部走客每间按该房型的 ADR × {t['walk_severe_tenths'] / 10:g} + ¥{t['walk_extra_cny']} 赔付。"
          "ADR 取该房型当晚全部新增实到凭证的均价，含走客。赔付优先归入该房型较晚发布轮次。"),
     ))
     summary = data["settlement"]
@@ -157,13 +157,14 @@ JS = """
 const banner = document.querySelector('#message');
 const timer = document.querySelector('#timer');
 const start = performance.now();
+const started = timer.dataset.started === 'yes';
 function tick() {
   const elapsed = Math.floor((performance.now()-start)/1000);
   const left = Math.max(0, Number(timer.dataset.left)-elapsed);
   const total = Math.max(0, Number(timer.dataset.total)-elapsed);
   const fmt = n => `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
-  timer.textContent = `总计 ${fmt(total)} · 本窗口 ${timer.dataset.started === 'yes' ? fmt(left) : '待开启'}`;
-  if (!left || !total) {
+  timer.textContent = `总计 ${fmt(total)} · 本窗口 ${started ? fmt(left) : '待开启'}`;
+  if (!total || (started && !left)) {
     banner.hidden = false; banner.textContent = '本窗口已关闭，操作无法继续。';
     document.querySelectorAll('button,select').forEach(control => control.disabled = true);
   }

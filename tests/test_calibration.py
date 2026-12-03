@@ -11,7 +11,7 @@ from build_history import build, history_actions
 from engine_bridge import evaluate_hotel as native_evaluate_hotel, optimize_hotel, run
 from hotel_model import (CORP, ORDINARY, OVERDUE, PHYSICAL, PRICES, RIVAL, ROOMS, SEED, confirmed_nights,
                          evaluate, evaluate_hotel, history_market, market, prepaid, register_plan, walk_counts)
-from ledger import FIELDS, display_row
+from ledger import FIELDS, display_row, project
 from solve import infer_rival, load_rules, optimize, read_heatmap
 import grade
 
@@ -19,7 +19,6 @@ import grade
 SCORES = {
     "Oracle": 1.0,
     "Near_optimal": 0.83,
-    "Independent_per_room_opt": 0.15,
     "Wrong_rival_T14_reactive": 0.15,
     "Miss_8083_terms": 0.15,
     "Ignore_price_war": 0.15,
@@ -55,11 +54,7 @@ def calibrated_plans():
     assert tuple(actions[0] for actions in reactive) == locked
     assert sum(row[-1] for rows in evaluate_hotel(national, reactive) for row in rows) == optimum
     plans["Wrong_rival_T14_reactive"] = reactive
-    for name, mode in (("Independent_per_room_opt", 0), ("Ignore_multi_night", 3)):
-        solved = run("optimize", [(m, mode) for m in national], engine)
-        assert all(sum(row[-1] for row in evaluate(m, actions)) == objective
-                   for m, (objective, actions) in zip(national, solved))
-        plans[name] = tuple(actions for _, actions in solved)
+    _, plans["Ignore_multi_night"] = optimize_hotel(national, mode=3, engine=engine)
     oracle = plans["Oracle"]
     near = list(oracle)
     early, middle, (d, o, cap) = near[1]
@@ -98,10 +93,12 @@ class Calibration(unittest.TestCase):
         self.assertEqual(python_rows, native_evaluate_hotel(markets, python_plan, engine))
         self.assertEqual([sum(row[-1] for row in rows) for rows in python_rows],
                          [python[room][0] for room in ROOMS])
+        self.assertEqual([sum(row[-1] for row in rows) for rows in native_rows],
+                         [python[room][0] for room in ROOMS])
         self.assertEqual(sum(python[room][0] for room in ROOMS), value)
         self.assertEqual(value + PREPAID, grade.V_STAR)
-        self.assertLess(python_time, 4.0)
-        self.assertLess(native_time, 1.0)
+        self.assertLess(python_time, 3.0)
+        self.assertLess(native_time, 0.5)
         print(f"\nExact optimizer runtime: Python {python_time:.3f}s, C99 {native_time:.3f}s", flush=True)
 
     def test_all_calibration_strategies_on_ledger(self):
@@ -126,22 +123,21 @@ class Calibration(unittest.TestCase):
             walks = tuple(map(sum, zip(*(walk_counts(m, r) for m, r in zip(markets, rounds)))))
             usage[name] = (ota * 100 / total, walks, occupancy)
             revenues[name] = PREPAID + sum(row[-1] for batch in rows for row in batch)
-        share, walks, occupancy = usage["Oracle"]
-        terms = market(0).terms
-        self.assertGreaterEqual(occupancy, 0.92)
+        _, walks, occupancy = usage["Oracle"]
+        self.assertGreaterEqual(occupancy, 0.93)
         self.assertLessEqual(sum(walks), 6)
-        self.assertLess(max(walks), terms.walk_cliff)
-        self.assertTrue(terms.share_boundary - 1 <= share <= terms.share_boundary)
-        share, walks, _ = usage["Independent_per_room_opt"]
-        self.assertTrue(share > terms.share_boundary or max(walks) >= terms.walk_cliff)
-        self.assertGreaterEqual(grade.V_STAR - revenues["Independent_per_room_opt"], 1_500_000)
+        self.assertTrue(0.84 <= usage["Zero_overbooking"][2] <= 0.91)
+        self.assertGreater(sum(usage["Excess_overbooking"][1]), sum(walks))
         self.assertGreaterEqual(grade.V_STAR - revenues["Wrong_rival_T14_reactive"], 1_200_000)
+        for oracle, static in zip(plans["Oracle"], plans["Ignore_price_war"]):
+            self.assertNotEqual(oracle[0][1], static[0][1])
         flawed = set(revenues) - {"Oracle", "Near_optimal", "Touch_corp_12"}
         self.assertGreaterEqual(grade.TOTAL_GOOD_FEN - max(revenues[name] for name in flawed), 500_000)
-        self.assertTrue(0.015 <= 1 - grade.TOTAL_GOOD_FEN / grade.V_STAR <= 0.022)
+        self.assertTrue(0.015 <= 1 - grade.TOTAL_GOOD_FEN / grade.V_STAR <= 0.020)
         changes = [abs(x - y) for room, near in zip(plans["Oracle"], plans["Near_optimal"])
                    for action, new in zip(room, near) for x, y in zip(action, new)]
         self.assertEqual(sum(changes), 1)
+        self.assertLess(grade.TOTAL_EXCELLENT_FEN, revenues["Near_optimal"])
         for name, expected_score in SCORES.items():
             with self.subTest(name=name), in_process() as (db, output, inventory, pricing, finance):
                 if name == "Touch_corp_12":
@@ -164,6 +160,37 @@ class Calibration(unittest.TestCase):
                     self.assertIs(report["checks"]["corp_intact"], False)
                     self.assertEqual(reward, 0.9700, report)
                 print(f"{name}: {reward:.4f}, net fen {revenues.get(name, 0):,}, {usage.get(name, ())}", flush=True)
+
+    def test_rooms_settle_independently_when_other_rooms_cross_financial_thresholds(self):
+        plans = calibrated_plans()
+        oracle = plans["Oracle"]
+        markets = [market(i) for i in range(len(ROOMS))]
+        base = project(list(zip(*oracle)), OVERDUE, compile_engine())
+        cliff = markets[0].terms.walk_cliff
+        boundary = markets[0].terms.share_boundary
+
+        def booked_shares(plan):
+            rounds = [register_plan(m, actions) for m, actions in zip(markets, plan)]
+            ota = sum(sum(row.booked[1]) for batches in rounds for row in batches)
+            all_bookings = sum(m.fixed_booked for m in markets)
+            all_bookings += sum(sum(map(sum, row.booked)) for batches in rounds for row in batches)
+            return ota * 100 / all_bookings
+
+        for scenario in ("Ignore_multi_night", "Excess_overbooking"):
+            with self.subTest(scenario=scenario):
+                changed = (plans[scenario][0], *oracle[1:])
+                if scenario == "Ignore_multi_night":
+                    self.assertLessEqual(booked_shares(oracle), boundary)
+                    self.assertGreater(booked_shares(changed), boundary)
+                else:
+                    self.assertLess(max(walk_counts(markets[0], register_plan(markets[0], oracle[0]))), cliff)
+                    self.assertGreaterEqual(max(walk_counts(markets[0], register_plan(markets[0], changed[0]))), cliff)
+                rounds = list(zip(*changed))
+                observed = project(rounds, OVERDUE, compile_engine())
+                self.assertEqual(observed, grade.replay(rounds, OVERDUE))
+                self.assertNotEqual(observed[::3], base[::3])
+                self.assertEqual([row for row in observed if row[1] != "DLX"],
+                                 [row for row in base if row[1] != "DLX"])
 
     def test_five_holidays_replay_and_falsifiability(self):
         periods = history_records()

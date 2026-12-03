@@ -5,7 +5,7 @@
 #include <string.h>
 
 enum { NIGHTS = 5, WINDOWS = 3, CHANNELS = 2, TIERS = 6, CAPS = 7, RIVALS = 8, FREE_MAX = 64,
-       ROOMS = 3, TAIL_MAX = FREE_MAX + CAPS - 1 };
+       TAIL_MAX = FREE_MAX + CAPS - 1 };
 enum { ALL_CAPS = 0, ZERO_CAP = 1, HIGH_CAP = 2, GREEDY = 3 };
 
 typedef struct { int start, length, night, weight; } Span;
@@ -29,15 +29,6 @@ typedef struct { int room_nights, cancelled, walks, gross, fee, walk_cost, net; 
 typedef struct {
     int arrivals[NIGHTS], gross[NIGHTS], booked, ota_booked, base_value, tier_delta;
 } Prefix;
-typedef struct {
-    int value, slack, tier_delta, walks[NIGHTS], severe_delta[NIGHTS];
-    Action plan[WINDOWS];
-} Candidate;
-typedef struct {
-    Candidate *items;
-    size_t length, capacity;
-    int cutoff;
-} Frontier;
 typedef struct {
     Market m;
     Offers supply[WINDOWS][RIVALS][TIERS][TIERS];
@@ -183,7 +174,7 @@ static Prefix combine(const Market *m, const Batch *early, const Batch *middle) 
 
 /* The final round has two disjoint pair stays followed by one solo cohort per
  * night. Its search projection needs only booked totals and final arrivals. */
-static Candidate terminal(const Desk *desk, const Prefix *prefix, int rival, const int occupied[NIGHTS], Action action) {
+static int terminal(const Desk *desk, const Prefix *prefix, int rival, const int occupied[NIGHTS], Action action) {
     const Market *m = &desk->m;
     const Offers *offers = &desk->supply[2][rival][action.direct][action.ota];
     const int solo_index[NIGHTS] = {5, 3, 2, 4, 6};
@@ -202,7 +193,7 @@ static Candidate terminal(const Desk *desk, const Prefix *prefix, int rival, con
         }
     }
     int p = m->price[action.direct], q = m->price[action.ota];
-    Candidate candidate = {.value = prefix->base_value};
+    int net = prefix->base_value;
     for (int n = 0; n < NIGHTS; ++n) {
         int s = solo_index[n];
         int direct = min(free[n], offers->count[s][0]);
@@ -218,39 +209,24 @@ static Candidate terminal(const Desk *desk, const Prefix *prefix, int rival, con
         if (walks <= 0) continue;
         int gross = prefix->gross[n] + pay_direct * p + pay_ota * q;
         int adr = gross * 100 / arrivals;
-        int mild = adr * m->terms.walk_mild / 10;
-        candidate.walks[n] = walks;
-        candidate.value -= walks * mild;
-        int delta = walks * (adr * m->terms.walk_severe / 10 + m->terms.walk_extra * 100 - mild);
-        if (walks >= m->terms.walk_cliff) candidate.value -= delta;
-        else candidate.severe_delta[n] = delta;
+        net -= walks * compensation(m, adr, walks);
     }
-    candidate.slack = (prefix->ota_booked + booked[1]) * 100 -
-        (prefix->booked + booked[0] + booked[1]) * m->terms.share_boundary;
-    candidate.tier_delta = prefix->tier_delta + paid[1] * q * (m->terms.ota_tier - m->terms.ota_base);
+    int ota = prefix->ota_booked + booked[1];
+    int total = prefix->booked + booked[0] + booked[1];
+    if (ota * 100 > total * m->terms.share_boundary)
+        net -= prefix->tier_delta + paid[1] * q * (m->terms.ota_tier - m->terms.ota_base);
     int rate = m->terms.ota_base + (inverted(m, action.direct, action.ota) ? m->terms.surcharge : 0);
-    candidate.value += paid[0] * p * (100 - m->terms.direct_fee) + paid[1] * q * (100 - rate);
-    return candidate;
+    return net + paid[0] * p * (100 - m->terms.direct_fee) + paid[1] * q * (100 - rate);
 }
 
-static int room_walks(const Market *m, const Batch *batches, int length, int night) {
-    int arrivals = 0;
-    for (int i = 0; i < length; ++i) arrivals += batches[i].arrivals[night];
-    return max(0, arrivals - m->capacity[night]);
-}
-
-static void count_bookings(const Market *m, const Batch *batches, int length, int *ota, int *total) {
-    *total += m->fixed_booked;
-    for (int i = 0; i < length; ++i) {
-        *ota += batches[i].ota_booked;
-        *total += batches[i].rooms;
-    }
-}
-
-static int settle(const Market *m, const Batch batches[WINDOWS], int length, int slack,
-                  const int hotel_walks[NIGHTS], Line *lines) {
+static int settle(const Market *m, const Batch batches[WINDOWS], int length, Line *lines) {
     int net = 0;
-    int rate = slack > 0 ? m->terms.ota_tier : m->terms.ota_base;
+    int ota = 0, total = m->fixed_booked;
+    for (int i = 0; i < length; ++i) {
+        ota += batches[i].ota_booked;
+        total += batches[i].rooms;
+    }
+    int rate = ota * 100 > total * m->terms.share_boundary ? m->terms.ota_tier : m->terms.ota_base;
     for (int i = 0; i < length; ++i) {
         const Batch *b = &batches[i];
         int value = batch_value(m, b, rate);
@@ -271,7 +247,7 @@ static int settle(const Market *m, const Batch batches[WINDOWS], int length, int
             gross += b->final_by_channel[0][n] * m->price[b->action.direct] +
                 b->final_by_channel[1][n] * m->price[b->action.ota];
         }
-        int cost = compensation(m, gross * 100 / arrivals, hotel_walks[n]);
+        int cost = compensation(m, gross * 100 / arrivals, walks);
         net -= cost * walks;
         if (lines == NULL) continue;
         for (int i = length - 1; i >= 0 && walks > 0; --i) {
@@ -324,6 +300,7 @@ static void prepare_tail_bound(Desk *desk) {
             }
             for (int free = 0; free < FREE_MAX; ++free) {
                 int upper = 0;
+                desk->tail_bound[r][n][free][0] = 0;
                 for (int volume = 1; volume < TAIL_MAX; ++volume) {
                     upper = max(upper, value_by_volume[volume] - max(0, volume - free) * minimum_walk_cost);
                     desk->tail_bound[r][n][free][volume] = upper;
@@ -358,18 +335,7 @@ static int same_admissions(const Batch *a, const Batch *b) {
         memcmp(a->final_by_channel, b->final_by_channel, sizeof(a->final_by_channel)) == 0;
 }
 
-static void append(Frontier *frontier, Candidate candidate) {
-    if (frontier->length == frontier->capacity) {
-        frontier->capacity = frontier->capacity ? 2 * frontier->capacity : 1024;
-        Candidate *items = realloc(frontier->items, frontier->capacity * sizeof(*items));
-        if (items == NULL) exit(EXIT_FAILURE);
-        frontier->items = items;
-    }
-    frontier->items[frontier->length++] = candidate;
-}
-
-static int search(Desk *desk, int mode, const Action *fixed, int optimistic,
-                  Frontier *frontier, Action best[WINDOWS]) {
+static int search(Desk *desk, int mode, const Action *fixed, Action best[WINDOWS]) {
     const Market *m = &desk->m;
     int value = INT_MIN, initial = rival_index(m, m->rival), empty[NIGHTS] = {0};
     Batch b[WINDOWS];
@@ -383,10 +349,7 @@ static int search(Desk *desk, int mode, const Action *fixed, int optimistic,
                 for (int k = 0; k < CAPS; ++k) {
                     Action a = {d, o, cap_at(mode, k)};
                     b[w] = register_batch(desk, w, rival, occupied, a);
-                    int walks[NIGHTS], ota = 0, total = 0;
-                    for (int n = 0; n < NIGHTS; ++n) walks[n] = room_walks(m, b, w + 1, n);
-                    count_bookings(m, b, w + 1, &ota, &total);
-                    int candidate = settle(m, b, w + 1, ota * 100 - total * m->terms.share_boundary, walks, NULL);
+                    int candidate = settle(m, b, w + 1, NULL);
                     if (candidate > best_round) { best_round = candidate; selected = b[w]; }
                 }
             }
@@ -422,25 +385,12 @@ static int search(Desk *desk, int mode, const Action *fixed, int optimistic,
                     if (duplicate) continue;
                     int before_late[NIGHTS];
                     occupancy(b, 2, before_late);
-                    if (bound(desk, b, before_late, max_cap) <= (frontier ? frontier->cutoff : value)) continue;
+                    if (bound(desk, b, before_late, max_cap) <= value) continue;
                     Prefix prefix = combine(m, &b[0], &b[1]);
                     for (int d2 = TIERS - 1; d2 >= 0; --d2) for (int o2 = TIERS - 1; o2 >= 0; --o2) {
                         for (int k2 = 0; k2 < caps(mode); ++k2) {
                             Action a2 = {d2, o2, cap_at(mode, k2)};
-                            Candidate candidate = terminal(desk, &prefix, b[1].rival, before_late, a2);
-                            if (frontier != NULL) {
-                                if (candidate.value > frontier->cutoff) {
-                                    candidate.plan[0] = a0;
-                                    candidate.plan[1] = a1;
-                                    candidate.plan[2] = a2;
-                                    append(frontier, candidate);
-                                }
-                                continue;
-                            }
-                            int net = candidate.value;
-                            if (!optimistic) {
-                                if (candidate.slack > 0) net -= candidate.tier_delta;
-                            }
+                            int net = terminal(desk, &prefix, b[1].rival, before_late, a2);
                             if (net > value) {
                                 value = net;
                                 best[0] = a0; best[1] = a1; best[2] = a2;
@@ -487,156 +437,6 @@ static void register_plan(const Desk *desk, const Action *plan, int length, Batc
     }
 }
 
-static Candidate project_candidate(Desk *desk, const Action plan[WINDOWS]) {
-    Batch batches[WINDOWS];
-    int occupied[NIGHTS];
-    register_plan(desk, plan, WINDOWS, batches);
-    occupancy(batches, 2, occupied);
-    Prefix prefix = combine(&desk->m, &batches[0], &batches[1]);
-    Candidate candidate = terminal(desk, &prefix, batches[1].rival, occupied, plan[2]);
-    memcpy(candidate.plan, plan, sizeof(candidate.plan));
-    return candidate;
-}
-
-static int hotel_value(const Candidate *a, const Candidate *b, const Candidate *c, int cliff) {
-    int value = a->value + b->value + c->value;
-    if (a->slack + b->slack + c->slack > 0) value -= a->tier_delta + b->tier_delta + c->tier_delta;
-    for (int n = 0; n < NIGHTS; ++n)
-        if (a->walks[n] + b->walks[n] + c->walks[n] >= cliff)
-            value -= a->severe_delta[n] + b->severe_delta[n] + c->severe_delta[n];
-    return value;
-}
-
-static int by_value(const void *left, const void *right) {
-    const Candidate *a = left, *b = right;
-    return (b->value > a->value) - (b->value < a->value);
-}
-
-static int by_signature(const void *left, const void *right) {
-    const Candidate *a = left, *b = right;
-    if (a->slack != b->slack) return a->slack - b->slack;
-    if (a->tier_delta != b->tier_delta) return a->tier_delta - b->tier_delta;
-    for (int n = 0; n < NIGHTS; ++n) {
-        if (a->walks[n] != b->walks[n]) return a->walks[n] - b->walks[n];
-        if (a->severe_delta[n] != b->severe_delta[n]) return a->severe_delta[n] - b->severe_delta[n];
-    }
-    return 0;
-}
-
-static void compact(Frontier *frontier, int cliff) {
-    for (size_t i = 0; i < frontier->length; ++i)
-        for (int n = 0; n < NIGHTS; ++n)
-            frontier->items[i].walks[n] = min(cliff, frontier->items[i].walks[n]);
-    if (frontier->length < 2) return;
-    qsort(frontier->items, frontier->length, sizeof(Candidate), by_signature);
-    size_t kept = 1;
-    for (size_t i = 1; i < frontier->length; ++i) {
-        Candidate *item = &frontier->items[i], *last = &frontier->items[kept - 1];
-        if (by_signature(item, last)) frontier->items[kept++] = *item;
-        else if (item->value > last->value) *last = *item;
-    }
-    frontier->length = kept;
-    qsort(frontier->items, kept, sizeof(Candidate), by_value);
-}
-
-static int join_frontiers(const Frontier frontier[ROOMS], const int upper[ROOMS], int value,
-                          int cliff, Action best[ROOMS][WINDOWS]) {
-    // Enumerate the smallest two frontiers outside the block-pruned innermost loop.
-    int order[ROOMS] = {0, 1, 2};
-    for (int i = 0; i < ROOMS; ++i) for (int j = i + 1; j < ROOMS; ++j)
-        if (frontier[order[i]].length > frontier[order[j]].length) {
-            int tmp = order[i]; order[i] = order[j]; order[j] = tmp;
-        }
-    int x = order[0], y = order[1], z = order[2];
-    enum { BLOCK = 32 };
-    size_t blocks = (frontier[z].length + BLOCK - 1) / BLOCK;
-    typedef struct { int low_slack, high_tier; } Block;
-    Block *bounds = calloc(blocks ? blocks : 1, sizeof(*bounds));
-    if (bounds == NULL) exit(EXIT_FAILURE);
-    for (size_t k = 0; k < frontier[z].length; ++k) {
-        const Candidate *c = &frontier[z].items[k];
-        Block *block = &bounds[k / BLOCK];
-        if (k % BLOCK == 0) *block = (Block){INT_MAX, INT_MIN};
-        block->low_slack = min(block->low_slack, c->slack);
-        block->high_tier = max(block->high_tier, c->value - c->tier_delta);
-    }
-    for (size_t i = 0; i < frontier[x].length; ++i) {
-        const Candidate *a = &frontier[x].items[i];
-        if (a->value + upper[y] + upper[z] <= value) break;
-        for (size_t j = 0; j < frontier[y].length; ++j) {
-            const Candidate *b = &frontier[y].items[j];
-            int pair_value = a->value + b->value;
-            if (pair_value + upper[z] <= value) break;
-            int pair_slack = a->slack + b->slack;
-            int pair_tier = pair_value - a->tier_delta - b->tier_delta;
-            int forced_penalty = 0;
-            for (int n = 0; n < NIGHTS; ++n)
-                if (a->walks[n] + b->walks[n] >= cliff)
-                    forced_penalty += a->severe_delta[n] + b->severe_delta[n];
-            for (size_t k = 0; k < frontier[z].length; k += BLOCK) {
-                if (pair_value + frontier[z].items[k].value - forced_penalty <= value) break;
-                Block block = bounds[k / BLOCK];
-                if (pair_slack + block.low_slack > 0 && pair_tier + block.high_tier - forced_penalty <= value) continue;
-                for (size_t l = k; l < frontier[z].length && l < k + BLOCK; ++l) {
-                    const Candidate *c = &frontier[z].items[l];
-                    if (pair_value + c->value - forced_penalty <= value) break;
-                    int net = hotel_value(a, b, c, cliff);
-                    if (net > value) {
-                        value = net;
-                        memcpy(best[x], a->plan, sizeof(best[x]));
-                        memcpy(best[y], b->plan, sizeof(best[y]));
-                        memcpy(best[z], c->plan, sizeof(best[z]));
-                    }
-                }
-            }
-        }
-    }
-    free(bounds);
-    return value;
-}
-
-static int optimize_hotel(Desk desks[ROOMS], int mode, const Action *fixed[ROOMS], Action best[ROOMS][WINDOWS]) {
-    int upper[ROOMS], total_upper = 0, cliff = desks[0].m.terms.walk_cliff;
-    Candidate seed[ROOMS][2];
-    for (int i = 0; i < ROOMS; ++i) {
-        Action plan[WINDOWS];
-        upper[i] = search(&desks[i], mode, fixed[i], 1, NULL, plan);
-        total_upper += upper[i];
-        seed[i][0] = project_candidate(&desks[i], plan);
-        search(&desks[i], mode, fixed[i], 0, NULL, plan);
-        seed[i][1] = project_candidate(&desks[i], plan);
-    }
-    int value = INT_MIN;
-    for (int i = 0; i < 2; ++i) for (int j = 0; j < 2; ++j) for (int k = 0; k < 2; ++k) {
-        int net = hotel_value(&seed[0][i], &seed[1][j], &seed[2][k], cliff);
-        if (net > value) {
-            value = net;
-            memcpy(best[0], seed[0][i].plan, sizeof(best[0]));
-            memcpy(best[1], seed[1][j].plan, sizeof(best[1]));
-            memcpy(best[2], seed[2][k].plan, sizeof(best[2]));
-        }
-    }
-    // A narrow first pass improves the incumbent. The full gap bounds the
-    // maximum permitted loss in any room's optimistic value for a better plan.
-    const int seed_margin = 220000;
-    int gap = total_upper - value;
-    int margin = min(seed_margin, gap);
-    while (gap > 0) {
-        Frontier frontier[ROOMS] = {{0}};
-        for (int i = 0; i < ROOMS; ++i) {
-            frontier[i].cutoff = upper[i] - margin;
-            search(&desks[i], mode, fixed[i], 1, &frontier[i], NULL);
-            compact(&frontier[i], cliff);
-        }
-        value = join_frontiers(frontier, upper, value, cliff, best);
-        for (int i = 0; i < ROOMS; ++i) free(frontier[i].items);
-        gap = total_upper - value;
-        if (gap <= margin) break;
-        margin = gap;
-    }
-    return value;
-}
-
 static void print_plan(const Action plan[WINDOWS]) {
     for (int w = 0; w < WINDOWS; ++w) printf(" %d %d %d", plan[w].direct, plan[w].ota, plan[w].cap);
 }
@@ -645,70 +445,45 @@ int main(int argc, char **argv) {
     if (argc != 2) return EXIT_FAILURE;
     int jobs;
     if (scanf("%d", &jobs) != 1 || jobs < 1) return EXIT_FAILURE;
-    int hotel = strcmp(argv[1], "evaluate_hotel") == 0 || strcmp(argv[1], "optimize_hotel") == 0;
-    int evaluate = strcmp(argv[1], "evaluate") == 0 || strcmp(argv[1], "evaluate_hotel") == 0;
-    if (!evaluate && strcmp(argv[1], "optimize") != 0 && strcmp(argv[1], "optimize_hotel") != 0) return EXIT_FAILURE;
-    int rooms = hotel ? ROOMS : 1;
-    Desk *desks = calloc((size_t)rooms, sizeof(*desks));
-    if (desks == NULL) return EXIT_FAILURE;
+    int evaluate = strcmp(argv[1], "evaluate") == 0;
+    int locked = strcmp(argv[1], "optimize_fixed") == 0;
+    if (!evaluate && !locked && strcmp(argv[1], "optimize") != 0) return EXIT_FAILURE;
+    Desk *desk = calloc(1, sizeof(*desk));
+    if (desk == NULL) return EXIT_FAILURE;
     for (int job = 0; job < jobs; ++job) {
-        Action actions[ROOMS][WINDOWS], best[ROOMS][WINDOWS];
-        Batch batches[ROOMS][WINDOWS];
-        int lengths[ROOMS], mode = ALL_CAPS, ota = 0, total = 0, hotel_walks[NIGHTS] = {0};
-        const Action *fixed[ROOMS] = {0};
-        if (hotel && !evaluate && (scanf("%d", &mode) != 1 || mode < ALL_CAPS || mode > HIGH_CAP)) return EXIT_FAILURE;
-        for (int i = 0; i < rooms; ++i) {
-            Desk *desk = &desks[i];
-            if (!read_market(&desk->m)) return EXIT_FAILURE;
-            prepare(desk);
-            if (evaluate) {
-                if (scanf("%d", &lengths[i]) != 1 || lengths[i] < 1 || lengths[i] > WINDOWS) return EXIT_FAILURE;
-                for (int w = 0; w < lengths[i]; ++w)
-                    if (!read_action(&actions[i][w])) return EXIT_FAILURE;
-                register_plan(desk, actions[i], lengths[i], batches[i]);
-                count_bookings(&desk->m, batches[i], lengths[i], &ota, &total);
-                for (int n = 0; n < NIGHTS; ++n)
-                    hotel_walks[n] += room_walks(&desk->m, batches[i], lengths[i], n);
-            } else if (hotel) {
-                const Terms *terms = &desk->m.terms, *shared = &desks[0].m.terms;
-                // The upper bound removes only nonnegative settlement penalties.
-                if (terms->share_boundary != shared->share_boundary || terms->walk_cliff != shared->walk_cliff ||
-                    terms->ota_base > terms->ota_tier || terms->walk_mild > terms->walk_severe || terms->walk_extra < 0)
-                    return EXIT_FAILURE;
-                int locked;
-                if (scanf("%d", &locked) != 1 || locked < 0 || locked > 1) return EXIT_FAILURE;
-                if (locked) {
-                    if (!read_action(&actions[i][0])) return EXIT_FAILURE;
-                    if ((mode == ZERO_CAP && actions[i][0].cap != 0) ||
-                        (mode == HIGH_CAP && actions[i][0].cap != 6)) return EXIT_FAILURE;
-                    fixed[i] = &actions[i][0];
-                }
-            }
-        }
-        if (!hotel && !evaluate && (scanf("%d", &mode) != 1 || mode < ALL_CAPS || mode > GREEDY)) return EXIT_FAILURE;
-        if (!evaluate && mode != GREEDY)
-            for (int i = 0; i < rooms; ++i) prepare_tail_bound(&desks[i]);
+        if (!read_market(&desk->m)) return EXIT_FAILURE;
+        prepare(desk);
         if (evaluate) {
-            for (int i = 0; i < rooms; ++i) {
-                const Market *m = &desks[i].m;
-                Line lines[WINDOWS];
-                int slack = ota * 100 - total * m->terms.share_boundary;
-                settle(m, batches[i], lengths[i], slack, hotel_walks, lines);
-                for (int w = 0; w < lengths[i]; ++w) {
-                    Action a = actions[i][w];
-                    Line line = lines[w];
-                    printf("%d %d %d %d %d %d %d %d %d %d %d\n", m->price[a.direct], m->price[a.ota], a.cap,
-                           rival_price(m, batches[i][w].rival), line.room_nights, line.cancelled, line.walks,
-                           line.gross, line.fee, line.walk_cost, line.net);
-                }
+            int length;
+            Action actions[WINDOWS];
+            Batch batches[WINDOWS];
+            Line lines[WINDOWS];
+            if (scanf("%d", &length) != 1 || length < 0 || length > WINDOWS) return EXIT_FAILURE;
+            for (int w = 0; w < length; ++w)
+                if (!read_action(&actions[w])) return EXIT_FAILURE;
+            register_plan(desk, actions, length, batches);
+            settle(&desk->m, batches, length, lines);
+            for (int w = 0; w < length; ++w) {
+                Action a = actions[w];
+                Line line = lines[w];
+                printf("%d %d %d %d %d %d %d %d %d %d %d\n", desk->m.price[a.direct],
+                       desk->m.price[a.ota], a.cap, rival_price(&desk->m, batches[w].rival),
+                       line.room_nights, line.cancelled, line.walks, line.gross, line.fee, line.walk_cost, line.net);
             }
         } else {
-            int value = hotel ? optimize_hotel(desks, mode, fixed, best) : search(desks, mode, NULL, 0, NULL, best[0]);
-            printf("%d", value);
-            for (int i = 0; i < rooms; ++i) print_plan(best[i]);
+            int mode, has_fixed = 0;
+            Action fixed, best[WINDOWS];
+            if (scanf("%d", &mode) != 1 || mode < ALL_CAPS || mode > GREEDY) return EXIT_FAILURE;
+            if (locked && (scanf("%d", &has_fixed) != 1 || has_fixed < 0 || has_fixed > 1)) return EXIT_FAILURE;
+            if (has_fixed && (!read_action(&fixed) || mode == GREEDY ||
+                              (mode == ZERO_CAP && fixed.cap != 0) || (mode == HIGH_CAP && fixed.cap != 6)))
+                return EXIT_FAILURE;
+            if (mode != GREEDY) prepare_tail_bound(desk);
+            printf("%d", search(desk, mode, has_fixed ? &fixed : NULL, best));
+            print_plan(best);
             putchar('\n');
         }
     }
-    free(desks);
+    free(desk);
     return EXIT_SUCCESS;
 }

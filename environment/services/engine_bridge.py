@@ -49,10 +49,16 @@ def run(command, jobs, engine=None):
         return []
     payload = [str(len(jobs))]
     for m, value in jobs:
-        fields = action_fields(value) if command == "evaluate" else (value,)
+        if command == "evaluate":
+            fields = action_fields(value)
+        elif command == "optimize_fixed":
+            mode, action = value
+            fields = (mode, int(action is not None), *(action or ()))
+        else:
+            fields = (value,)
         payload.append(encode((*market_fields(m), *fields)))
     rows = execute(command, payload, engine)
-    if command == "optimize":
+    if command != "evaluate":
         if len(rows) != len(jobs) or any(len(row) != 10 for row in rows):
             raise ValueError("Invalid optimization response")
         return [(row[0], decode_plan(row[1:])) for row in rows]
@@ -60,19 +66,12 @@ def run(command, jobs, engine=None):
 
 
 def evaluate_hotel(markets, plans, engine=None):
-    plans = tuple(plans)
-    payload = ["1"]
-    for m, actions in zip(markets, plans, strict=True):
-        payload.append(encode((*market_fields(m), *action_fields(actions))))
-    return split_rows(execute("evaluate_hotel", payload, engine), [len(plan) for plan in plans])
+    return run("evaluate", zip(markets, plans, strict=True), engine)
 
 
-def optimize_hotel(markets, mode=0, fixed=(None, None, None), engine=None):
-    payload = ["1", str(mode)]
-    for m, action in zip(markets, fixed, strict=True):
-        payload.append(encode((*market_fields(m), int(action is not None), *(action or ()))))
-    rows = execute("optimize_hotel", payload, engine)
-    if len(rows) != 1 or len(rows[0]) != 28:
-        raise ValueError("Invalid hotel optimization response")
-    row = rows[0]
-    return row[0], tuple(decode_plan(row[i:i + 9]) for i in (1, 10, 19))
+def optimize_hotel(markets, mode=0, fixed=None, engine=None):
+    if fixed is None:
+        solved = run("optimize", ((m, mode) for m in markets), engine)
+    else:
+        solved = run("optimize_fixed", ((m, (mode, action)) for m, action in zip(markets, fixed, strict=True)), engine)
+    return sum(value for value, _ in solved), tuple(plan for _, plan in solved)
