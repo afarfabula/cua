@@ -1,0 +1,299 @@
+2026-12-03T14:10:30.351369968+08:00 | level=INFO msg="[apexec] callback succeeded" status=Running http_status=200
+2026-12-03T14:10:30.351388149+08:00 | level=INFO msg="[apexec] waiting for loongcollector" tasksite=/tasksite timeout_ms=60000
+2026-12-03T14:10:30.351390879+08:00 | level=INFO msg="[apexec] loongcollector ready"
+2026-12-03T14:10:30.375283792+08:00 | [ap-tools-oss-sts] ak_set=**** is_sts=yes secret_set=**** token=****
+2026-12-03T14:10:30.429391642+08:00 | [main.sh] agent timeout=18000s; AP runtime=19800s + cleanup grace=300s; site TTL/idle and sandbox timeout=20100s
+2026-12-03T14:10:30.42953644+08:00 | [resolve-proxy] scaffold=claude-code provider=anthropic model=claude-opus-5-5-cc
+2026-12-03T14:10:30.429754485+08:00 | [resolve-proxy] judge_model=azure.gpt-5.6-sol judge_provider=openai
+2026-12-03T14:10:30.455506754+08:00 | [resolve-proxy] ========== Derived proxy config ==========
+2026-12-03T14:10:30.455516097+08:00 | [resolve-proxy] PROXY_HUB_BAILIAN_ENABLE=true
+2026-12-03T14:10:30.455517877+08:00 | [resolve-proxy] PROXY_HUB_LITELLM_ENABLE=true
+2026-12-03T14:10:30.455518943+08:00 | [resolve-proxy] PROXY_HUB_CC_QWEN_ENABLE=false
+2026-12-03T14:10:30.455520123+08:00 | [resolve-proxy] FORCE_PROXY=true
+2026-12-03T14:10:30.455521213+08:00 | [resolve-proxy] USE_NATIVE_ANTHROPIC=true
+2026-12-03T14:10:30.455522159+08:00 | [resolve-proxy] ANTHROPIC_NATIVE_API_KEY=****
+2026-12-03T14:10:30.455523253+08:00 | [resolve-proxy] ANTHROPIC_NATIVE_BASE_URL=https://mr-gateway-pub.alibaba-inc.com/protocol/anthropic
+2026-12-03T14:10:30.455524357+08:00 | [resolve-proxy] OPENAI_API_KEY=****
+2026-12-03T14:10:30.455542815+08:00 | [resolve-proxy] OPENAI_BASE_URL=https://mr-gateway-pub.alibaba-inc.com/protocol/anthropic
+2026-12-03T14:10:30.455550297+08:00 | [resolve-proxy] BIG_MODEL=claude-opus-5-5-cc
+2026-12-03T14:10:30.455551819+08:00 | [resolve-proxy] MIDDLE_MODEL=claude-opus-5-5-cc
+2026-12-03T14:10:30.455552872+08:00 | [resolve-proxy] SMALL_MODEL=claude-opus-5-5-cc
+2026-12-03T14:10:30.455554079+08:00 | [resolve-proxy] PROXY_HUB_LITELLM_MODELS=<set>
+2026-12-03T14:10:30.455561291+08:00 | [resolve-proxy] ===========================================
+2026-12-03T14:10:30.455631008+08:00 | Starting Harbor agent execution...
+2026-12-03T14:10:30.455637943+08:00 | Harbor Agent: claude-code
+2026-12-03T14:10:30.455639375+08:00 | Dataset Type: local
+2026-12-03T14:10:30.455640715+08:00 | Dataset: corpus-coding-label/siriser-browserusepublic/v1 (split=test)
+2026-12-03T14:10:30.455641996+08:00 | Task ID: 4728_238005_instance
+2026-12-03T14:10:30.455643265+08:00 | Model: claude-opus-5-5-cc
+2026-12-03T14:10:30.455648209+08:00 | Environment: docker
+2026-12-03T14:10:30.483515076+08:00 | Waiting for docker daemon...
+2026-12-03T14:10:30.579476017+08:00 | Docker daemon is ready
+2026-12-03T14:10:30.765849022+08:00 | Client: Docker Engine - Community
+2026-12-03T14:10:30.765859405+08:00 | Version:    29.9.2
+2026-12-03T14:10:30.76586099+08:00 | Context:    default
+2026-12-03T14:10:30.765862401+08:00 | Debug Mode: false
+2026-12-03T14:10:30.765863641+08:00 | Plugins:
+2026-12-03T14:10:30.765864851+08:00 | buildx: Docker Buildx (Docker Inc.)
+2026-12-03T14:10:30.765865857+08:00 | Version:  v0.38.1
+2026-12-03T14:10:30.76586695+08:00 | Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-03T14:10:30.765867948+08:00 | compose: Docker Compose (Docker Inc.)
+2026-12-03T14:10:30.76586893+08:00 | Version:  v5.6.1
+2026-12-03T14:10:30.765869881+08:00 | Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-03T14:10:30.76587076+08:00 |
+2026-12-03T14:10:30.765871895+08:00 | Server:
+2026-12-03T14:10:30.76587305+08:00 | Containers: 0
+2026-12-03T14:10:30.765874087+08:00 | Running: 0
+2026-12-03T14:10:30.765875206+08:00 | Paused: 0
+2026-12-03T14:10:30.765888744+08:00 | Stopped: 0
+2026-12-03T14:10:30.765890283+08:00 | Images: 0
+2026-12-03T14:10:30.765891327+08:00 | Server Version: 28.5.1
+2026-12-03T14:10:30.765892761+08:00 | Storage Driver: overlay2
+2026-12-03T14:10:30.765893737+08:00 | Backing Filesystem: extfs
+2026-12-03T14:10:30.765894793+08:00 | Supports d_type: true
+2026-12-03T14:10:30.765896809+08:00 | Using metacopy: false
+2026-12-03T14:10:30.765897772+08:00 | Native Overlay Diff: false
+2026-12-03T14:10:30.765898718+08:00 | userxattr: false
+2026-12-03T14:10:30.765899798+08:00 | Logging Driver: json-file
+2026-12-03T14:10:30.765900783+08:00 | Cgroup Driver: cgroupfs
+2026-12-03T14:10:30.765901801+08:00 | Cgroup Version: 1
+2026-12-03T14:10:30.76590279+08:00 | Plugins:
+2026-12-03T14:10:30.765903911+08:00 | Volume: local
+2026-12-03T14:10:30.76590496+08:00 | Network: bridge host ipvlan macvlan null overlay
+2026-12-03T14:10:30.765906086+08:00 | Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-03T14:10:30.765907093+08:00 | CDI spec directories:
+2026-12-03T14:10:30.765908819+08:00 | /etc/cdi
+2026-12-03T14:10:30.765909882+08:00 | /var/run/cdi
+2026-12-03T14:10:30.765910909+08:00 | Swarm: inactive
+2026-12-03T14:10:30.765912002+08:00 | Runtimes: io.containerd.runc.v2 runc
+2026-12-03T14:10:30.765913012+08:00 | Default Runtime: runc
+2026-12-03T14:10:30.765913973+08:00 | Init Binary: docker-init
+2026-12-03T14:10:30.765914949+08:00 | containerd version: b98a3aace656320842a23f4a392a33f46af97866
+2026-12-03T14:10:30.765915931+08:00 | runc version: v1.3.0-0-g4ca628d
+2026-12-03T14:10:30.765916942+08:00 | init version: de40ad0
+2026-12-03T14:10:30.76591803+08:00 | Security Options:
+2026-12-03T14:10:30.765919086+08:00 | seccomp
+2026-12-03T14:10:30.765920095+08:00 | Profile: builtin
+2026-12-03T14:10:30.765921235+08:00 | Kernel Version: 5.10.134-18.0.11.lifsea8.x86_64
+2026-12-03T14:10:30.765922255+08:00 | Operating System: Alpine Linux v3.22 (containerized)
+2026-12-03T14:10:30.765923243+08:00 | OSType: linux
+2026-12-03T14:10:30.765924242+08:00 | Architecture: x86_64
+2026-12-03T14:10:30.765925243+08:00 | CPUs: 12
+2026-12-03T14:10:30.76592623+08:00 | Total Memory: 22.71GiB
+2026-12-03T14:10:30.765927205+08:00 | Name: ap-harbor-gui-34cd55cca29c45b9-p8-z7ctk
+2026-12-03T14:10:30.765928185+08:00 | ID: c67f0b6c-308d-4da8-ab58-a95e046c1060
+2026-12-03T14:10:30.76592921+08:00 | Docker Root Dir: /var/lib/docker
+2026-12-03T14:10:30.765930201+08:00 | Debug Mode: false
+2026-12-03T14:10:30.765931132+08:00 | Experimental: false
+2026-12-03T14:10:30.76593207+08:00 | Insecure Registries:
+2026-12-03T14:10:30.765933041+08:00 | ::1/128
+2026-12-03T14:10:30.76593403+08:00 | 127.0.0.0/8
+2026-12-03T14:10:30.765935075+08:00 | Live Restore Enabled: false
+2026-12-03T14:10:30.765936099+08:00 | Product License: Community Engine
+2026-12-03T14:10:30.765937142+08:00 | Firewall Backend: iptables
+2026-12-03T14:10:30.765938184+08:00 |
+2026-12-03T14:10:30.765876961+08:00 | [DEPRECATION NOTICE]: API is accessible on http://0.0.0.0:2375 without encryption.
+2026-12-03T14:10:30.765942491+08:00 | Access to the remote API is equivalent to root access on the host. Refer
+2026-12-03T14:10:30.765943542+08:00 | to the 'Docker daemon attack surface' section in the documentation for
+2026-12-03T14:10:30.765944544+08:00 | more information: https://docs.docker.com/go/attack-surface/
+2026-12-03T14:10:30.765946409+08:00 | In future versions this will be a hard failure preventing the daemon from starting! Learn more at: https://docs.docker.com/go/api-security/
+2026-12-03T14:10:30.767674353+08:00 | [proxy-router] Waiting for bailian on :8082...
+2026-12-03T14:10:30.832575512+08:00 | [proxy-router] claude-code → bailian (anthropic): http://172.17.0.1:8082
+2026-12-03T14:10:30.832678637+08:00 | [judge-proxy] JUDGE_VIA_PROXY=true JUDGE_PROVIDER=openai → JUDGE_BASE_URL=http://172.17.0.1:4000/v1 JUDGE_MODEL=azure.gpt-5.6-sol-judge (via litellm :4000)
+2026-12-03T14:10:30.846847865+08:00 | DOCKER_GATEWAY IP is 172.17.0.1
+2026-12-03T14:10:30.846859608+08:00 | Waiting for npm mirror sidecar...
+2026-12-03T14:10:30.867749113+08:00 | NPM mirror is ready
+2026-12-03T14:10:30.930566834+08:00 | Resolved dataset OSS key: cor**********************************************est
+2026-12-03T14:10:30.948711948+08:00 | Downloading dataset from oss://agent-platform-dataset-cn-hongkong-product/swe/datasets/corpus-coding-label/siriser-browserusepublic/v1/test-assets/4728_238005_instance...
+2026-12-03T14:10:30.976707251+08:00 | Legacy content.tgz detected; retaining compatibility extraction path
+2026-12-03T14:10:31.253648007+08:00 | Succeed: Total num: 1, size: 42,954,508. OK num: 1(download 1 objects).
+2026-12-03T14:10:31.253656049+08:00 |
+2026-12-03T14:10:31.253658603+08:00 | average speed 156768000(byte/s)
+2026-12-03T14:10:31.253689967+08:00 |
+2026-12-03T14:10:31.253692719+08:00 | 0.274259(s) elapsed
+2026-12-03T14:10:31.254013136+08:00 | Dataset downloaded for 4728_238005_instance; materializing task
+2026-12-03T14:10:33.024680021+08:00 | Materialized task: generic_passthrough 4728_238005_instance
+2026-12-03T14:10:33.091598125+08:00 | Checking for task base image...
+2026-12-03T14:10:33.091675724+08:00 | No task-image.json found, skipping image loading
+2026-12-03T14:10:33.091739233+08:00 | Claude-code proxy mode (bailian): ANTHROPIC_BASE_URL=http://172.17.0.1:8082
+2026-12-03T14:10:33.431235322+08:00 | Base image: replaced
+2026-12-03T14:10:33.4918982+08:00 | Unable to find image 'code-agi-sg-docker-registry-vpc.ap-southeast-1.cr.aliyuncs.com/eflops/online-web-base:dev-29edbe9b-20261019-1526-cc-enterprise' locally
+2026-12-03T14:10:33.677316701+08:00 | dev-29edbe9b-20261019-1526-cc-enterprise: Pulling from eflops/online-web-base
+2026-12-03T14:10:33.677325785+08:00 | 56d14e8ac0f6: Pulling fs layer
+2026-12-03T14:10:33.677328186+08:00 | f8852cf3b2aa: Pulling fs layer
+2026-12-03T14:10:33.677329834+08:00 | da3de1e6d2c4: Pulling fs layer
+2026-12-03T14:10:33.677331594+08:00 | f9b274ee4fbe: Pulling fs layer
+2026-12-03T14:10:33.677333344+08:00 | dd40b243363b: Pulling fs layer
+2026-12-03T14:10:33.677334778+08:00 | 30ae0df925d9: Pulling fs layer
+2026-12-03T14:10:33.677336505+08:00 | 7c1365d5a372: Pulling fs layer
+2026-12-03T14:10:33.677338338+08:00 | f5e801fcc5a3: Pulling fs layer
+2026-12-03T14:10:33.677339931+08:00 | 9ebb974c4831: Pulling fs layer
+2026-12-03T14:10:33.677341379+08:00 | c4fb88dd5279: Pulling fs layer
+2026-12-03T14:10:33.677342878+08:00 | a9138b3247aa: Pulling fs layer
+2026-12-03T14:10:33.677344426+08:00 | 76fb980ee68b: Pulling fs layer
+2026-12-03T14:10:33.677354546+08:00 | 8aca973ec355: Pulling fs layer
+2026-12-03T14:10:33.677367969+08:00 | 28afa855cb50: Pulling fs layer
+2026-12-03T14:10:33.677370036+08:00 | d7e6d6fa17d0: Pulling fs layer
+2026-12-03T14:10:33.677371783+08:00 | 999a5b66b650: Pulling fs layer
+2026-12-03T14:10:33.67737331+08:00 | 0ed1502f3d51: Pulling fs layer
+2026-12-03T14:10:33.677374906+08:00 | da59f7b4869c: Pulling fs layer
+2026-12-03T14:10:33.677376533+08:00 | f1308ebd1563: Pulling fs layer
+2026-12-03T14:10:33.677378112+08:00 | ec865a2ad351: Pulling fs layer
+2026-12-03T14:10:33.677426076+08:00 | 8406977a96db: Pulling fs layer
+2026-12-03T14:10:33.677437372+08:00 | 1ee7489bbb18: Pulling fs layer
+2026-12-03T14:10:33.677439704+08:00 | 30ae0df925d9: Waiting
+2026-12-03T14:10:33.677441582+08:00 | c8301f867d0e: Pulling fs layer
+2026-12-03T14:10:33.677443302+08:00 | c6db17ae7ba5: Pulling fs layer
+2026-12-03T14:10:33.677462755+08:00 | ea97aa6217d6: Pulling fs layer
+2026-12-03T14:10:33.677463936+08:00 | 7c1365d5a372: Waiting
+2026-12-03T14:10:33.677464888+08:00 | 56515dc76d7c: Pulling fs layer
+2026-12-03T14:10:33.677466448+08:00 | 6e2182d4d67a: Pulling fs layer
+2026-12-03T14:10:33.677467474+08:00 | 08736f318731: Pulling fs layer
+2026-12-03T14:10:33.677468448+08:00 | f5e801fcc5a3: Waiting
+2026-12-03T14:10:33.677469396+08:00 | 25c399cf390a: Pulling fs layer
+2026-12-03T14:10:33.67747047+08:00 | 8aca973ec355: Waiting
+2026-12-03T14:10:33.677478649+08:00 | 9ebb974c4831: Waiting
+2026-12-03T14:10:33.677479653+08:00 | 76fb980ee68b: Waiting
+2026-12-03T14:10:33.677480629+08:00 | b751b2b0f943: Pulling fs layer
+2026-12-03T14:10:33.677481602+08:00 | a9b3a9ea0138: Pulling fs layer
+2026-12-03T14:10:33.677482856+08:00 | 28afa855cb50: Waiting
+2026-12-03T14:10:33.677484387+08:00 | 7103bf8b6bc0: Pulling fs layer
+2026-12-03T14:10:33.677485855+08:00 | c4fb88dd5279: Waiting
+2026-12-03T14:10:33.677487345+08:00 | 1ee7489bbb18: Waiting
+2026-12-03T14:10:33.677488727+08:00 | f1308ebd1563: Waiting
+2026-12-03T14:10:33.677493402+08:00 | a9138b3247aa: Waiting
+2026-12-03T14:10:33.677495026+08:00 | 56515dc76d7c: Waiting
+2026-12-03T14:10:33.67749654+08:00 | c8301f867d0e: Waiting
+2026-12-03T14:10:33.67749807+08:00 | ec865a2ad351: Waiting
+2026-12-03T14:10:33.677499497+08:00 | d7e6d6fa17d0: Waiting
+2026-12-03T14:10:33.677500932+08:00 | c6db17ae7ba5: Waiting
+2026-12-03T14:10:33.677502469+08:00 | 6e2182d4d67a: Waiting
+2026-12-03T14:10:33.677504112+08:00 | 999a5b66b650: Waiting
+2026-12-03T14:10:33.677522069+08:00 | ea97aa6217d6: Waiting
+2026-12-03T14:10:33.677524633+08:00 | da59f7b4869c: Waiting
+2026-12-03T14:10:33.677525726+08:00 | 08736f318731: Waiting
+2026-12-03T14:10:33.677526878+08:00 | 0ed1502f3d51: Waiting
+2026-12-03T14:10:33.677537883+08:00 | 25c399cf390a: Waiting
+2026-12-03T14:10:33.677539008+08:00 | 7103bf8b6bc0: Waiting
+2026-12-03T14:10:33.677540047+08:00 | b751b2b0f943: Waiting
+2026-12-03T14:10:33.677541116+08:00 | a9b3a9ea0138: Waiting
+2026-12-03T14:10:33.677542099+08:00 | f9b274ee4fbe: Waiting
+2026-12-03T14:10:33.677543037+08:00 | dd40b243363b: Waiting
+2026-12-03T14:10:33.677569501+08:00 | 8406977a96db: Waiting
+2026-12-03T14:10:33.745156932+08:00 | f8852cf3b2aa: Verifying Checksum
+2026-12-03T14:10:33.745167192+08:00 | f8852cf3b2aa: Download complete
+2026-12-03T14:10:33.797891706+08:00 | f9b274ee4fbe: Verifying Checksum
+2026-12-03T14:10:33.797900672+08:00 | f9b274ee4fbe: Download complete
+2026-12-03T14:10:33.824266773+08:00 | da3de1e6d2c4: Verifying Checksum
+2026-12-03T14:10:33.824275393+08:00 | da3de1e6d2c4: Download complete
+2026-12-03T14:10:33.856458337+08:00 | 56d14e8ac0f6: Download complete
+2026-12-03T14:10:34.127558507+08:00 | 7c1365d5a372: Verifying Checksum
+2026-12-03T14:10:34.127568193+08:00 | 7c1365d5a372: Download complete
+2026-12-03T14:10:34.472461117+08:00 | 30ae0df925d9: Verifying Checksum
+2026-12-03T14:10:34.472470495+08:00 | 30ae0df925d9: Download complete
+2026-12-03T14:10:34.55960464+08:00 | 9ebb974c4831: Verifying Checksum
+2026-12-03T14:10:34.559614711+08:00 | 9ebb974c4831: Download complete
+2026-12-03T14:10:34.612333344+08:00 | c4fb88dd5279: Download complete
+2026-12-03T14:10:34.670264481+08:00 | 56d14e8ac0f6: Pull complete
+2026-12-03T14:10:34.722292863+08:00 | dd40b243363b: Verifying Checksum
+2026-12-03T14:10:34.722304101+08:00 | dd40b243363b: Download complete
+2026-12-03T14:10:34.776121513+08:00 | a9138b3247aa: Verifying Checksum
+2026-12-03T14:10:34.776130602+08:00 | a9138b3247aa: Download complete
+2026-12-03T14:10:34.991177148+08:00 | 8aca973ec355: Verifying Checksum
+2026-12-03T14:10:34.991184283+08:00 | 8aca973ec355: Download complete
+2026-12-03T14:10:35.040423403+08:00 | 28afa855cb50: Verifying Checksum
+2026-12-03T14:10:35.040433733+08:00 | 28afa855cb50: Download complete
+2026-12-03T14:10:35.087073263+08:00 | d7e6d6fa17d0: Verifying Checksum
+2026-12-03T14:10:35.087085699+08:00 | d7e6d6fa17d0: Download complete
+2026-12-03T14:10:35.141079749+08:00 | 999a5b66b650: Download complete
+2026-12-03T14:10:35.192844516+08:00 | 0ed1502f3d51: Verifying Checksum
+2026-12-03T14:10:35.192852066+08:00 | 0ed1502f3d51: Download complete
+2026-12-03T14:10:35.243234067+08:00 | da59f7b4869c: Verifying Checksum
+2026-12-03T14:10:35.243244675+08:00 | da59f7b4869c: Download complete
+2026-12-03T14:10:35.289474366+08:00 | f1308ebd1563: Verifying Checksum
+2026-12-03T14:10:35.289484816+08:00 | f1308ebd1563: Download complete
+2026-12-03T14:10:35.334265564+08:00 | ec865a2ad351: Download complete
+2026-12-03T14:10:35.386245788+08:00 | 8406977a96db: Verifying Checksum
+2026-12-03T14:10:35.386297785+08:00 | 8406977a96db: Download complete
+2026-12-03T14:10:35.43990533+08:00 | 1ee7489bbb18: Download complete
+2026-12-03T14:10:35.487785594+08:00 | c8301f867d0e: Verifying Checksum
+2026-12-03T14:10:35.487796268+08:00 | c8301f867d0e: Download complete
+2026-12-03T14:10:35.51131496+08:00 | f5e801fcc5a3: Verifying Checksum
+2026-12-03T14:10:35.511325131+08:00 | f5e801fcc5a3: Download complete
+2026-12-03T14:10:35.530089037+08:00 | 76fb980ee68b: Verifying Checksum
+2026-12-03T14:10:35.530097367+08:00 | 76fb980ee68b: Download complete
+2026-12-03T14:10:35.545522763+08:00 | c6db17ae7ba5: Verifying Checksum
+2026-12-03T14:10:35.545526727+08:00 | c6db17ae7ba5: Download complete
+2026-12-03T14:10:35.561563025+08:00 | ea97aa6217d6: Verifying Checksum
+2026-12-03T14:10:35.561565642+08:00 | ea97aa6217d6: Download complete
+2026-12-03T14:10:35.684434514+08:00 | 08736f318731: Verifying Checksum
+2026-12-03T14:10:35.684444535+08:00 | 08736f318731: Download complete
+2026-12-03T14:10:35.833469147+08:00 | 25c399cf390a: Verifying Checksum
+2026-12-03T14:10:35.833479677+08:00 | 25c399cf390a: Download complete
+2026-12-03T14:10:35.878629223+08:00 | b751b2b0f943: Verifying Checksum
+2026-12-03T14:10:35.87864187+08:00 | b751b2b0f943: Download complete
+2026-12-03T14:10:35.930237127+08:00 | a9b3a9ea0138: Verifying Checksum
+2026-12-03T14:10:35.930245456+08:00 | a9b3a9ea0138: Download complete
+2026-12-03T14:10:35.98720489+08:00 | 7103bf8b6bc0: Verifying Checksum
+2026-12-03T14:10:35.987215021+08:00 | 7103bf8b6bc0: Download complete
+2026-12-03T14:10:36.462871172+08:00 | f8852cf3b2aa: Pull complete
+2026-12-03T14:10:36.941870267+08:00 | 56515dc76d7c: Verifying Checksum
+2026-12-03T14:10:36.941890375+08:00 | 56515dc76d7c: Download complete
+2026-12-03T14:10:37.057536509+08:00 | 6e2182d4d67a: Verifying Checksum
+2026-12-03T14:10:37.05754947+08:00 | 6e2182d4d67a: Download complete
+2026-12-03T14:10:38.255561729+08:00 | da3de1e6d2c4: Pull complete
+2026-12-03T14:10:38.266014253+08:00 | f9b274ee4fbe: Pull complete
+2026-12-03T14:10:40.745363183+08:00 | dd40b243363b: Pull complete
+2026-12-03T14:10:44.34086095+08:00 | 30ae0df925d9: Pull complete
+2026-12-03T14:10:45.3172913+08:00 | 7c1365d5a372: Pull complete
+2026-12-03T14:10:50.295374703+08:00 | f5e801fcc5a3: Pull complete
+2026-12-03T14:10:50.497776942+08:00 | 9ebb974c4831: Pull complete
+2026-12-03T14:10:50.508593044+08:00 | c4fb88dd5279: Pull complete
+2026-12-03T14:10:51.199043115+08:00 | a9138b3247aa: Pull complete
+2026-12-03T14:10:53.652724855+08:00 | 76fb980ee68b: Pull complete
+2026-12-03T14:10:55.35649859+08:00 | 8aca973ec355: Pull complete
+2026-12-03T14:10:55.367967214+08:00 | 28afa855cb50: Pull complete
+2026-12-03T14:10:55.380240527+08:00 | d7e6d6fa17d0: Pull complete
+2026-12-03T14:10:55.391437846+08:00 | 999a5b66b650: Pull complete
+2026-12-03T14:10:55.402785597+08:00 | 0ed1502f3d51: Pull complete
+2026-12-03T14:10:55.412405048+08:00 | da59f7b4869c: Pull complete
+2026-12-03T14:10:55.422664396+08:00 | f1308ebd1563: Pull complete
+2026-12-03T14:10:55.432730331+08:00 | ec865a2ad351: Pull complete
+2026-12-03T14:10:55.444317131+08:00 | 8406977a96db: Pull complete
+2026-12-03T14:10:55.455953251+08:00 | 1ee7489bbb18: Pull complete
+2026-12-03T14:10:55.46769517+08:00 | c8301f867d0e: Pull complete
+2026-12-03T14:10:55.479298842+08:00 | c6db17ae7ba5: Pull complete
+2026-12-03T14:10:55.490189675+08:00 | ea97aa6217d6: Pull complete
+2026-12-03T14:11:00.645795416+08:00 | 56515dc76d7c: Pull complete
+2026-12-03T14:11:05.8747208+08:00 | 6e2182d4d67a: Pull complete
+2026-12-03T14:11:06.024428335+08:00 | 08736f318731: Pull complete
+2026-12-03T14:11:06.333779546+08:00 | 25c399cf390a: Pull complete
+2026-12-03T14:11:06.351449288+08:00 | b751b2b0f943: Pull complete
+2026-12-03T14:11:06.36154845+08:00 | a9b3a9ea0138: Pull complete
+2026-12-03T14:11:06.372916179+08:00 | 7103bf8b6bc0: Pull complete
+2026-12-03T14:11:06.377599643+08:00 | Digest: sha256:0eb06c37056bb99d11e1709af4a5a61cda04f22b1e5bbbaa616c9e3b3391c702
+2026-12-03T14:11:06.379355829+08:00 | Status: Downloaded newer image for code-agi-sg-docker-registry-vpc.ap-southeast-1.cr.aliyuncs.com/eflops/online-web-base:dev-29edbe9b-20261019-1526-cc-enterprise
+2026-12-03T14:11:06.41936077+08:00 | [SUCCESS] Task entrypoint refreshed from task_env_image: code-agi-sg-docker-registry-vpc.ap-southeast-1.cr.aliyuncs.com/eflops/online-web-base:dev-29edbe9b-20261019-1526-cc-enterprise
+2026-12-03T14:11:06.464056244+08:00 | [INFO] SKIP_AGENT_INSTALL now working. `2.1.296` is not a pre-install version
+2026-12-03T14:11:06.46806357+08:00 | [compact] DISABLE_COMPACT=0 -> 显式开启自动压缩 (覆盖预置层)
+2026-12-03T14:11:06.48572465+08:00 | [judge-proxy] verifier wait=27060s; upstream timeout=600s retries=40; verifier JUDGE_MAX_RETRIES=1
+2026-12-03T14:11:06.514661739+08:00 | [main.sh] Patched CLUSTER_TYPE=fc in task.toml
+2026-12-03T14:11:06.531407266+08:00 | ======= RUNNING HARBOR COMMAND =======
+2026-12-03T14:11:06.531411624+08:00 | harbor run -p 4728_238005_instance -a claude-code-enterprise -m claude-opus-5-5-cc --env docker --jobs-dir /tmp/shared/rollout_result --n-attempts 1 --n-concurrent 1 --timeout-multiplier 1.0 --max-retries 0 --ak max_turns=400 --agent-timeout 3600 --agent-timeout-multiplier 5 --verifier-timeout-multiplier 5 --ak version=2.1.296 --mounts-json [{"type":"bind","source":"/var/lib/dependency","target":"/var/lib/dependency","read_only":true,"bind":{"create_host_path":false}}] --ak reasoning_effort=max --ak context_1m=true --ak bench_type=gui --ak allowed_tools=computer-use-mcp,playwright --ak disallowed_tools=WebFetch,WebSearch --ae HARBOR_NPM_REGISTRY_URL=http://172.17.0.1:14873 --ae CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1 --ae CLAUDE_ENABLE_STREAM_WATCHDOG=0 --ae API_FORCE_IDLE_TIMEOUT=0 --ae CLAUDE_ENABLE_BYTE_WATCHDOG=0 --ae CLAUDE_CODE_RETRY_WATCHDOG=1 --ae API_TIMEOUT_MS=3300000 --ae CLAUDE_STREAM_IDLE_TIMEOUT_MS=1800000 --ae DISABLE_GROWTHBOOK=1 --ae CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1 --ae CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 --ae CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=2 --ae CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 --ae CLAUDE_CODE_MAX_CONTEXT_TOKENS=**** --ae DISABLE_COMPACT=0 --ae CLAUDE_CODE_MAX_OUTPUT_TOKENS=42768 --ae MAX_TOKENS_LIMIT=32768 --ae JUDGE_MODEL=azure.gpt-5.6-sol-judge --ve JUDGE_MODEL=azure.gpt-5.6-sol-judge --ae JUDGE_BASE_URL=http://172.17.0.1:4000/v1 --ve JUDGE_BASE_URL=http://172.17.0.1:4000/v1 --ae JUDGE_API_KEY=sk-***************key --ve JUDGE_API_KEY=sk-***************key --ae JUDGE_TIMEOUT=27060 --ve JUDGE_TIMEOUT=27060 --ae JUDGE_MAX_RETRIES=1 --ve JUDGE_MAX_RETRIES=1 --ae JUDGE_VIA_PROXY=true --ve JUDGE_VIA_PROXY=true --ae SCREEN_WIDTH=1920 --ae SCREEN_HEIGHT=1088 --ae COMPUTER_USE_RES_TIER=high --ae CAPSOLVER_API_KEY=CAP**************************************************************859 --ae PROXY_USER=brd-customer-hl_0c4f2698-zone-qwen_test --ae PROXY_PASS=l1bbtxx5z3ih --ae BRIGHTDATA_WSS_ENDPOINT=wss://brd-customer-hl_8bb0d2f9-zone-tongyi888:weaa1ip1xpj0@brd.superproxy.io:9222 --ae MCP_TOOL_ALLOWLIST=* --ae MCP_PRESS_KEY_ALLOWLIST=* --ae CU_ACTION_ALLOWLIST=* --ae CU_KEY_ALLOWLIST=* --ae ANTHROPIC_MODEL=opus[1m] --ae CLAUDE_CODE_SUBAGENT_MODEL=opus[1m] --no-delete --yes
+2026-12-03T14:11:06.531424467+08:00 | ======================================
+2026-12-03T14:11:07.28927943+08:00 | Tip: There are many benchmarks available in Harbor's registry.
+2026-12-03T14:11:07.289486737+08:00 | Run `harbor datasets list` to see all available datasets.
+2026-12-03T14:11:07.289547943+08:00 |
+2026-12-03T15:28:24.026477321+08:00 | [main.sh] SIGTERM/SIGINT received, performing graceful cleanup...
+2026-12-03T15:28:29.041052359+08:00 | level=INFO msg="[apexec] interrupted best-effort collect started" interrupted_signal=SIGTERM
+2026-12-03T15:28:29.041067305+08:00 | level=INFO msg="[apexec] metrics callback skipped" reason=metrics_not_found
+2026-12-03T15:28:29.041053038+08:00 | level=INFO msg="[apexec] artifact files collected" output_dir=/ap_data/output files=8 total_bytes=90270868 large_files=0 large_file_threshold_bytes=104857600
+2026-12-03T15:28:29.041073266+08:00 | level=INFO msg="[apexec] artifact temp file selected" event=artifact_temp_disk_selected job_id=ap-harbor-gui-34cd55cca29c45b9-p8 total_size_bytes=90270868 need_bytes=1164915400 need="1.08 GiB (1164915400 bytes)" free_shared_bytes=116431994880 free_tmp_bytes=116431994880 selected_path=/ap_data/shared/result-2308797184.tgz explicit=false
+2026-12-03T15:28:31.117989134+08:00 | level=INFO msg="[apexec] artifact archive ready" archive=/ap_data/shared/result-2308797184.tgz archive_bytes=42434695 duration_ms=2090
+2026-12-03T15:28:31.117996862+08:00 | level=INFO msg="[apexec] artifact upload started" bytes=42434695 bandwidth_limit_bytes=0
+2026-12-03T15:28:31.128560359+08:00 | level=ERROR msg="[apexec] artifact upload failed" tries=1 duration_ms=10 try_duration_ms=10 error="presigned artifact upload returned HTTP 403"
+2026-12-03T15:28:31.132089412+08:00 | level=WARN msg="[apexec] artifact upload failed before classification" error="secure artifact upload: presigned artifact upload returned HTTP 403" error_type=*fmt.wrapError elapsed_ms=2104 upload_timeout_ms=1800000 upload_context_error=<nil> parent_context_error=<nil>
+2026-12-03T15:28:31.132094032+08:00 | level=WARN msg="[apexec] interrupted artifact upload incomplete" error="secure artifact upload: presigned artifact upload returned HTTP 403"
+2026-12-03T15:28:31.132106728+08:00 | level=ERROR msg="[apexec] artifact upload finished" event=artifact_upload_finished job_id=ap-harbor-gui-34cd55cca29c45b9-p8 job_attempt=0 outcome=failed reason=credential_failed stage=credential duration_ms=2104 archive_bytes=42434695 upload_attempts=1 credential_source=""
+2026-12-03T15:28:31.132232132+08:00 | level=INFO msg="[apexec] terminal callback skipped after forwarded signal" interrupted_signal=SIGTERM
+2026-12-03T15:28:31.132235132+08:00 | level=INFO msg="[apexec] main completed" user_exit_code=143 final_exit_code=143 interrupted_signal=SIGTERM duration_ms=4680804

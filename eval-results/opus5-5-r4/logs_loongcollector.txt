@@ -1,0 +1,13 @@
+2026-12-03T14:10:12.204624616+08:00 | [Thu Dec  3 06:10:12 UTC 2026] LoongCollector: Starting initialization
+2026-12-03T14:10:12.571117889+08:00 | loongcollector is running
+2026-12-03T14:10:12.571890139+08:00 | [Thu Dec  3 06:10:12 UTC 2026] LoongCollector: Waiting for service to be ready...
+2026-12-03T14:10:12.582809062+08:00 | [Thu Dec  3 06:10:12 UTC 2026] LoongCollector: Service is ready
+2026-12-03T14:10:12.585948552+08:00 | [Thu Dec  3 06:10:12 UTC 2026] LoongCollector: Waiting for business container to complete
+2026-12-03T15:28:30.599612086+08:00 | [Thu Dec  3 07:28:30 UTC 2026] LoongCollector: Business completed, waiting for log transmission
+2026-12-03T15:28:37.266103374+08:00 | [Thu Dec  3 07:28:37 UTC 2026] LoongCollector: Received termination signal
+2026-12-03T15:28:37.266109448+08:00 | [Thu Dec  3 07:28:37 UTC 2026] LoongCollector: Flushing remaining logs
+2026-12-03T15:28:37.277821463+08:00 | kill process Name: loongcollector pid: 12
+2026-12-03T15:28:37.278544487+08:00 | kill process Name: loongcollector pid: 12003
+2026-12-03T15:28:38.292522591+08:00 | loongcollector daemon not found, but found orphaned workers: 12003
+2026-12-03T15:28:39.304480531+08:00 | loongcollector daemon not found, but found orphaned workers: 12003
+2026-12-03T15:28:40.31652442+08:00 | loongcollector daemon not found, but found orphaned workers: 12003

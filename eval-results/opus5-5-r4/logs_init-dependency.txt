@@ -1,0 +1,5 @@
+2026-12-03T14:10:16.310545918+08:00 | ====> Check force download flag
+2026-12-03T14:10:16.310587406+08:00 | ====> Force download enabled, cleaning /var/lib/dependency2/
+2026-12-03T14:10:26.807035964+08:00 | ====> Force copy completed
+2026-12-03T14:10:26.807052681+08:00 | Init container completed successfully
+2026-12-03T14:10:26.807296137+08:00 | level=INFO msg="[apexec] wrap completed" name=init-dependency user_exit_code=0 duration_ms=10535

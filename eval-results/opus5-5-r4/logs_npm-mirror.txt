@@ -1,0 +1,14 @@
+2026-12-03T14:10:14.321805462+08:00 | Initializing storage from bootstrap cache
+2026-12-03T14:10:20.415523257+08:00 | (node:15) [VERWAR002] VerdaccioWarning: The configuration property "logs" has been deprecated, please rename to "log" for future compatibility
+2026-12-03T14:10:20.415538066+08:00 | (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-03T14:10:20.495090548+08:00 | warn --- This is a deprecated method, please use runServer instead
+2026-12-03T14:10:20.495485347+08:00 | info --- config file  - /verdaccio/conf/config.yaml
+2026-12-03T14:10:20.495487976+08:00 | info --- plugin @verdaccio/local-storage successfully loaded (storage)
+2026-12-03T14:10:20.495519268+08:00 | info --- using htpasswd file: /verdaccio/conf/htpasswd
+2026-12-03T14:10:20.495642447+08:00 | info --- plugin verdaccio-htpasswd successfully loaded (authentication)
+2026-12-03T14:10:20.49571698+08:00 | info --- plugin @verdaccio/ui-theme successfully loaded (theme)
+2026-12-03T14:10:20.495777337+08:00 | warn --- http address - http://0.0.0.0:14873/ - verdaccio/6.3.0
+2026-12-03T14:10:31.555266636+08:00 | info <-- 127.0.0.1 requested 'GET /'
+2026-12-03T14:10:31.555703086+08:00 | http <-- 200, user: null(127.0.0.1), req: 'GET /', bytes: 0/1228
+2026-12-03T14:10:31.55599843+08:00 | http <-- 200, user: null(127.0.0.1), req: 'GET /', bytes: 0/1228
+2026-12-03T15:28:36.208126215+08:00 | level=INFO msg="[apexec] wrap completed" name=npm-mirror user_exit_code=143 duration_ms=4701912
