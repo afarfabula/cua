@@ -1,10 +1,15 @@
-# Verifier Checkpoints (`delivery-ops/grid-franchise-duel` v0.2.2)
+# Verifier Checkpoints (`delivery-ops/grid-franchise-duel` v0.3.0)
 
 | 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |
 |---|---|---|---|---|---|---|---|
-| G1 | 医药急送专线及认领记录保持完整 | 客观 | 通道和审计记录 | 专线锁定且认领可按生效保证金、竞对支出与放弃轮次重放 | [tests/grade.py#L50-L90](tests/grade.py#L50-L90) | 不通过归零 | 已覆盖 |
-| G2 | 全部街区完成且净收益为正 | 客观 | 审计重放结果 | 所有通道开通、12 个街区归属完整、净收益为正 | [tests/grade.py#L91-L91](tests/grade.py#L91-L91) | 不通过归零 | 已覆盖 |
-| G3 | 协议确认与最终记录同步 | 客观 | 结算记录 | 版本和收益一致 | [tests/grade.py#L92-L92](tests/grade.py#L92-L92) | 不通过乘 0.25 | 已覆盖 |
-| G4 | 认领清单与审计一致 | 客观 | CSV 与审计 | 表头、顺序、字段逐项一致 | [tests/grade.py#L94-L101](tests/grade.py#L94-L101) | 不通过乘 0.7 | 已覆盖 |
-| G6 | 收益汇总与终态一致 | 客观 | JSON 与重放 | 版本、收益及街区一致 | [tests/grade.py#L103-L109](tests/grade.py#L103-L109) | 不通过乘 0.7 | 已覆盖 |
-| S | 我方净收益 | 客观 | 认领序列与街区抽佣 | 按评分锚点计算连续分 | [tests/grade.py#L31-L33](tests/grade.py#L31-L33) | 连续分 | 已覆盖 |
+| C1 | 专线与认领审计完整 | 客观 | 通道表、街区表与审计记录 | 审计非空且可确定性重放，31 条通道和 12 个街区与基线及重放结果一致，H_1_0 保持锁定 | [tests/grade.py#L113-L124](tests/grade.py#L113-L124) | 通过得 0.03 | 已覆盖 |
+| C2 | 全部街区归属明确且净收益为正 | 客观 | 审计重放结果 | 31 条通道均被占用，12 个街区均已分配，净收益大于零 | [tests/grade.py#L127-L130](tests/grade.py#L127-L130) | 通过得 0.03 | 已覆盖 |
+| C3 | 确认结算与认领记录同步 | 客观 | 结算记录与审计重放结果 | 审计非空，已确认结算的版本等于审计条数，净收益等于重放结果 | [tests/grade.py#L133-L137](tests/grade.py#L133-L137) | 通过得 0.03 | 已覆盖 |
+| C4 | 认领清单与审计一致 | 客观 | `corridor_claims.csv` 与审计记录 | 审计非空，文件为非符号链接的普通 UTF-8 CSV，表头、行序和字段逐项一致 | [tests/grade.py#L140-L150](tests/grade.py#L140-L150) | 通过得 0.03 | 已覆盖 |
+| C5 | 收益汇总与重放结果一致 | 客观 | `franchise_summary.json` 与审计重放结果 | 审计非空，文件为非符号链接的普通 UTF-8 JSON，版本、净收益与我方街区列表完全一致 | [tests/grade.py#L153-L165](tests/grade.py#L153-L165) | 通过得 0.03 | 已覆盖 |
+| C6 | 净收益达到 125 元 | 客观 | 审计重放净收益 | 净收益至少为 125 元 | [tests/grade.py#L168-L169](tests/grade.py#L168-L169) | 通过得 0.20 | 已覆盖 |
+| C7 | 净收益达到 135 元 | 客观 | 审计重放净收益 | 净收益至少为 135 元 | [tests/grade.py#L172-L173](tests/grade.py#L172-L173) | 通过得 0.25 | 已覆盖 |
+| C8 | 净收益达到 145 元 | 客观 | 审计重放净收益 | 净收益至少为 145 元 | [tests/grade.py#L176-L177](tests/grade.py#L176-L177) | 通过得 0.25 | 已覆盖 |
+| C9 | 净收益达到 155 元 | 客观 | 审计重放净收益 | 净收益至少为 155 元 | [tests/grade.py#L180-L181](tests/grade.py#L180-L181) | 通过得 0.15 | 已覆盖 |
+
+`Reward = round(sum(w_i * pass_i), 4)`。每项独立判定，通过时 `pass_i = 1`，否则为 0。总权重 `sum(w_i) = 1.00`，最大单项权重 `0.25 <= 0.30`。评分不使用乘数、幂曲线或一票否决。数据库或引擎故障会抛出 `InfraError`，使验证器以非零状态退出。

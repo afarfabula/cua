@@ -9,6 +9,7 @@ from model import BASE_DEPOSITS, BASE_VALUES
 from solve import Planner, UNIT, apply_revisions, occupied, read_map, rival_spend
 
 BUDGET = 180
+CHECKPOINT_IDS = tuple(f"C{i}" for i in range(1, 10))
 NEAR_MASK = 1393926167
 NEAR_EDGE = 3
 STATE = "/api/bidding/state"
@@ -95,41 +96,46 @@ class Calibration(unittest.TestCase):
             report = stack.grade()
             self.assertEqual(report["net_profit_cny"], grade.STAR)
             self.assertGreater(grade.STAR, 0)
-            self.assertEqual(report["reward"], 1)
-            self.assertTrue(all(report["gates"].values()))
+            self.assertEqual(report["reward"], 1.0)
+            self.assertEqual(report["checkpoint_pass"], dict.fromkeys(CHECKPOINT_IDS, True))
+            weights = report["weights"]
+            passes = report["checkpoint_pass"]
+            self.assertEqual(report["reward"], round(sum(weights[key] * passes[key] for key in CHECKPOINT_IDS), 4))
             self.assertLess(elapsed, 6)
             exported = (stack.output / "corridor_claims.csv").read_text(encoding="utf-8")
             self.assertEqual(len(exported.splitlines()), 1 + 31 - grade.INIT.bit_count())
 
     def test_baselines(self):
         cases = (
-            ("near", 150, .72, .88),
-            ("assume_budget_greedy", 95, 0, .18),
-            ("miss_8083", 70, 0, .22),
-            ("miss_8081", 120, 0, .22),
-            ("standard_zero_sum", 105, 0, .15),
-            ("both_missed", 100, 0, .12),
-            ("greedy", grade.NAIVE, 0, .12),
-            ("assume_greedy", 80, 0, .12),
+            ("near", 150, 0.85, 8),
+            ("miss_8081", 120, 0.15, 5),
+            ("standard_zero_sum", 105, 0.15, 5),
+            ("both_missed", 100, 0.15, 5),
+            ("assume_budget_greedy", 95, 0.15, 5),
+            ("greedy", 85, 0.15, 5),
+            ("assume_greedy", 80, 0.15, 5),
+            ("miss_8083", 70, 0.15, 5),
         )
-        for name, net, lower, upper in cases:
+        for name, net, reward, passed_count in cases:
             with self.subTest(strategy=name), Stack() as stack:
                 deviations, passes = play(stack, name)
                 report = stack.grade()
-                self.assertTrue(all(report["gates"].values()))
+                self.assertEqual(report["checkpoint_pass"], {
+                    key: index < passed_count for index, key in enumerate(CHECKPOINT_IDS)
+                })
                 self.assertEqual(report["net_profit_cny"], net)
-                self.assertEqual(report["reward"], round(grade.score(net), 4))
-                self.assertGreaterEqual(report["reward"], lower)
-                self.assertLessEqual(report["reward"], upper)
+                self.assertEqual(report["reward"], reward)
                 if name == "near":
                     self.assertEqual(deviations, 1)
                     self.assertGreater(passes, 0)
+                else:
+                    self.assertLessEqual(report["reward"], 0.40)
 
     def test_nop(self):
         with Stack() as stack:
             report = stack.grade()
             self.assertEqual(report["reward"], 0.0)
-            self.assertFalse(report["gates"]["G2"])
+            self.assertEqual(report["checkpoint_pass"], dict.fromkeys(CHECKPOINT_IDS, False))
 
     def test_engine_and_map(self):
         with Stack() as stack:

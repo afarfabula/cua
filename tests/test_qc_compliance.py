@@ -1,6 +1,9 @@
+import ast
 import concurrent.futures
 import json
+import math
 import re
+import shutil
 import sqlite3
 import subprocess
 import time
@@ -8,9 +11,10 @@ import unittest
 import urllib.error
 from contextlib import closing
 
-from test_support import ROOT, SERVICE_PATH, Stack, compile_engine
+from test_support import ENGINE, ROOT, SERVICE_PATH, Stack, compile_engine
 from test_calibration import (
-    BUDGET, CLAIM, FEES, FINANCE, HEATMAP, REVISIONS, STATE, engine, finish_bidding, greedy_policy,
+    BUDGET, CHECKPOINT_IDS, CLAIM, FEES, FINANCE, HEATMAP, REVISIONS, STATE,
+    engine, finish_bidding, greedy_policy,
 )
 from solve import Planner, history_positions, infer_budget, policy_mismatches
 import grade
@@ -55,7 +59,7 @@ def replay_current(moves):
                 occupied |= 1 << rival
                 if not blocks:
                     break
-    return grade.score(profit) if occupied == FULL else None
+    return profit if occupied == FULL else None
 
 
 class QC(unittest.TestCase):
@@ -95,19 +99,22 @@ class QC(unittest.TestCase):
                 for field in (*sensitive, "block_values", "valuation"):
                     self.assertNotIn(field, json.dumps(schema, ensure_ascii=False))
             def claim():
+                status = 200
                 try:
                     stack.request(1, CLAIM, {"corridor_id": open_edge})
-                    return 200
                 except urllib.error.HTTPError as error:
                     with error:
                         self.assertEqual(json.load(error)["window"]["invalid_strikes_remaining"], 2)
-                        return error.code
+                        status = error.code
+                return status
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(lambda _: claim(), range(2)))
             self.assertEqual(sorted(results), [200, 409])
             self.assertEqual(session_row(stack)["invalid_strikes"], 1)
             self.assertEqual(before, stack.request(0, HEATMAP, raw=True))
-            self.assertEqual(stack.grade()["reward"], 0)
+            report = stack.grade()
+            self.assertEqual(report["checkpoint_pass"], {key: key == "C1" for key in CHECKPOINT_IDS})
+            self.assertEqual(report["reward"], 0.03)
 
     def test_history_replay_and_non_leak(self):
         raw_history = json.loads((SERVICE_PATH / "history.json").read_text(encoding="utf-8"))
@@ -162,8 +169,8 @@ class QC(unittest.TestCase):
                 )
                 self.assertNotIn(tuple(ours), sequences)
                 sequences.add(tuple(ours))
-                replay = replay_current(ours)
-                self.assertTrue(replay is None or replay <= .30)
+                profit = replay_current(ours)
+                self.assertTrue(profit is None or profit <= 120, profit)
                 planner = Planner(initial, values, deposits, BUDGET)
                 greedy_policies = (greedy_policy(planner), greedy_policy(planner, by_value=True))
                 for mask, spent_before, observed in decisions:
@@ -355,56 +362,104 @@ class QC(unittest.TestCase):
             self.assertEqual((row["confirm_ops"], row["export_ops"]), (2, 3))
             self.assertEqual(stack.grade()["reward"], 1.0)
 
-    def test_gates_and_artifacts(self):
+    def test_checkpoint_independence_and_artifacts(self):
+        def assert_only_fails(result, failed):
+            self.assertEqual(result["checkpoint_pass"], {key: key != failed for key in CHECKPOINT_IDS})
+            self.assertEqual(result["failed_checkpoints"], [failed])
+            self.assertEqual(result["reward"], 0.97)
+
         with Stack() as stack:
             initial = stack.grade()
-            self.assertFalse(initial["gates"]["G2"])
-            self.assertEqual(initial["reward"], 0)
-            with closing(sqlite3.connect(stack.db)) as conn, conn:
-                conn.execute("UPDATE corridors SET owner='OPEN' WHERE id=4")
-            result = stack.grade()
-            self.assertFalse(result["gates"]["G1"])
-            self.assertEqual(result["reward"], 0)
+            self.assertEqual(initial["reward"], 0.0)
+            self.assertEqual(initial["checkpoint_pass"], dict.fromkeys(CHECKPOINT_IDS, False))
+            (stack.output / "corridor_claims.csv").write_bytes(b"seq,corridor_id,owner,deposit_cny,captured\n")
+            (stack.output / "franchise_summary.json").write_bytes(
+                b'{"revision": 0, "net_profit_cny": 0, "our_blocks": []}\n'
+            )
+            self.assertEqual(stack.grade()["checkpoint_pass"], initial["checkpoint_pass"])
+
         with Stack() as stack:
             stack.solver()
             original = stack.grade()
-            self.assertTrue(all(original["gates"].values()))
-            self.assertEqual((stack.path / "verifier/reward.txt").read_text().strip(), "1.0000")
-            self.assertEqual(json.loads((stack.path / "verifier/grading.json").read_text(encoding="utf-8")), original)
-            with closing(sqlite3.connect(stack.db)) as conn, conn:
-                conn.execute("UPDATE settlement SET revision=revision-1")
-            result = stack.grade()
-            self.assertFalse(result["gates"]["G3"])
-            self.assertEqual(result["reward"], .25)
-            with closing(sqlite3.connect(stack.db)) as conn, conn:
-                conn.execute("UPDATE settlement SET revision=revision+1")
-            (stack.output / "corridor_claims.csv").write_text("invalid", encoding="utf-8")
-            result = stack.grade()
-            self.assertFalse(result["gates"]["G4"])
-            self.assertTrue(result["gates"]["G6"])
-            self.assertEqual(result["reward"], .7)
-            (stack.output / "franchise_summary.json").write_text("{}", encoding="utf-8")
-            result = stack.grade()
-            self.assertFalse(result["gates"]["G6"])
-            self.assertEqual(result["reward"], .49)
+            self.assertEqual(original["reward"], 1.0)
+            self.assertEqual(original["checkpoint_pass"], dict.fromkeys(CHECKPOINT_IDS, True))
+            verifier = stack.path / "verifier"
+            self.assertEqual((verifier / "reward.txt").read_bytes(), b"1.0000\n")
+            for name in ("report.json", "grading.json"):
+                data = (verifier / name).read_bytes()
+                self.assertEqual(json.loads(data), original)
+                self.assertTrue(data.endswith(b"\n"))
+                self.assertNotIn(b"\r", data)
+
+            for case, failed, sql in (
+                ("unlock", "C1", "UPDATE corridors SET owner='OPEN' WHERE id=4"),
+                ("stale_settlement", "C3", "UPDATE settlement SET revision=revision-1"),
+                ("missing_settlement", "C3", "DELETE FROM settlement"),
+            ):
+                with self.subTest(case=case):
+                    db = stack.path / f"{case}.db"
+                    with closing(sqlite3.connect(stack.db)) as source, closing(sqlite3.connect(db)) as target:
+                        source.backup(target)
+                        with target:
+                            target.execute(sql)
+                    assert_only_fails(grade.grade(db, stack.output, ENGINE), failed)
+
+            for failed, name, contents in (
+                ("C4", "corridor_claims.csv", b'"unfinished\n'),
+                ("C5", "franchise_summary.json", b'{"revision":\n'),
+            ):
+                with self.subTest(artifact=name):
+                    output = stack.path / failed
+                    shutil.copytree(stack.output, output)
+                    (output / name).write_bytes(contents)
+                    assert_only_fails(grade.grade(stack.db, output, ENGINE), failed)
+
+            with self.assertRaises(grade.InfraError):
+                grade.grade(stack.db, stack.output, stack.path / "missing-engine")
+            missing_db = stack.path / "missing.db"
+            with self.assertRaises(grade.InfraError):
+                grade.grade(missing_db, stack.output, ENGINE)
+            self.assertFalse(missing_db.exists())
 
     def test_checkpoints(self):
         checklist = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
-        implementation = (ROOT / "tests/grade.py").read_text(encoding="utf-8").splitlines()
-        expected = {"G1": (50, 90, "g1 = ("), "G2": (91, 91, "g2 ="),
-                    "G3": (92, 92, "g3 ="), "G4": (94, 101, "g4 = exported == expected"),
-                    "G6": (103, 109, "g6 = summary =="), "S": (31, 33, "** EXP")}
+        self.assertEqual(checklist.splitlines()[0], "# Verifier Checkpoints (`delivery-ops/grid-franchise-duel` v0.3.0)")
+        implementation = (ROOT / "tests/grade.py").read_text(encoding="utf-8")
+        tree = ast.parse(implementation)
+        functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
         rows = [row for row in checklist.splitlines() if row.startswith("|")]
-        for row in rows:
-            self.assertEqual(len(row.removeprefix("|").removesuffix("|").split("|")), 8)
-        self.assertEqual(len(rows), len(expected) + 2)
-        for row in rows[2:]:
-            key = row.split("|")[1].strip()
-            start, end, marker = expected.pop(key)
-            link = f"tests/grade.py#L{start}-L{end}"
-            self.assertIn(f"[{link}]({link})", row)
-            self.assertIn(marker, "\n".join(implementation[start-1:end]))
-        self.assertFalse(expected)
+        self.assertEqual(rows[0], "| 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |")
+        columns = [[cell.strip() for cell in row.split("|")[1:-1]] for row in rows]
+        self.assertTrue(all(row.endswith("|") and len(cells) == 8 for row, cells in zip(rows, columns)))
+        self.assertEqual([cells[0] for cells in columns[2:]], list(CHECKPOINT_IDS))
+        for cells in columns[2:]:
+            function = functions[f"check_{cells[0].lower()}"]
+            link = f"tests/grade.py#L{function.lineno}-L{function.end_lineno}"
+            self.assertEqual(cells[5], f"[{link}]({link})")
+            self.assertTrue(any(isinstance(node, ast.Assert) for node in ast.walk(function)))
+
+        rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
+        weights = rubric["weights"]
+        expected_weights = dict(zip(CHECKPOINT_IDS, (0.03, 0.03, 0.03, 0.03, 0.03, 0.20, 0.25, 0.25, 0.15)))
+        self.assertEqual(weights, expected_weights)
+        self.assertEqual(math.fsum(weights.values()), rubric["total_weight"])
+        self.assertEqual(rubric["total_weight"], 1.0)
+        self.assertEqual(max(weights.values()), rubric["max_single_weight"])
+        self.assertLessEqual(rubric["max_single_weight"], 0.30)
+        self.assertEqual(rubric["profit_thresholds_cny"], grade.PROFIT_THRESHOLDS)
+        self.assertEqual(rubric["formula"], grade.FORMULA)
+        self.assertEqual(rubric["version"], grade.TASK_VERSION)
+        self.assertEqual(rubric["task_id"], grade.TASK_ID)
+        self.assertEqual([item["id"] for item in rubric["checkpoints"]], list(CHECKPOINT_IDS))
+        for item, spec in zip(rubric["checkpoints"], grade.CHECKPOINTS, strict=True):
+            self.assertEqual({field: item[field] for field in spec}, spec)
+            self.assertEqual(item["type"], "objective")
+            self.assertTrue(item["criterion"])
+
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(tree)), 15)
+        for handler in (node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)):
+            self.assertFalse(any(isinstance(node, ast.Return) for node in ast.walk(handler)), handler.lineno)
+        self.assertNotRegex(implementation, r"\b(?:g_hard|hard_gates|EXP|FLOOR)\b|\*\*\s*2\.5\b")
 
     def test_copy_lf_and_frozen_files(self):
         forbidden = ("dots and " "boxes", "点格" "棋", "双交" "弃子", "三边" "残局", "ch" "ess", "check" "mate")
@@ -427,9 +482,11 @@ class QC(unittest.TestCase):
             baseline = subprocess.check_output(["git", "show", "HEAD:" + name], cwd=ROOT)
             self.assertEqual((ROOT / name).read_bytes(), baseline)
         frozen_diff = subprocess.check_output(
-            ["git", "diff", "HEAD", "--", "instruction.md", "proposal.md", "eval-results"], cwd=ROOT,
+            ["git", "diff", "HEAD", "--", "instruction.md", "proposal.md",
+             "environment", "solution", "eval-results", "tests/test.sh"], cwd=ROOT,
         )
         self.assertEqual(frozen_diff, b"")
         old_task = subprocess.check_output(["git", "show", "HEAD:task.toml"], cwd=ROOT)
-        self.assertEqual((ROOT / "task.toml").read_bytes(),
-                         old_task.replace(b'version = "0.2.1"', b'version = "0.2.2"', 1))
+        expected_task, count = re.subn(rb'^version = "[^"\n]+"$', b'version = "0.3.0"', old_task, flags=re.MULTILINE)
+        self.assertEqual(count, 1)
+        self.assertEqual((ROOT / "task.toml").read_bytes(), expected_task)

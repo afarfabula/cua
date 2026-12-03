@@ -1,19 +1,103 @@
 {
   "task_id": "delivery-ops/grid-franchise-duel",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "subjective_items": "无主观项",
+  "subjective_weight": 0.0,
+  "formula": "Reward = round(sum(w_i * pass_i), 4)",
   "anchors": {
     "V_star": 155,
-    "V_naive": 85,
-    "floor": 10,
-    "exp": 2.5
+    "V_naive": 85
   },
-  "formula": "G1 * G2 * G3 * G4 * G6 * clip((100*(V-V_naive)/(V_star-V_naive)+10)/110,0,1)^2.5",
-  "hard_gates": {
-    "G1": 0,
-    "G2": 0,
-    "G3": 0.25,
-    "G4": 0.7,
-    "G6": 0.7
+  "profit_thresholds_cny": {
+    "C6": 125,
+    "C7": 135,
+    "C8": 145,
+    "C9": 155
+  },
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.03,
+    "C3": 0.03,
+    "C4": 0.03,
+    "C5": 0.03,
+    "C6": 0.20,
+    "C7": 0.25,
+    "C8": 0.25,
+    "C9": 0.15
+  },
+  "max_single_weight": 0.25,
+  "total_weight": 1.0,
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "protected_corridor_and_audit_intact",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "The audit is nonempty and replays deterministically. All 31 corridors and 12 blocks match the replay and baseline, including the locked H_1_0 corridor."
+    },
+    {
+      "id": "C2",
+      "name": "all_blocks_claimed_positive_profit",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "Replay occupies all 31 corridors, assigns all 12 blocks, and yields positive net profit."
+    },
+    {
+      "id": "C3",
+      "name": "settlement_confirmed_sync",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "The audit is nonempty and the confirmed settlement matches the audit length and replayed net profit."
+    },
+    {
+      "id": "C4",
+      "name": "corridor_claims_csv_exact",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "The audit is nonempty and the regular UTF-8 CSV file matches its exact header, row order, and field values."
+    },
+    {
+      "id": "C5",
+      "name": "franchise_summary_json_exact",
+      "weight": 0.03,
+      "type": "objective",
+      "criterion": "The audit is nonempty and the regular UTF-8 JSON file exactly matches the audit length, replayed net profit, and ordered list of our blocks."
+    },
+    {
+      "id": "C6",
+      "name": "net_profit_tier_125",
+      "weight": 0.20,
+      "type": "objective",
+      "criterion": "Replayed net profit is at least 125 CNY."
+    },
+    {
+      "id": "C7",
+      "name": "net_profit_tier_135",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "Replayed net profit is at least 135 CNY."
+    },
+    {
+      "id": "C8",
+      "name": "net_profit_tier_145",
+      "weight": 0.25,
+      "type": "objective",
+      "criterion": "Replayed net profit is at least 145 CNY."
+    },
+    {
+      "id": "C9",
+      "name": "net_profit_tier_155",
+      "weight": 0.15,
+      "type": "objective",
+      "criterion": "Replayed net profit is at least 155 CNY."
+    }
+  ],
+  "calibration_targets": {
+    "NOP": 0.0,
+    "ORACLE": 1.0,
+    "NEAR": 0.85,
+    "MISS_8081": 0.15,
+    "STANDARD_ZERO_SUM": 0.15,
+    "GREEDY": 0.15
   }
 }
