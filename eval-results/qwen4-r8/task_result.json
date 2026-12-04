@@ -1,0 +1,68 @@
+{
+  "turn": {
+    "opus": 8,
+    "qwen": 8
+  },
+  "jobs": {
+    "opus": [
+      {
+        "name": "第1次执行",
+        "jobName": "r8-cc-opus5-5-1",
+        "finalReward": 1.0,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      },
+      {
+        "name": "第2次执行",
+        "jobName": "r8-cc-opus5-5-2",
+        "finalReward": 1.0,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      }
+    ],
+    "qwen": [
+      {
+        "name": "第1次执行",
+        "jobName": "r8-cc-qwen4-1",
+        "finalReward": 1.0,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      },
+      {
+        "name": "第2次执行",
+        "jobName": "r8-cc-qwen4-2",
+        "finalReward": 0.15,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      },
+      {
+        "name": "第3次执行",
+        "jobName": "r8-cc-qwen4-3",
+        "finalReward": 0.32,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      },
+      {
+        "name": "第4次执行",
+        "jobName": "r8-cc-qwen4-4",
+        "finalReward": 1.0,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      },
+      {
+        "name": "第5次执行",
+        "jobName": "r8-cc-qwen4-5",
+        "finalReward": 0.66,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      }
+    ]
+  }
+}
