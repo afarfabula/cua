@@ -3,16 +3,18 @@ import subprocess
 import sys
 import time
 import unittest
+from collections import Counter
 from dataclasses import asdict, replace
-from functools import cache
+from functools import cache, partial
 
 from test_support import ROOT, SERVICE_PATH, Stack, compile_engine, finish, in_process, release_all, RESERVATIONS
 from build_history import build, history_actions
-from engine_bridge import evaluate_hotel as native_evaluate_hotel, optimize_hotel, run
-from hotel_model import (CORP, ORDINARY, OVERDUE, PHYSICAL, PRICES, RIVAL, ROOMS, SEED, confirmed_nights,
-                         evaluate, evaluate_hotel, history_market, market, prepaid, register_plan, walk_counts)
+from engine_bridge import evaluate_hotel as native_evaluate_hotel, optimize_hotel
+from hotel_model import (CORP, ORDINARY, OVERDUE, PHYSICAL, PRICES, RIVAL, ROOMS, ROUNDS, SEED, confirmed_nights,
+                         evaluate_hotel, history_market, market, prepaid, register_plan, rival_response,
+                         walk_counts)
 from ledger import FIELDS, display_row, project
-from solve import infer_rival, load_rules, optimize, read_heatmap
+from solve import infer_rival, load_rules, optimize, read_heatmap, rival_curve
 import grade
 
 
@@ -193,53 +195,119 @@ class Calibration(unittest.TestCase):
                                  [row for row in base if row[1] != "DLX"])
 
     def test_five_holidays_replay_and_falsifiability(self):
+        engine = compile_engine()
         periods = history_records()
-        self.assertEqual(json.loads(json.dumps(build(compile_engine()))), periods)
+        self.assertEqual(json.loads(json.dumps(build(engine))), periods)
         self.assertEqual([p["period"] for p in periods], [f"M-{i}" for i in range(5, 0, -1)])
-        thresholds = infer_rival(periods, dict(zip(ROOMS, PRICES)))
-        true_rows, observed = [], []
-        counts = {"true": 0, "threshold_plus_rung": 0, "threshold_minus_rung": 0, "no_retaliation": 0}
-        boundaries = triggered = 0
-        rival_alternatives = {name: [] for name in counts}
+        self.assertEqual(sum(len(p["rounds"]) for p in periods), 45)
+        models = infer_rival(periods, dict(zip(ROOMS, PRICES)))
+        openings = {room: Counter() for room in ROOMS}
+        mismatches = {room: Counter() for room in ROOMS}
+        drops = {room: Counter() for room in ROOMS}
+        rises = {room: Counter() for room in ROOMS}
+        evidence = {room: Counter() for room in ROOMS}
         for p, period in enumerate(periods):
-            for i, room in enumerate(ROOMS):
-                m = history_market(p, i)
-                rows = [row for row in period["rounds"] if row["room_type"] == room]
-                history = history_actions(p, i, m)
-                self.assertNotEqual(m.initial_rival, market(i).initial_rival)
-                self.assertNotEqual(m.demand, market(i).demand)
-                self.assertEqual(thresholds[room].keywords["delta"] * m.rung, m.threshold)
-                self.assertTrue(all(set(row) == set(FIELDS) for row in rows))
-                true_rows.append((m, history))
-                observed.append(rows)
-                predictions = {"true": m, "threshold_plus_rung": replace(m, threshold=m.threshold + m.rung),
-                               "threshold_minus_rung": replace(m, threshold=m.threshold - m.rung),
-                               "no_retaliation": replace(m, static_rival=1)}
-                for name, model in predictions.items():
-                    rival_alternatives[name].append((model, history))
-                prior = m.initial_rival
-                for row in rows:
-                    gap = prior - row["ota_price_cny"]
-                    boundaries += gap == m.threshold
-                    triggered += gap > m.threshold
-                    prior = row["rival_ota_response_cny"]
-        native = [rows for offset in range(0, len(true_rows), 3)
-                  for rows in native_evaluate_hotel(*zip(*true_rows[offset:offset + 3]), compile_engine())]
-        python = [evaluate(m, a) for m, a in true_rows]
-        self.assertEqual(native, python)
-        self.assertEqual(sum(map(len, native)), 45)
-        for expected, actual in zip(observed, native):
-            self.assertEqual(expected, [display_row([row["round"], row["room_type"], *raw]) for row, raw in zip(expected, actual)])
-        for name, jobs in rival_alternatives.items():
-            for rows, replay in zip(observed, run("evaluate", jobs, compile_engine())):
-                counts[name] += sum(row["rival_ota_response_cny"] != raw[3] for row, raw in zip(rows, replay))
-        self.assertEqual(counts["true"], 0)
-        self.assertGreaterEqual(counts["threshold_plus_rung"], 10)
-        self.assertGreaterEqual(counts["threshold_minus_rung"], 10)
-        self.assertGreaterEqual(counts["no_retaliation"], 15)
-        self.assertGreaterEqual(boundaries, 10)
-        self.assertGreaterEqual(triggered, 10)
-        print(f"History mismatch counts: {counts}; boundary={boundaries}, triggered={triggered}", flush=True)
+            markets = [history_market(p, i) for i in range(len(ROOMS))]
+            plans = [history_actions(p, i, m) for i, m in enumerate(markets)]
+            self.assertTrue(all(0 <= ota < 6 for plan in plans for _, ota, _ in plan))
+            native = native_evaluate_hotel(markets, plans, engine)
+            self.assertEqual(native, evaluate_hotel(markets, plans))
+            expected = [display_row([window, room, *native[i][j]])
+                        for j, window in enumerate(ROUNDS) for i, room in enumerate(ROOMS)]
+            self.assertEqual(period["rounds"], expected)
+            for i, (room, m) in enumerate(zip(ROOMS, markets, strict=True)):
+                with self.subTest(period=period["period"], room=room):
+                    national = market(i)
+                    self.assertNotEqual((m.capacity, m.demand, m.long_share, m.initial_rival),
+                                        (national.capacity, national.demand, national.long_share, national.initial_rival))
+                    self.assertNotEqual(m.demand, national.demand)
+                    self.assertNotEqual(m.capacity, national.capacity)
+                    self.assertNotEqual(m.long_share, national.long_share)
+                    self.assertEqual(m.terms, ORDINARY)
+                    self.assertEqual(m.fixed_booked, 5 * PHYSICAL[i] - sum(m.capacity))
+                    openings[room][m.prices.index(m.initial_rival)] += 1
+                    base, rung = m.prices[0], m.rung
+                    delta = m.threshold // rung
+                    params = dict(base=base, rung=rung, delta=delta, cut=2, rise=2, stable_floor=3)
+                    self.assertEqual(models[room].keywords, params)
+                    curve = partial(rival_curve, **params)
+                    prior = m.initial_rival
+                    for row in period["rounds"][i::len(ROOMS)]:
+                        self.assertEqual(set(row), set(FIELDS))
+                        window = row["round"]
+                        ota = row["ota_price_cny"]
+                        actual = row["rival_ota_response_cny"]
+                        response = rival_response(prior, ota, m.threshold, rung, base)
+                        # Give each alternative the rival price observed entering this round.
+                        predictions = {
+                            "true": response,
+                            "retaliate_only_in_T1": max(prior, response) if window != "T-1" else response,
+                            "no_T14_retaliation": max(prior, response) if window == "T-14" else response,
+                            "no_upward_rebound": min(prior, response),
+                            "rise_without_floor": curve(prior, ota, stable_floor=-2),
+                            "rise_at_plus1": curve(prior, ota, rise=1),
+                            "threshold_plus_rung": curve(prior, ota, delta=delta + 1),
+                            "threshold_minus_rung": curve(prior, ota, delta=delta - 1),
+                            "cut_by_1": curve(prior, ota, cut=1),
+                            "cut_by_3": curve(prior, ota, cut=3),
+                            "no_retaliation": prior,
+                        }
+                        for name, predicted in predictions.items():
+                            mismatches[room][name] += predicted != actual
+                        index = (actual - base) // rung + 2
+                        self.assertIn(index, range(8))
+                        if actual < prior:
+                            drops[room][window] += 1
+                            self.assertEqual(actual, ota - 2 * rung)
+                            evidence[room]["just_above_threshold"] += prior - ota == m.threshold + rung
+                            evidence[room]["index_zero_before_next_round"] += index == 0 and window != ROUNDS[-1]
+                        elif actual > prior:
+                            rises[room][window] += 1
+                            self.assertEqual((prior, ota, actual), (m.prices[3], m.prices[5], m.prices[4]))
+                        else:
+                            evidence[room]["at_threshold"] += prior - ota == m.threshold
+                            evidence[room]["below_rise_floor"] += prior == m.prices[2] and ota == m.prices[5]
+                            evidence[room]["one_rung_above"] += prior >= m.prices[3] and ota == prior + rung
+                        prior = actual
+
+        minimum_mismatches = {
+            "retaliate_only_in_T1": (2, 8), "no_T14_retaliation": (1, 3),
+            "no_upward_rebound": (2, 6), "rise_without_floor": (1, 3), "rise_at_plus1": (1, 3),
+            "threshold_plus_rung": (2, 10), "threshold_minus_rung": (2, 10),
+            "cut_by_1": (3, 12), "cut_by_3": (3, 12), "no_retaliation": (5, 15),
+        }
+        for room in ROOMS:
+            with self.subTest(room=room):
+                self.assertTrue({2, 3, 4, 5}.issubset(openings[room]), openings[room])
+                self.assertEqual(openings[room][3], 2)
+                self.assertEqual(mismatches[room]["true"], 0)
+                for name, (per_room, _) in minimum_mismatches.items():
+                    self.assertGreaterEqual(mismatches[room][name], per_room, name)
+                for window in ROUNDS:
+                    self.assertGreaterEqual(drops[room][window], 1, window)
+                self.assertGreaterEqual(drops[room].total(), 4)
+                self.assertGreaterEqual(rises[room].total(), 2)
+                for name, minimum in {"at_threshold": 2, "just_above_threshold": 2, "below_rise_floor": 1,
+                                      "one_rung_above": 1, "index_zero_before_next_round": 1}.items():
+                    self.assertGreaterEqual(evidence[room][name], minimum, name)
+
+        mismatch_totals = sum(mismatches.values(), Counter())
+        drop_totals = sum(drops.values(), Counter())
+        rise_totals = sum(rises.values(), Counter())
+        evidence_totals = sum(evidence.values(), Counter())
+        self.assertEqual(mismatch_totals["true"], 0)
+        for name, (_, total) in minimum_mismatches.items():
+            self.assertGreaterEqual(mismatch_totals[name], total, name)
+        for window in ROUNDS:
+            self.assertGreaterEqual(drop_totals[window], 3, window)
+        self.assertGreaterEqual(drop_totals.total(), 12)
+        self.assertGreaterEqual(rise_totals.total(), 6)
+        self.assertGreaterEqual(rise_totals["T-14"], 1)
+        self.assertGreaterEqual(rise_totals["T-5"], 1)
+        self.assertGreaterEqual(evidence_totals["at_threshold"], 10)
+        self.assertGreaterEqual(evidence_totals["just_above_threshold"], 10)
+        print(f"History mismatches: {mismatches}; total={mismatch_totals}\n"
+              f"History drops: {drops}; rises: {rises}; boundary evidence: {evidence}", flush=True)
 
     def test_reference_solution_and_nop_end_to_end(self):
         with Stack() as stack:

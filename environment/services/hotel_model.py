@@ -246,9 +246,9 @@ def history_market(period, room, terms=ORDINARY):
     m = market(room)
     shifts = ((-8, -6, -10, -7, 3), (4, -4, -3, -1, -3), (-4, -8, 2, -5, -6),
               (8, -5, 5, -3, 5), (-3, 3, 4, 2, -8))
-    candidates = [i for i in (3, 2, 4, 5)
-                  if m.prices[i] != m.initial_rival and i > m.threshold // m.rung]
-    initial_index = candidates[period % len(candidates)]
-    return replace(m, capacity=(PHYSICAL[room] - 12 if room == 1 else PHYSICAL[room],) * 5,
+    initial_index = (3, 3, 2, 4, 5)[period]
+    locked_rooms = 12 if room == 1 else 0
+    return replace(m, capacity=(PHYSICAL[room] - locked_rooms,) * 5,
                    demand=tuple(d + s for d, s in zip(m.demand, shifts[period])),
-                   long_share=m.long_share + period - 3, initial_rival=m.prices[initial_index], terms=terms)
+                   long_share=m.long_share + period - 5, initial_rival=m.prices[initial_index],
+                   fixed_booked=locked_rooms * 5, terms=terms)

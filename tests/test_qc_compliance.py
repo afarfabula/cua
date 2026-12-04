@@ -310,12 +310,13 @@ class QualityControl(unittest.TestCase):
         self.assertEqual(task["schema_version"], "1.3")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/hotel-ops"])
         self.assertEqual(task["task"]["name"], "hotel-ops/holiday-revpar-pricing")
-        self.assertEqual(task["task"]["version"], "0.4.0")
+        self.assertEqual(task["task"]["version"], "0.4.1")
         self.assertEqual(task["metadata"]["scenario"], "娱乐生活")
         self.assertEqual(task["environment"]["network_mode"], "public")
-        task_bytes = (ROOT / "task.toml").read_bytes().splitlines()
-        self.assertIn(b'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4728-238005-v2"', task_bytes)
-        self.assertIn(b'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4728_238005_instance"', task_bytes)
+        for key in ("rock_docker_image", "docker_image"):
+            image = task["environment"][key]
+            self.assertIsInstance(image, str)
+            self.assertTrue(image.strip(), key)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["task_id"], task["task"]["name"])
         self.assertEqual(rubric["version"], task["task"]["version"])

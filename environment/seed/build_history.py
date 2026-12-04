@@ -7,7 +7,7 @@ from pathlib import Path
 SERVICES = Path(__file__).resolve().parents[1] / "services"
 sys.path.insert(0, str(SERVICES))
 from engine_bridge import evaluate_hotel  # noqa: E402
-from hotel_model import ROOMS, ROUNDS, history_market, rival_response  # noqa: E402
+from hotel_model import ROOMS, ROUNDS, history_market  # noqa: E402
 from ledger import display_row, json_text  # noqa: E402
 
 
@@ -15,14 +15,14 @@ HOLIDAYS = ("清明", "五一", "端午", "暑期", "中秋")
 
 
 def history_actions(period, room, m):
-    initial = m.prices.index(m.initial_rival)
     delta = m.threshold // m.rung
-    boundary = initial - delta
-    # Offer the exact non-triggering boundary, probe recovery, then undercut by one
-    # rung beyond the threshold against the rival observed after the recovery probe.
-    intermediate = 4 if initial == 3 and period == 0 else 5
-    rival = rival_response(m.initial_rival, m.prices[intermediate], m.threshold, m.rung, m.prices[0])
-    ota = (boundary, intermediate, m.prices.index(rival) - delta - 1)
+    ota = (
+        (5, 5, 3 - delta),
+        (3 - delta, 5, 3 - delta),
+        (5, 0, 0),
+        (0, 0, 1),
+        (5 - delta, 4 - delta, 0),
+    )[period]
     direct = ((2 + period + room) % 6, (4 + room) % 6, (4 + period) % 6)
     caps = ((period + room) % 5 + 1, (period + 2 * room) % 6, (2 * period + room + 3) % 7)
     return tuple(zip(direct, ota, caps))
