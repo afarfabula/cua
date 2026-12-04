@@ -60,7 +60,8 @@ class ComplianceTests(unittest.TestCase):
         spoilers = re.compile(
             r"T_(?:sup|win)|R_crit|delta_(?:pwr|net)|(?:pwr|net)_delta|surge|contraction_pct|slip_days|"
             r"spot[_\s]+(?:squeeze|pct|days)|thermal[_\s]+(?:pair|derate|penalty)|"
-            r"联动热惩罚|热耦合|阈值|\b0\.9[34]0*\b|\b(?:766707|964536|707784|867378|793966|1023854)\b", re.IGNORECASE,
+            r"联动热惩罚|热耦合|阈值|\b0\.9[34]0*\b|\b(?:766707|964536|1210136|707784|867378|793966|1023854)\b",
+            re.IGNORECASE,
         )
         self.assertIsNone(spoilers.search(readme))
         weeks = set(re.findall(r"\bWK-\d+\b", readme))
@@ -68,7 +69,7 @@ class ComplianceTests(unittest.TestCase):
 
     def test_checkpoints_resolve_to_grader_lines(self):
         markdown = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
-        self.assertEqual(markdown.splitlines()[0], "# 验收检查点 (smt-ops/bom-kitting-lockin v0.3.1)")
+        self.assertEqual(markdown.splitlines()[0], "# 验收检查点 (smt-ops/bom-kitting-lockin v0.4.0)")
         rows = [[cell.strip() for cell in line.split("|")[1:-1]]
                 for line in markdown.splitlines() if line.startswith("|")]
         self.assertEqual(rows[0],
@@ -104,7 +105,7 @@ class ComplianceTests(unittest.TestCase):
         spec = tomllib.loads(task)
         self.assertEqual(spec["schema_version"], "1.3")
         self.assertEqual(spec["task"]["name"], "smt-ops/bom-kitting-lockin")
-        self.assertEqual(spec["task"]["version"], "0.3.1")
+        self.assertEqual(spec["task"]["version"], "0.4.0")
         self.assertEqual(spec["environment"]["network_mode"], "public")
         self.assertRegex(
             spec["environment"]["rock_docker_image"],
@@ -151,8 +152,8 @@ class ComplianceTests(unittest.TestCase):
         self.assertEqual(rubric["subjective_weight"], 0.0)
         self.assertEqual(rubric["currency_unit"], "CNY cents")
         self.assertEqual(rubric["anchors"], json.loads(ANCHORS.read_text(encoding="utf-8")))
-        self.assertEqual(rubric["anchors"], {"C_opt": 766707, "C_naive": 964536, "FLOOR": 0, "EXP": 1.0})
-        self.assertEqual(rubric["cost_thresholds_cents"], {"C7": 910000, "C8": 870000, "C9": 840000, "C10": 805000})
+        self.assertEqual(rubric["anchors"], {"C_opt": 766707, "C_naive": 1210136, "FLOOR": 0, "EXP": 1.0})
+        self.assertEqual(rubric["cost_thresholds_cents"], {"C7": 900000, "C8": 865000, "C9": 840000, "C10": 805000})
         self.assertEqual(rubric["cost_thresholds_cents"], COST_THRESHOLDS_CENTS)
         checkpoints = rubric["checkpoints"]
         self.assertEqual([cp["id"] for cp in checkpoints], [f"C{i}" for i in range(1, 11)])

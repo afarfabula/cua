@@ -21,7 +21,7 @@ FINANCE = {"notice_id": "FIN-B-042", "class": "B", "title": "本周供应链财�
            "freight_unit_cents": 850, "pilot_fee_cents": 18000,
            "scrap_cents": [17500, 22500, 15000], "stop_cents": [2600000, 2300000, 2100000],
            "short_cents": [80000, 72000, 67000]}
-RULES = {"T_win": 42, "surge_pct": 28, "contraction_pct": 35, "slip_days": 2,
+RULES = {"T_win": 42, "surge_pct": 28, "contraction_pct": 35, "slip_days": 3,
          "spot_pct": [0, 0, 16, 30], "spot_days": [0, 0, 2, 3],
          "tight": ["C0", "C1", "C3"], "crit": 1, "pwr": 70, "net": 60}
 

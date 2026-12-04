@@ -3,7 +3,7 @@ artifacts = ["/workspace/output", "/var/lib/smt-ops"]
 
 [task]
 name = "smt-ops/bom-kitting-lockin"
-version = "0.3.1"
+version = "0.4.0"
 description = "三条 SMT 产线多层级 BOM 齐套与四窗口采购锁价"
 
 [metadata]

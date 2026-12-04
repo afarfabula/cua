@@ -4,7 +4,9 @@ import unittest
 from collections import Counter
 from unittest.mock import patch
 
-from calibration import market_values, mismatch_counts, profiles, replay, requirements, semi_naive_baseline, variants
+from calibration import (
+    eligible_quotes, market_values, mismatch_counts, profiles, replay, requirements, semi_naive_baseline, variants,
+)
 from environment.seed.instance import BASE_BOM, CURVES, FINANCE, QUOTES, RULES, SUPPLIERS, TARGETS, effective
 from environment.services.engine import pilot
 from grade import score_cost_profile
@@ -87,12 +89,26 @@ class CalibrationTests(unittest.TestCase):
 
     def test_cost_tiers_are_inclusive_and_additive(self):
         for limit, at_limit, above_limit in (
-            (910000, 0.40, 0.15), (870000, 0.65, 0.40), (840000, 0.85, 0.65), (805000, 1.0, 0.85),
+            (900000, 0.40, 0.15), (865000, 0.65, 0.40), (840000, 0.85, 0.65), (805000, 1.0, 0.85),
         ):
             with self.subTest(limit=limit):
                 self.assertEqual(score_cost_profile(limit), at_limit)
                 self.assertEqual(score_cost_profile(limit + 1), above_limit)
         self.assertEqual(score_cost_profile(805000, stoppage_cents=1), 0.97)
+
+    def test_w1_cap_pack_incurs_freight_even_with_adaptive_followup(self):
+        bom, curves = effective(BASE_BOM, CURVES)
+        quotes = [q for q in eligible_quotes() if q["quote_id"] not in {"Q-C1-ALT", "Q-C3-ALT"}]
+        w1 = {q["quote_id"]: q["window_cap"] for q in quotes}
+        self.assertEqual(sum(w1[q["quote_id"]] for q in quotes if q["supplier_id"] == "SUP-ALPHA"), 68)
+        w2 = {"Q-C1-PRI": 8, "Q-C2-PRI": 9, "Q-C2-ALT": 5, "Q-C3-PRI": 8, "Q-C5-PRI": 9, "Q-C5-ALT": 9}
+        # Delay Beta's remaining C4 order to W3 to avoid its W2 freight.
+        plan = [w1, w2, {"Q-C4-PRI": 3}, {}]
+        settled = replay(quotes, plan, bom, curves, 0)
+        self.assertEqual(settled["stoppage_cents"], 0)
+        self.assertEqual(settled["freight_cents"], 2 * FINANCE["charter_cents"] + 16 * FINANCE["freight_unit_cents"])
+        with patch.dict(RULES, slip_days=2):
+            self.assertEqual(replay(quotes, plan, bom, curves, 0)["freight_cents"], 0)
 
     def test_beta_can_split_across_two_or_three_quiet_windows(self):
         bom, curves = effective(BASE_BOM, CURVES)

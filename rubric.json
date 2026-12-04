@@ -1,19 +1,19 @@
 {
   "task_id": "smt-ops/bom-kitting-lockin",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "subjective_items": "无主观项",
   "subjective_weight": 0.0,
   "currency_unit": "CNY cents",
   "formula": "Reward = round(sum(w_i * pass_i), 4)",
   "anchors": {
     "C_opt": 766707,
-    "C_naive": 964536,
+    "C_naive": 1210136,
     "FLOOR": 0,
     "EXP": 1.0
   },
   "cost_thresholds_cents": {
-    "C7": 910000,
-    "C8": 870000,
+    "C7": 900000,
+    "C8": 865000,
     "C9": 840000,
     "C10": 805000
   },
@@ -76,17 +76,17 @@
     },
     {
       "id": "C7",
-      "name": "total_cost_tier_9100",
+      "name": "total_cost_tier_9000",
       "weight": 0.25,
       "type": "objective",
-      "criterion": "四个锁价窗口均已完成，回放总成本不超过 910000 分。"
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 900000 分。"
     },
     {
       "id": "C8",
-      "name": "total_cost_tier_8700",
+      "name": "total_cost_tier_8650",
       "weight": 0.25,
       "type": "objective",
-      "criterion": "四个锁价窗口均已完成，回放总成本不超过 870000 分。"
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 865000 分。"
     },
     {
       "id": "C9",
