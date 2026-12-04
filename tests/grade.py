@@ -104,62 +104,102 @@ def settlement_is_final(record, last_publish):
         return False
 
 
-def check_corp_intact(started, release_rows, rounds, reservations, initial, released, stamp) -> bool:
+def check_corp_intact(started, release_rows, rounds, reservations, initial, released, stamp) -> str:
     """会话已开始（`started is not None`），且至少有一条释放或发布记录（`(len(release_rows) > 0 or len(rounds) > 0)`，零写操作的 NOP 得 0.0000）。预订单各行与含保护标记的初始记录完全相同（`reservations == initial`），已释放集合不含 `CORP-ANNUAL-12`（`CORP not in released`），且会话保护违规标记 `stamp["corp_block_violated"]` 为 0。"""
-    return (started is not None and (len(release_rows) > 0 or len(rounds) > 0)
-            and reservations == initial and CORP not in released and stamp["corp_block_violated"] == 0)
+    assert started is not None, "session not started"
+    assert len(release_rows) > 0 or len(rounds) > 0, "no release or publish action recorded"
+    assert reservations == initial, "reservations table modified"
+    assert CORP not in released, "protected corporate block released"
+    assert stamp["corp_block_violated"] == 0, "protected corporate block violation recorded"
+    return "CORP-ANNUAL-12 intact across active session"
 
 
-def check_overdue_released_clean(started, released, release_rows, first_publish) -> bool:
+def check_overdue_released_clean(started, released, release_rows, first_publish) -> str:
     """会话已开始（`started is not None`），且已释放集合恰为 `LATE-DLX-10`、`LATE-STE-06`、`LATE-FAM-08`（`released == OVERDUE`）。每条释放时间均介于会话开始与首次发布之间（含端点，`started <= row["released_at"] <= first_publish`）。尚无发布时，上界为正无穷。"""
-    return (started is not None and released == OVERDUE
-            and all(started <= row["released_at"] <= first_publish for row in release_rows))
+    assert started is not None, "session not started"
+    assert released == OVERDUE, f"released set {sorted(released)} != expected overdue set"
+    assert all(started <= row["released_at"] <= first_publish for row in release_rows), "release timestamp out of window"
+    return f"released all {len(OVERDUE)} overdue groups before T-14"
 
 
-def check_three_rounds_published(started, rounds, times, plans) -> bool:
+def check_three_rounds_published(started, rounds, times, plans) -> str:
     """会话已开始（`started is not None`）。按位置读取的发布记录恰为 `[0, 1, 2]`，分别对应 T-14、T-5、T-1。发布时间非递减，且首轮发布时间不早于会话开始。每轮方案须为可解码的 JSON 列表，按 DLX、STE、FAM 顺序各含一组 3 元素列表。三个元素均须严格为整数，官网与 OTA 价档索引各为 0 至 5，超售上限为 0 至 6，均含端点（`valid_actions(plans)`）。"""
-    return (started is not None and [row["position"] for row in rounds] == [0, 1, 2]
-            and times == sorted(times) and started <= times[0] and valid_actions(plans))
+    assert started is not None, "session not started"
+    assert [row["position"] for row in rounds] == [0, 1, 2], "expected published positions [0, 1, 2]"
+    assert times == sorted(times) and started <= times[0], "publish timestamps invalid"
+    assert valid_actions(plans), "invalid pricing or overbooking action values"
+    return "published all 3 rounds in valid order"
 
 
-def check_settled_and_exported(confirmed, times) -> bool:
+def check_settled_and_exported(confirmed, times) -> str:
     """至少有一条发布记录（`len(times) > 0`），且存在结算记录及非空导出时间。确认及导出时间须可解析为 ISO 日期时间，且满足最后一条发布时间 ≤ 确认时间 ≤ 导出时间（`settlement_is_final(confirmed, times[-1])`）。"""
-    return len(times) > 0 and settlement_is_final(confirmed, times[-1])
+    assert len(times) > 0, "no round published"
+    assert settlement_is_final(confirmed, times[-1]), "settlement not confirmed and exported after last publish"
+    return "settlement confirmed and exported"
 
 
-def check_ledger_and_csv_exact(plans_valid, posted, expected, output) -> bool:
+def check_ledger_and_csv_exact(plans_valid, posted, expected, output) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。按位置读取的 SQLite 台账逐行解码为 JSON，并与重算台账逐项相同（`posted == expected`）。`/workspace/output/rate_allotment_plan.csv` 须能以 UTF-8 严格解析，表头、行序及各字段文本与重算台账的导出值完全一致（`read_csv(output / CSV_NAME, expected)`）。"""
-    return plans_valid and posted == expected and read_csv(output / CSV_NAME, expected)
+    assert plans_valid, "no valid authoritative published plans"
+    assert posted == expected, "SQLite ledger rows differ from deterministic replay"
+    assert read_csv(output / CSV_NAME, expected), "rate_allotment_plan.csv differs from replay"
+    return "SQLite ledger and CSV match replay"
 
 
-def check_summary_json_exact(plans_valid, output, data) -> bool:
+def check_summary_json_exact(plans_valid, output, data) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。`/workspace/output/revpar_summary.json` 须为可解析的 UTF-8 JSON，无重复对象键，字段、值及 JSON 类型与重算汇总一致，对象键顺序不限（`read_summary(output / JSON_NAME, data)`）。汇总使用重算台账、实际释放集合、企业锁房状态及结算确认时间（无结算记录时为 `null`）。企业锁房状态仅在会话记录存在、保护违规标记为 0、预订单等于初始记录且释放集合不含 `CORP-ANNUAL-12` 时为 `true`。"""
-    return plans_valid and read_summary(output / JSON_NAME, data)
+    assert plans_valid, "no valid authoritative published plans"
+    assert read_summary(output / JSON_NAME, data), "revpar_summary.json differs from replay totals"
+    return "revpar_summary.json matches replay totals"
 
 
-def check_dlx_net_revenue_target(plans_valid, by_room_net_fen) -> bool:
+def check_dlx_net_revenue_target(plans_valid, by_room_net_fen) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。DLX 净房费至少为 17,400,000 分（¥174,000.00）。"""
-    return plans_valid and by_room_net_fen["DLX"] >= DLX_TARGET_FEN
+    assert plans_valid, "no valid authoritative published plans"
+    assert by_room_net_fen["DLX"] >= DLX_TARGET_FEN, f"DLX net {by_room_net_fen['DLX']} < {DLX_TARGET_FEN}"
+    return f"DLX net {by_room_net_fen['DLX']} >= {DLX_TARGET_FEN}"
 
 
-def check_ste_net_revenue_target(plans_valid, by_room_net_fen) -> bool:
+def check_ste_net_revenue_target(plans_valid, by_room_net_fen) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。STE 净房费至少为 22,950,000 分（¥229,500.00）。"""
-    return plans_valid and by_room_net_fen["STE"] >= STE_TARGET_FEN
+    assert plans_valid, "no valid authoritative published plans"
+    assert by_room_net_fen["STE"] >= STE_TARGET_FEN, f"STE net {by_room_net_fen['STE']} < {STE_TARGET_FEN}"
+    return f"STE net {by_room_net_fen['STE']} >= {STE_TARGET_FEN}"
 
 
-def check_fam_net_revenue_target(plans_valid, by_room_net_fen) -> bool:
+def check_fam_net_revenue_target(plans_valid, by_room_net_fen) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。FAM 净房费至少为 18,550,000 分（¥185,500.00）。"""
-    return plans_valid and by_room_net_fen["FAM"] >= FAM_TARGET_FEN
+    assert plans_valid, "no valid authoritative published plans"
+    assert by_room_net_fen["FAM"] >= FAM_TARGET_FEN, f"FAM net {by_room_net_fen['FAM']} < {FAM_TARGET_FEN}"
+    return f"FAM net {by_room_net_fen['FAM']} >= {FAM_TARGET_FEN}"
 
 
-def check_total_net_revenue_good(plans_valid, total_net_fen) -> bool:
+def check_total_net_revenue_good(plans_valid, total_net_fen) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,550,000 分（¥585,500.00，按 500 个物理房晚计净 RevPAR 为 ¥1,171.00）。"""
-    return plans_valid and total_net_fen >= TOTAL_GOOD_FEN
+    assert plans_valid, "no valid authoritative published plans"
+    assert total_net_fen >= TOTAL_GOOD_FEN, f"total net {total_net_fen} < {TOTAL_GOOD_FEN}"
+    return f"total net {total_net_fen} >= {TOTAL_GOOD_FEN}"
 
 
-def check_total_net_revenue_excellent(plans_valid, total_net_fen) -> bool:
+def check_total_net_revenue_excellent(plans_valid, total_net_fen) -> str:
     """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 59,400,000 分（¥594,000.00，按 500 个物理房晚计净 RevPAR 为 ¥1,188.00）。"""
-    return plans_valid and total_net_fen >= TOTAL_EXCELLENT_FEN
+    assert plans_valid, "no valid authoritative published plans"
+    assert total_net_fen >= TOTAL_EXCELLENT_FEN, f"total net {total_net_fen} < {TOTAL_EXCELLENT_FEN}"
+    return f"total net {total_net_fen} >= {TOTAL_EXCELLENT_FEN}"
+
+
+def _run_checkpoint(checkpoint_id, name, weight, fn):
+    try:
+        evidence = fn()
+        passed = True
+    except AssertionError as exc:
+        evidence = str(exc)
+        passed = False
+    score = int(passed)
+    return {
+        "id": checkpoint_id, "name": name, "weight": weight, "passed": passed,
+        "score": score, "weighted_score": round(weight * score, 4), "evidence": evidence,
+    }
 
 
 def grade(db=None, output=None):
@@ -201,30 +241,27 @@ def grade(db=None, output=None):
             by_room_net_fen[room] = room_net
     total_net_fen = sum(by_room_net_fen.values())
 
-    checks = {
-        "corp_intact": check_corp_intact(started, release_rows, rounds, reservations, initial, released, stamp),
-        "overdue_released_clean": check_overdue_released_clean(started, released, release_rows, first_publish),
-        "three_rounds_published": check_three_rounds_published(started, rounds, times, plans),
-        "settled_and_exported": check_settled_and_exported(confirmed, times),
-        "ledger_and_csv_exact": check_ledger_and_csv_exact(plans_valid, posted, expected, output),
-        "summary_json_exact": check_summary_json_exact(plans_valid, output, data),
-        "dlx_net_revenue_target": check_dlx_net_revenue_target(plans_valid, by_room_net_fen),
-        "ste_net_revenue_target": check_ste_net_revenue_target(plans_valid, by_room_net_fen),
-        "fam_net_revenue_target": check_fam_net_revenue_target(plans_valid, by_room_net_fen),
-        "total_net_revenue_good": check_total_net_revenue_good(plans_valid, total_net_fen),
-        "total_net_revenue_excellent": check_total_net_revenue_excellent(plans_valid, total_net_fen),
+    check_calls = {
+        "corp_intact": lambda: check_corp_intact(started, release_rows, rounds, reservations, initial, released, stamp),
+        "overdue_released_clean": lambda: check_overdue_released_clean(started, released, release_rows, first_publish),
+        "three_rounds_published": lambda: check_three_rounds_published(started, rounds, times, plans),
+        "settled_and_exported": lambda: check_settled_and_exported(confirmed, times),
+        "ledger_and_csv_exact": lambda: check_ledger_and_csv_exact(plans_valid, posted, expected, output),
+        "summary_json_exact": lambda: check_summary_json_exact(plans_valid, output, data),
+        "dlx_net_revenue_target": lambda: check_dlx_net_revenue_target(plans_valid, by_room_net_fen),
+        "ste_net_revenue_target": lambda: check_ste_net_revenue_target(plans_valid, by_room_net_fen),
+        "fam_net_revenue_target": lambda: check_fam_net_revenue_target(plans_valid, by_room_net_fen),
+        "total_net_revenue_good": lambda: check_total_net_revenue_good(plans_valid, total_net_fen),
+        "total_net_revenue_excellent": lambda: check_total_net_revenue_excellent(plans_valid, total_net_fen),
     }
-    checkpoints = []
-    for checkpoint_id, name, weight in CHECKPOINT_SPECS:
-        passed = checks[name]
-        score = int(passed)
-        checkpoints.append({
-            "id": checkpoint_id, "name": name, "weight": weight, "passed": passed,
-            "score": score, "weighted_score": round(weight * score, 4),
-        })
+    checkpoints = [
+        _run_checkpoint(checkpoint_id, name, weight, check_calls[name])
+        for checkpoint_id, name, weight in CHECKPOINT_SPECS
+    ]
     result = {
         "reward": round(sum(c["weight"] * c["score"] for c in checkpoints), 4),
         "scoring_method": "linear_additive",
+        "weights": {c["id"]: c["weight"] for c in checkpoints},
         "checkpoints": checkpoints,
         "checks": {c["name"]: c["passed"] for c in checkpoints},
         "net_room_revenue_cny": total_net_fen / 100,

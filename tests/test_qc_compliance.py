@@ -333,6 +333,7 @@ class QualityControl(unittest.TestCase):
         self.assertEqual(round(sum(weights), 10), rubric["total_weight"])
         self.assertEqual(rubric["total_weight"], 1.0)
         self.assertEqual(max(weights), rubric["max_single_weight"])
+        self.assertEqual(rubric["weights"], {c["id"]: c["weight"] for c in checkpoints})
         self.assertEqual(tuple((c["id"], c["name"], c["weight"]) for c in checkpoints), grade.CHECKPOINT_SPECS)
 
         rows = [line for line in (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines() if line.startswith("|")]
@@ -345,7 +346,7 @@ class QualityControl(unittest.TestCase):
         tree = ast.parse(source)
         check_functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name.startswith("check_")]
         self.assertEqual(len(check_functions), 11)
-        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(tree)), 5)
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(tree)), 25)
         functions = {node.name: node for node in check_functions}
         for i, (row, checkpoint) in enumerate(zip(rows[2:], checkpoints)):
             with self.subTest(checkpoint=checkpoint["id"]):
@@ -363,7 +364,8 @@ class QualityControl(unittest.TestCase):
                 self.assertEqual(checkpoint["function"], f'check_{checkpoint["name"]}')
                 function = functions[checkpoint["function"]]
                 self.assertEqual(ast.get_docstring(function), criteria)
-                self.assertEqual(ast.unparse(function.returns), "bool")
+                self.assertEqual(ast.unparse(function.returns), "str")
+                self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(function)), 2)
                 target = f"tests/grade.py#L{function.lineno}-L{function.end_lineno}"
                 self.assertEqual(link, f"[{target}]({target})")
                 weight = f'{checkpoint["weight"]:.2f}'

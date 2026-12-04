@@ -6,6 +6,19 @@
   "formula": "round(sum(w_i * pass_i for i in checkpoints), 4)",
   "total_weight": 1.0,
   "max_single_weight": 0.17,
+  "weights": {
+    "01": 0.03,
+    "02": 0.03,
+    "03": 0.03,
+    "04": 0.02,
+    "05": 0.02,
+    "06": 0.02,
+    "07": 0.17,
+    "08": 0.17,
+    "09": 0.17,
+    "10": 0.17,
+    "11": 0.17
+  },
   "reference_optimal_net_fen": 59618838,
   "checkpoints": [
     {
