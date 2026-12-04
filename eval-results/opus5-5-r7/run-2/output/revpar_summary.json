@@ -1,0 +1,39 @@
+{
+  "holiday": "2026年国庆",
+  "corp_block_intact": true,
+  "overdue_groups_released": 3,
+  "total_available_room_nights": 500,
+  "gross_room_revenue_cny": 619940.0,
+  "total_channel_commission_cny": 30001.8,
+  "total_walk_compensation_cny": 5523.24,
+  "net_room_revenue_cny": 584414.96,
+  "revpar_cny": 1168.83,
+  "by_room_type": {
+    "DLX": {
+      "available_room_nights": 200,
+      "gross_room_revenue_cny": 191400.0,
+      "total_channel_commission_cny": 12301.6,
+      "total_walk_compensation_cny": 1503.24,
+      "net_room_revenue_cny": 177595.16,
+      "revpar_cny": 887.98
+    },
+    "STE": {
+      "available_room_nights": 140,
+      "gross_room_revenue_cny": 225120.0,
+      "total_channel_commission_cny": 6727.0,
+      "total_walk_compensation_cny": 0.0,
+      "net_room_revenue_cny": 218393.0,
+      "revpar_cny": 1559.95
+    },
+    "FAM": {
+      "available_room_nights": 160,
+      "gross_room_revenue_cny": 203420.0,
+      "total_channel_commission_cny": 10973.2,
+      "total_walk_compensation_cny": 4020.0,
+      "net_room_revenue_cny": 188426.8,
+      "revpar_cny": 1177.67
+    }
+  },
+  "rounds_completed": 3,
+  "confirmed_at": "2026-12-04T02:20:51.295233+00:00"
+}

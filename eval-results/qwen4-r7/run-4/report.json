@@ -1,0 +1,113 @@
+{
+  "reward": 0.15,
+  "scoring_method": "linear_additive",
+  "checkpoints": [
+    {
+      "id": "01",
+      "name": "corp_intact",
+      "weight": 0.03,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.03
+    },
+    {
+      "id": "02",
+      "name": "overdue_released_clean",
+      "weight": 0.03,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.03
+    },
+    {
+      "id": "03",
+      "name": "three_rounds_published",
+      "weight": 0.03,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.03
+    },
+    {
+      "id": "04",
+      "name": "settled_and_exported",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02
+    },
+    {
+      "id": "05",
+      "name": "ledger_and_csv_exact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02
+    },
+    {
+      "id": "06",
+      "name": "summary_json_exact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02
+    },
+    {
+      "id": "07",
+      "name": "dlx_net_revenue_target",
+      "weight": 0.17,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0
+    },
+    {
+      "id": "08",
+      "name": "ste_net_revenue_target",
+      "weight": 0.17,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0
+    },
+    {
+      "id": "09",
+      "name": "fam_net_revenue_target",
+      "weight": 0.17,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0
+    },
+    {
+      "id": "10",
+      "name": "total_net_revenue_good",
+      "weight": 0.17,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0
+    },
+    {
+      "id": "11",
+      "name": "total_net_revenue_excellent",
+      "weight": 0.17,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0
+    }
+  ],
+  "checks": {
+    "corp_intact": true,
+    "overdue_released_clean": true,
+    "three_rounds_published": true,
+    "settled_and_exported": true,
+    "ledger_and_csv_exact": true,
+    "summary_json_exact": true,
+    "dlx_net_revenue_target": false,
+    "ste_net_revenue_target": false,
+    "fam_net_revenue_target": false,
+    "total_net_revenue_good": false,
+    "total_net_revenue_excellent": false
+  },
+  "net_room_revenue_cny": 552886.8,
+  "by_room_net_revenue_cny": {
+    "DLX": 158008.0,
+    "STE": 218652.4,
+    "FAM": 176226.4
+  }
+}
