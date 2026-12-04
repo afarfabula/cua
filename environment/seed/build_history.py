@@ -1,4 +1,4 @@
-"""Generate the five operating recaps from the native market engine."""
+"""Generate the eight operating recaps from the native market engine."""
 
 import sys
 from pathlib import Path
@@ -11,20 +11,25 @@ from hotel_model import ROOMS, ROUNDS, history_market  # noqa: E402
 from ledger import display_row, json_text  # noqa: E402
 
 
-HOLIDAYS = ("清明", "五一", "端午", "暑期", "中秋")
+HOLIDAYS = ("元旦", "春节", "清明", "五一", "端午", "暑期", "中秋", "重阳")
 
 
 def history_actions(period, room, m):
     delta = m.threshold // m.rung
     ota = (
         (5, 5, 3 - delta),
-        (3 - delta, 5, 3 - delta),
-        (5, 0, 0),
-        (0, 0, 1),
-        (5 - delta, 4 - delta, 0),
+        (4, 5, 4 - delta),
+        (5, 2 - delta, 1 - (delta == 1)),
+        (4 - delta, 2 - delta, 1),
+        (4 - delta, 0, 0),
+        (5 - delta, 4 - delta, 2 - delta),
+        (5, 5, 2) if room == 0 else (2, 0, 2),
+        (4 - delta, 4 - delta, 3 - delta),
     )[period]
     direct = ((2 + period + room) % 6, (4 + room) % 6, (4 + period) % 6)
     caps = ((period + room) % 5 + 1, (period + 2 * room) % 6, (2 * period + room + 3) % 7)
+    if (period, room) == (0, 1):
+        direct, caps = (5, 5, 3), (2, 3, 5)
     return tuple(zip(direct, ota, caps))
 
 
@@ -40,7 +45,7 @@ def build(engine=None):
                              "cancellation_pct": m.cancellation, "no_show_pct": m.no_show}
         recorded = evaluate_hotel(markets, plans, engine)
         rows = [display_row([w, room, *recorded[i][j]]) for j, w in enumerate(ROUNDS) for i, room in enumerate(ROOMS)]
-        periods.append({"period": f"M-{5 - period}", "holiday": label, "opening": opening, "rounds": rows})
+        periods.append({"period": f"M-{len(HOLIDAYS) - period}", "holiday": label, "opening": opening, "rounds": rows})
     return periods
 
 

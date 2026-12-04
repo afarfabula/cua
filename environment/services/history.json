@@ -1,7 +1,7 @@
 [
   {
-    "period": "M-5",
-    "holiday": "清明",
+    "period": "M-8",
+    "holiday": "元旦",
     "opening": {
       "DLX": {
         "initial_rival_ota_cny": 920,
@@ -19,7 +19,7 @@
           45,
           45
         ],
-        "long_stay_share_pct": 58,
+        "long_stay_share_pct": 55,
         "cancellation_pct": [
           9,
           13,
@@ -43,7 +43,7 @@
           50,
           13
         ],
-        "long_stay_share_pct": 47,
+        "long_stay_share_pct": 44,
         "cancellation_pct": [
           10,
           8,
@@ -67,7 +67,7 @@
           70,
           42
         ],
-        "long_stay_share_pct": 60,
+        "long_stay_share_pct": 57,
         "cancellation_pct": [
           15,
           12,
@@ -84,28 +84,28 @@
         "ota_price_cny": 1080,
         "overbook_cap": 1,
         "rival_ota_response_cny": 1000,
-        "booked_room_nights": 36,
-        "cancelled_room_nights": 5,
+        "booked_room_nights": 27,
+        "cancelled_room_nights": 1,
         "walked_rooms": 0,
-        "gross_revenue_cny": 26040.0,
+        "gross_revenue_cny": 21840.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 26040.0
+        "net_revenue_cny": 21840.0
       },
       {
         "round": "T-14",
         "room_type": "STE",
-        "direct_price_cny": 1900,
+        "direct_price_cny": 2180,
         "ota_price_cny": 2180,
         "overbook_cap": 2,
         "rival_ota_response_cny": 2040,
-        "booked_room_nights": 36,
-        "cancelled_room_nights": 8,
+        "booked_room_nights": 45,
+        "cancelled_room_nights": 10,
         "walked_rooms": 0,
-        "gross_revenue_cny": 53200.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 76300.0,
+        "channel_commission_cny": 5232.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 53200.0
+        "net_revenue_cny": 71068.0
       },
       {
         "round": "T-14",
@@ -114,13 +114,13 @@
         "ota_price_cny": 1420,
         "overbook_cap": 3,
         "rival_ota_response_cny": 1320,
-        "booked_room_nights": 14,
+        "booked_room_nights": 13,
         "cancelled_room_nights": 1,
         "walked_rooms": 0,
-        "gross_revenue_cny": 17160.0,
+        "gross_revenue_cny": 15840.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 17160.0
+        "net_revenue_cny": 15840.0
       },
       {
         "round": "T-5",
@@ -129,28 +129,28 @@
         "ota_price_cny": 1080,
         "overbook_cap": 0,
         "rival_ota_response_cny": 1000,
-        "booked_room_nights": 90,
-        "cancelled_room_nights": 18,
+        "booked_room_nights": 118,
+        "cancelled_room_nights": 25,
         "walked_rooms": 0,
-        "gross_revenue_cny": 76080.0,
-        "channel_commission_cny": 8262.0,
+        "gross_revenue_cny": 100440.0,
+        "channel_commission_cny": 15066.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 67818.0
+        "net_revenue_cny": 85374.0
       },
       {
         "round": "T-5",
         "room_type": "STE",
         "direct_price_cny": 2180,
         "ota_price_cny": 2180,
-        "overbook_cap": 2,
+        "overbook_cap": 3,
         "rival_ota_response_cny": 2040,
-        "booked_room_nights": 15,
-        "cancelled_room_nights": 3,
+        "booked_room_nights": 6,
+        "cancelled_room_nights": 0,
         "walked_rooms": 0,
-        "gross_revenue_cny": 26160.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 13080.0,
+        "channel_commission_cny": 1962.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 26160.0
+        "net_revenue_cny": 11118.0
       },
       {
         "round": "T-5",
@@ -159,13 +159,13 @@
         "ota_price_cny": 1420,
         "overbook_cap": 4,
         "rival_ota_response_cny": 1320,
-        "booked_room_nights": 90,
-        "cancelled_room_nights": 15,
+        "booked_room_nights": 97,
+        "cancelled_room_nights": 18,
         "walked_rooms": 0,
-        "gross_revenue_cny": 84000.0,
-        "channel_commission_cny": 6390.0,
+        "gross_revenue_cny": 81680.0,
+        "channel_commission_cny": 3834.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 77610.0
+        "net_revenue_cny": 77846.0
       },
       {
         "round": "T-1",
@@ -173,29 +173,29 @@
         "direct_price_cny": 1000,
         "ota_price_cny": 840,
         "overbook_cap": 3,
-        "rival_ota_response_cny": 680,
-        "booked_room_nights": 101,
-        "cancelled_room_nights": 15,
-        "walked_rooms": 0,
-        "gross_revenue_cny": 78160.0,
-        "channel_commission_cny": 6174.0,
-        "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 71986.0
+        "rival_ota_response_cny": 760,
+        "booked_room_nights": 45,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 2,
+        "gross_revenue_cny": 41640.0,
+        "channel_commission_cny": 2646.0,
+        "walk_compensation_cny": 3040.95,
+        "net_revenue_cny": 35953.05
       },
       {
         "round": "T-1",
         "room_type": "STE",
-        "direct_price_cny": 2040,
+        "direct_price_cny": 1900,
         "ota_price_cny": 1760,
-        "overbook_cap": 4,
-        "rival_ota_response_cny": 1480,
-        "booked_room_nights": 34,
-        "cancelled_room_nights": 7,
-        "walked_rooms": 2,
-        "gross_revenue_cny": 49760.0,
-        "channel_commission_cny": 5016.0,
-        "walk_compensation_cny": 5897.62,
-        "net_revenue_cny": 38846.38
+        "overbook_cap": 5,
+        "rival_ota_response_cny": 1620,
+        "booked_room_nights": 39,
+        "cancelled_room_nights": 11,
+        "walked_rooms": 4,
+        "gross_revenue_cny": 50680.0,
+        "channel_commission_cny": 4752.0,
+        "walk_compensation_cny": 12351.15,
+        "net_revenue_cny": 33576.85
       },
       {
         "round": "T-1",
@@ -203,20 +203,20 @@
         "direct_price_cny": 1320,
         "ota_price_cny": 1020,
         "overbook_cap": 5,
-        "rival_ota_response_cny": 820,
-        "booked_room_nights": 75,
-        "cancelled_room_nights": 10,
-        "walked_rooms": 8,
-        "gross_revenue_cny": 72300.0,
-        "channel_commission_cny": 6885.0,
-        "walk_compensation_cny": 13749.27,
-        "net_revenue_cny": 51665.73
+        "rival_ota_response_cny": 920,
+        "booked_room_nights": 70,
+        "cancelled_room_nights": 9,
+        "walked_rooms": 5,
+        "gross_revenue_cny": 68820.0,
+        "channel_commission_cny": 5967.0,
+        "walk_compensation_cny": 8160.39,
+        "net_revenue_cny": 54692.61
       }
     ]
   },
   {
-    "period": "M-4",
-    "holiday": "五一",
+    "period": "M-7",
+    "holiday": "春节",
     "opening": {
       "DLX": {
         "initial_rival_ota_cny": 920,
@@ -234,7 +234,7 @@
           51,
           39
         ],
-        "long_stay_share_pct": 59,
+        "long_stay_share_pct": 56,
         "cancellation_pct": [
           9,
           13,
@@ -258,7 +258,7 @@
           56,
           7
         ],
-        "long_stay_share_pct": 48,
+        "long_stay_share_pct": 45,
         "cancellation_pct": [
           10,
           8,
@@ -282,7 +282,7 @@
           76,
           36
         ],
-        "long_stay_share_pct": 61,
+        "long_stay_share_pct": 58,
         "cancellation_pct": [
           15,
           12,
@@ -296,46 +296,46 @@
         "round": "T-14",
         "room_type": "DLX",
         "direct_price_cny": 920,
-        "ota_price_cny": 840,
+        "ota_price_cny": 1000,
         "overbook_cap": 2,
         "rival_ota_response_cny": 920,
-        "booked_room_nights": 210,
-        "cancelled_room_nights": 31,
+        "booked_room_nights": 67,
+        "cancelled_room_nights": 9,
         "walked_rooms": 0,
-        "gross_revenue_cny": 152280.0,
-        "channel_commission_cny": 19530.0,
+        "gross_revenue_cny": 56400.0,
+        "channel_commission_cny": 5700.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 132750.0
+        "net_revenue_cny": 50700.0
       },
       {
         "round": "T-14",
         "room_type": "STE",
         "direct_price_cny": 2040,
-        "ota_price_cny": 1760,
+        "ota_price_cny": 2040,
         "overbook_cap": 3,
         "rival_ota_response_cny": 1900,
-        "booked_room_nights": 57,
-        "cancelled_room_nights": 13,
+        "booked_room_nights": 72,
+        "cancelled_room_nights": 17,
         "walked_rooms": 0,
-        "gross_revenue_cny": 82760.0,
-        "channel_commission_cny": 6600.0,
+        "gross_revenue_cny": 112200.0,
+        "channel_commission_cny": 4590.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 76160.0
+        "net_revenue_cny": 107610.0
       },
       {
         "round": "T-14",
         "room_type": "FAM",
         "direct_price_cny": 1420,
-        "ota_price_cny": 1020,
+        "ota_price_cny": 1320,
         "overbook_cap": 4,
         "rival_ota_response_cny": 1220,
-        "booked_room_nights": 164,
-        "cancelled_room_nights": 36,
+        "booked_room_nights": 51,
+        "cancelled_room_nights": 9,
         "walked_rooms": 0,
-        "gross_revenue_cny": 133360.0,
-        "channel_commission_cny": 18513.0,
+        "gross_revenue_cny": 56140.0,
+        "channel_commission_cny": 6930.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 114847.0
+        "net_revenue_cny": 49210.0
       },
       {
         "round": "T-5",
@@ -374,64 +374,64 @@
         "ota_price_cny": 1420,
         "overbook_cap": 5,
         "rival_ota_response_cny": 1320,
-        "booked_room_nights": 3,
-        "cancelled_room_nights": 0,
+        "booked_room_nights": 57,
+        "cancelled_room_nights": 12,
         "walked_rooms": 0,
-        "gross_revenue_cny": 2760.0,
+        "gross_revenue_cny": 41400.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 2760.0
+        "net_revenue_cny": 41400.0
       },
       {
         "round": "T-1",
         "room_type": "DLX",
         "direct_price_cny": 1080,
-        "ota_price_cny": 840,
+        "ota_price_cny": 920,
         "overbook_cap": 5,
-        "rival_ota_response_cny": 680,
-        "booked_room_nights": 31,
-        "cancelled_room_nights": 1,
-        "walked_rooms": 9,
-        "gross_revenue_cny": 29520.0,
-        "channel_commission_cny": 1512.0,
-        "walk_compensation_cny": 11729.91,
-        "net_revenue_cny": 16278.09
+        "rival_ota_response_cny": 1000,
+        "booked_room_nights": 37,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 37080.0,
+        "channel_commission_cny": 2484.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 34596.0
       },
       {
         "round": "T-1",
         "room_type": "STE",
         "direct_price_cny": 2180,
-        "ota_price_cny": 1760,
+        "ota_price_cny": 1900,
         "overbook_cap": 6,
-        "rival_ota_response_cny": 1480,
-        "booked_room_nights": 48,
-        "cancelled_room_nights": 11,
-        "walked_rooms": 8,
-        "gross_revenue_cny": 68480.0,
-        "channel_commission_cny": 7656.0,
-        "walk_compensation_cny": 22707.72,
-        "net_revenue_cny": 38116.28
+        "rival_ota_response_cny": 2040,
+        "booked_room_nights": 35,
+        "cancelled_room_nights": 6,
+        "walked_rooms": 10,
+        "gross_revenue_cny": 58180.0,
+        "channel_commission_cny": 5130.0,
+        "walk_compensation_cny": 30487.92,
+        "net_revenue_cny": 22562.08
       },
       {
         "round": "T-1",
         "room_type": "FAM",
         "direct_price_cny": 1420,
-        "ota_price_cny": 1020,
+        "ota_price_cny": 1120,
         "overbook_cap": 0,
-        "rival_ota_response_cny": 820,
-        "booked_room_nights": 18,
-        "cancelled_room_nights": 2,
+        "rival_ota_response_cny": 1320,
+        "booked_room_nights": 61,
+        "cancelled_room_nights": 9,
         "walked_rooms": 0,
-        "gross_revenue_cny": 20320.0,
-        "channel_commission_cny": 918.0,
+        "gross_revenue_cny": 62140.0,
+        "channel_commission_cny": 6552.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 19402.0
+        "net_revenue_cny": 55588.0
       }
     ]
   },
   {
-    "period": "M-3",
-    "holiday": "端午",
+    "period": "M-6",
+    "holiday": "清明",
     "opening": {
       "DLX": {
         "initial_rival_ota_cny": 840,
@@ -449,7 +449,7 @@
           47,
           36
         ],
-        "long_stay_share_pct": 60,
+        "long_stay_share_pct": 57,
         "cancellation_pct": [
           9,
           13,
@@ -473,7 +473,7 @@
           52,
           4
         ],
-        "long_stay_share_pct": 49,
+        "long_stay_share_pct": 46,
         "cancellation_pct": [
           10,
           8,
@@ -497,7 +497,7 @@
           72,
           33
         ],
-        "long_stay_share_pct": 62,
+        "long_stay_share_pct": 59,
         "cancellation_pct": [
           15,
           12,
@@ -514,13 +514,13 @@
         "ota_price_cny": 1080,
         "overbook_cap": 3,
         "rival_ota_response_cny": 840,
-        "booked_room_nights": 15,
+        "booked_room_nights": 8,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
-        "gross_revenue_cny": 15000.0,
+        "gross_revenue_cny": 8000.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 15000.0
+        "net_revenue_cny": 8000.0
       },
       {
         "round": "T-14",
@@ -529,13 +529,13 @@
         "ota_price_cny": 2180,
         "overbook_cap": 4,
         "rival_ota_response_cny": 1760,
-        "booked_room_nights": 11,
-        "cancelled_room_nights": 2,
+        "booked_room_nights": 30,
+        "cancelled_room_nights": 6,
         "walked_rooms": 0,
-        "gross_revenue_cny": 19620.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 52320.0,
+        "channel_commission_cny": 1308.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 19620.0
+        "net_revenue_cny": 51012.0
       },
       {
         "round": "T-14",
@@ -544,43 +544,43 @@
         "ota_price_cny": 1420,
         "overbook_cap": 5,
         "rival_ota_response_cny": 1120,
-        "booked_room_nights": 73,
-        "cancelled_room_nights": 18,
+        "booked_room_nights": 66,
+        "cancelled_room_nights": 16,
         "walked_rooms": 0,
-        "gross_revenue_cny": 50600.0,
+        "gross_revenue_cny": 46000.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 50600.0
+        "net_revenue_cny": 46000.0
       },
       {
         "round": "T-5",
         "room_type": "DLX",
         "direct_price_cny": 1000,
-        "ota_price_cny": 680,
+        "ota_price_cny": 760,
         "overbook_cap": 2,
-        "rival_ota_response_cny": 520,
-        "booked_room_nights": 114,
+        "rival_ota_response_cny": 840,
+        "booked_room_nights": 120,
         "cancelled_room_nights": 24,
         "walked_rooms": 0,
-        "gross_revenue_cny": 69840.0,
-        "channel_commission_cny": 6426.0,
+        "gross_revenue_cny": 72960.0,
+        "channel_commission_cny": 10944.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 63414.0
+        "net_revenue_cny": 62016.0
       },
       {
         "round": "T-5",
         "room_type": "STE",
         "direct_price_cny": 2180,
-        "ota_price_cny": 1480,
+        "ota_price_cny": 1620,
         "overbook_cap": 4,
-        "rival_ota_response_cny": 1200,
-        "booked_room_nights": 48,
-        "cancelled_room_nights": 9,
+        "rival_ota_response_cny": 1760,
+        "booked_room_nights": 27,
+        "cancelled_room_nights": 6,
         "walked_rooms": 0,
-        "gross_revenue_cny": 85020.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 34020.0,
+        "channel_commission_cny": 5103.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 85020.0
+        "net_revenue_cny": 28917.0
       },
       {
         "round": "T-5",
@@ -589,13 +589,13 @@
         "ota_price_cny": 920,
         "overbook_cap": 0,
         "rival_ota_response_cny": 1120,
-        "booked_room_nights": 24,
+        "booked_room_nights": 30,
         "cancelled_room_nights": 6,
         "walked_rooms": 0,
-        "gross_revenue_cny": 16560.0,
+        "gross_revenue_cny": 22080.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 16560.0
+        "net_revenue_cny": 22080.0
       },
       {
         "round": "T-1",
@@ -603,14 +603,14 @@
         "direct_price_cny": 680,
         "ota_price_cny": 680,
         "overbook_cap": 0,
-        "rival_ota_response_cny": 520,
-        "booked_room_nights": 43,
-        "cancelled_room_nights": 4,
+        "rival_ota_response_cny": 600,
+        "booked_room_nights": 33,
+        "cancelled_room_nights": 1,
         "walked_rooms": 0,
-        "gross_revenue_cny": 26520.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 21760.0,
+        "channel_commission_cny": 918.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 26520.0
+        "net_revenue_cny": 20842.0
       },
       {
         "round": "T-1",
@@ -618,38 +618,38 @@
         "direct_price_cny": 1480,
         "ota_price_cny": 1480,
         "overbook_cap": 1,
-        "rival_ota_response_cny": 1200,
-        "booked_room_nights": 2,
-        "cancelled_room_nights": 0,
+        "rival_ota_response_cny": 1340,
+        "booked_room_nights": 18,
+        "cancelled_room_nights": 4,
         "walked_rooms": 0,
-        "gross_revenue_cny": 2960.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 20720.0,
+        "channel_commission_cny": 1998.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 2960.0
+        "net_revenue_cny": 18722.0
       },
       {
         "round": "T-1",
         "room_type": "FAM",
         "direct_price_cny": 920,
-        "ota_price_cny": 920,
+        "ota_price_cny": 1020,
         "overbook_cap": 2,
         "rival_ota_response_cny": 1120,
-        "booked_room_nights": 87,
-        "cancelled_room_nights": 16,
+        "booked_room_nights": 77,
+        "cancelled_room_nights": 13,
         "walked_rooms": 0,
-        "gross_revenue_cny": 65320.0,
-        "channel_commission_cny": 4830.0,
+        "gross_revenue_cny": 61280.0,
+        "channel_commission_cny": 3672.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 60490.0
+        "net_revenue_cny": 57608.0
       }
     ]
   },
   {
-    "period": "M-2",
-    "holiday": "暑期",
+    "period": "M-5",
+    "holiday": "五一",
     "opening": {
       "DLX": {
-        "initial_rival_ota_cny": 1000,
+        "initial_rival_ota_cny": 1080,
         "sellable_rooms": [
           40,
           40,
@@ -664,7 +664,7 @@
           49,
           47
         ],
-        "long_stay_share_pct": 61,
+        "long_stay_share_pct": 58,
         "cancellation_pct": [
           9,
           13,
@@ -673,7 +673,7 @@
         "no_show_pct": 8
       },
       "STE": {
-        "initial_rival_ota_cny": 2040,
+        "initial_rival_ota_cny": 2180,
         "sellable_rooms": [
           16,
           16,
@@ -688,7 +688,7 @@
           54,
           15
         ],
-        "long_stay_share_pct": 50,
+        "long_stay_share_pct": 47,
         "cancellation_pct": [
           10,
           8,
@@ -697,7 +697,7 @@
         "no_show_pct": 15
       },
       "FAM": {
-        "initial_rival_ota_cny": 1320,
+        "initial_rival_ota_cny": 1420,
         "sellable_rooms": [
           32,
           32,
@@ -712,7 +712,7 @@
           74,
           44
         ],
-        "long_stay_share_pct": 63,
+        "long_stay_share_pct": 60,
         "cancellation_pct": [
           15,
           12,
@@ -726,54 +726,54 @@
         "round": "T-14",
         "room_type": "DLX",
         "direct_price_cny": 1080,
-        "ota_price_cny": 680,
+        "ota_price_cny": 920,
         "overbook_cap": 4,
-        "rival_ota_response_cny": 520,
+        "rival_ota_response_cny": 840,
         "booked_room_nights": 220,
         "cancelled_room_nights": 35,
         "walked_rooms": 0,
-        "gross_revenue_cny": 128200.0,
-        "channel_commission_cny": 18258.0,
+        "gross_revenue_cny": 171000.0,
+        "channel_commission_cny": 24840.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 109942.0
+        "net_revenue_cny": 146160.0
       },
       {
         "round": "T-14",
         "room_type": "STE",
         "direct_price_cny": 1480,
-        "ota_price_cny": 1480,
+        "ota_price_cny": 1900,
         "overbook_cap": 5,
-        "rival_ota_response_cny": 1200,
-        "booked_room_nights": 96,
-        "cancelled_room_nights": 24,
+        "rival_ota_response_cny": 1760,
+        "booked_room_nights": 105,
+        "cancelled_room_nights": 25,
         "walked_rooms": 0,
-        "gross_revenue_cny": 106560.0,
-        "channel_commission_cny": 1998.0,
+        "gross_revenue_cny": 119240.0,
+        "channel_commission_cny": 570.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 104562.0
+        "net_revenue_cny": 118670.0
       },
       {
         "round": "T-14",
         "room_type": "FAM",
         "direct_price_cny": 1020,
-        "ota_price_cny": 920,
+        "ota_price_cny": 1120,
         "overbook_cap": 1,
-        "rival_ota_response_cny": 720,
+        "rival_ota_response_cny": 1020,
         "booked_room_nights": 165,
-        "cancelled_room_nights": 39,
+        "cancelled_room_nights": 38,
         "walked_rooms": 0,
-        "gross_revenue_cny": 120120.0,
-        "channel_commission_cny": 11592.0,
+        "gross_revenue_cny": 138540.0,
+        "channel_commission_cny": 15120.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 108528.0
+        "net_revenue_cny": 123420.0
       },
       {
         "round": "T-5",
         "room_type": "DLX",
         "direct_price_cny": 1000,
-        "ota_price_cny": 680,
+        "ota_price_cny": 760,
         "overbook_cap": 3,
-        "rival_ota_response_cny": 520,
+        "rival_ota_response_cny": 600,
         "booked_room_nights": 0,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
@@ -786,9 +786,9 @@
         "round": "T-5",
         "room_type": "STE",
         "direct_price_cny": 2180,
-        "ota_price_cny": 1480,
+        "ota_price_cny": 1620,
         "overbook_cap": 5,
-        "rival_ota_response_cny": 1200,
+        "rival_ota_response_cny": 1340,
         "booked_room_nights": 0,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
@@ -818,7 +818,7 @@
         "direct_price_cny": 760,
         "ota_price_cny": 760,
         "overbook_cap": 2,
-        "rival_ota_response_cny": 520,
+        "rival_ota_response_cny": 600,
         "booked_room_nights": 10,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
@@ -833,14 +833,14 @@
         "direct_price_cny": 1620,
         "ota_price_cny": 1620,
         "overbook_cap": 3,
-        "rival_ota_response_cny": 1200,
-        "booked_room_nights": 7,
-        "cancelled_room_nights": 1,
+        "rival_ota_response_cny": 1340,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
         "walked_rooms": 0,
-        "gross_revenue_cny": 9720.0,
+        "gross_revenue_cny": 0.0,
         "channel_commission_cny": 0.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 9720.0
+        "net_revenue_cny": 0.0
       },
       {
         "round": "T-1",
@@ -851,17 +851,17 @@
         "rival_ota_response_cny": 720,
         "booked_room_nights": 40,
         "cancelled_room_nights": 4,
-        "walked_rooms": 3,
+        "walked_rooms": 4,
         "gross_revenue_cny": 36720.0,
         "channel_commission_cny": 0.0,
-        "walk_compensation_cny": 4362.7,
-        "net_revenue_cny": 32357.3
+        "walk_compensation_cny": 6455.26,
+        "net_revenue_cny": 30264.74
       }
     ]
   },
   {
-    "period": "M-1",
-    "holiday": "中秋",
+    "period": "M-4",
+    "holiday": "端午",
     "opening": {
       "DLX": {
         "initial_rival_ota_cny": 1080,
@@ -879,7 +879,7 @@
           54,
           34
         ],
-        "long_stay_share_pct": 62,
+        "long_stay_share_pct": 59,
         "cancellation_pct": [
           9,
           13,
@@ -903,7 +903,7 @@
           59,
           2
         ],
-        "long_stay_share_pct": 51,
+        "long_stay_share_pct": 48,
         "cancellation_pct": [
           10,
           8,
@@ -927,7 +927,7 @@
           79,
           31
         ],
-        "long_stay_share_pct": 64,
+        "long_stay_share_pct": 61,
         "cancellation_pct": [
           15,
           12,
@@ -941,54 +941,54 @@
         "round": "T-14",
         "room_type": "DLX",
         "direct_price_cny": 680,
-        "ota_price_cny": 1000,
+        "ota_price_cny": 920,
         "overbook_cap": 5,
-        "rival_ota_response_cny": 1080,
-        "booked_room_nights": 186,
-        "cancelled_room_nights": 31,
+        "rival_ota_response_cny": 840,
+        "booked_room_nights": 217,
+        "cancelled_room_nights": 36,
         "walked_rooms": 0,
-        "gross_revenue_cny": 139000.0,
-        "channel_commission_cny": 15750.0,
+        "gross_revenue_cny": 158120.0,
+        "channel_commission_cny": 20148.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 123250.0
+        "net_revenue_cny": 137972.0
       },
       {
         "round": "T-14",
         "room_type": "STE",
         "direct_price_cny": 1620,
-        "ota_price_cny": 2040,
+        "ota_price_cny": 1900,
         "overbook_cap": 1,
-        "rival_ota_response_cny": 2180,
-        "booked_room_nights": 54,
-        "cancelled_room_nights": 12,
+        "rival_ota_response_cny": 1760,
+        "booked_room_nights": 70,
+        "cancelled_room_nights": 16,
         "walked_rooms": 0,
-        "gross_revenue_cny": 68040.0,
-        "channel_commission_cny": 0.0,
+        "gross_revenue_cny": 90280.0,
+        "channel_commission_cny": 2850.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 68040.0
+        "net_revenue_cny": 87430.0
       },
       {
         "round": "T-14",
         "room_type": "FAM",
         "direct_price_cny": 1120,
-        "ota_price_cny": 1220,
+        "ota_price_cny": 1120,
         "overbook_cap": 2,
-        "rival_ota_response_cny": 1420,
-        "booked_room_nights": 135,
-        "cancelled_room_nights": 28,
+        "rival_ota_response_cny": 1020,
+        "booked_room_nights": 170,
+        "cancelled_room_nights": 37,
         "walked_rooms": 0,
-        "gross_revenue_cny": 127140.0,
-        "channel_commission_cny": 13359.0,
+        "gross_revenue_cny": 148960.0,
+        "channel_commission_cny": 17808.0,
         "walk_compensation_cny": 0.0,
-        "net_revenue_cny": 113781.0
+        "net_revenue_cny": 131152.0
       },
       {
         "round": "T-5",
         "room_type": "DLX",
         "direct_price_cny": 1000,
-        "ota_price_cny": 920,
+        "ota_price_cny": 680,
         "overbook_cap": 4,
-        "rival_ota_response_cny": 760,
+        "rival_ota_response_cny": 520,
         "booked_room_nights": 0,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
@@ -1001,9 +1001,9 @@
         "round": "T-5",
         "room_type": "STE",
         "direct_price_cny": 2180,
-        "ota_price_cny": 1900,
+        "ota_price_cny": 1480,
         "overbook_cap": 0,
-        "rival_ota_response_cny": 1620,
+        "rival_ota_response_cny": 1200,
         "booked_room_nights": 0,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
@@ -1016,9 +1016,9 @@
         "round": "T-5",
         "room_type": "FAM",
         "direct_price_cny": 920,
-        "ota_price_cny": 1120,
+        "ota_price_cny": 920,
         "overbook_cap": 2,
-        "rival_ota_response_cny": 920,
+        "rival_ota_response_cny": 720,
         "booked_room_nights": 0,
         "cancelled_room_nights": 0,
         "walked_rooms": 0,
@@ -1033,14 +1033,14 @@
         "direct_price_cny": 840,
         "ota_price_cny": 680,
         "overbook_cap": 4,
-        "rival_ota_response_cny": 760,
-        "booked_room_nights": 51,
-        "cancelled_room_nights": 5,
-        "walked_rooms": 3,
-        "gross_revenue_cny": 37040.0,
-        "channel_commission_cny": 1020.0,
-        "walk_compensation_cny": 3990.7,
-        "net_revenue_cny": 32029.3
+        "rival_ota_response_cny": 520,
+        "booked_room_nights": 18,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 2,
+        "gross_revenue_cny": 15120.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 2610.72,
+        "net_revenue_cny": 12509.28
       },
       {
         "round": "T-1",
@@ -1048,14 +1048,14 @@
         "direct_price_cny": 1760,
         "ota_price_cny": 1480,
         "overbook_cap": 5,
-        "rival_ota_response_cny": 1620,
-        "booked_room_nights": 28,
-        "cancelled_room_nights": 7,
-        "walked_rooms": 4,
-        "gross_revenue_cny": 34440.0,
-        "channel_commission_cny": 1998.0,
-        "walk_compensation_cny": 9842.12,
-        "net_revenue_cny": 22599.88
+        "rival_ota_response_cny": 1200,
+        "booked_room_nights": 21,
+        "cancelled_room_nights": 6,
+        "walked_rooms": 3,
+        "gross_revenue_cny": 25840.0,
+        "channel_commission_cny": 444.0,
+        "walk_compensation_cny": 7438.23,
+        "net_revenue_cny": 17957.77
       },
       {
         "round": "T-1",
@@ -1063,14 +1063,659 @@
         "direct_price_cny": 1120,
         "ota_price_cny": 920,
         "overbook_cap": 6,
+        "rival_ota_response_cny": 720,
+        "booked_room_nights": 42,
+        "cancelled_room_nights": 6,
+        "walked_rooms": 9,
+        "gross_revenue_cny": 40320.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 15120.0,
+        "net_revenue_cny": 25200.0
+      }
+    ]
+  },
+  {
+    "period": "M-3",
+    "holiday": "暑期",
+    "opening": {
+      "DLX": {
+        "initial_rival_ota_cny": 1080,
+        "sellable_rooms": [
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "base_demand": [
+          51,
+          63,
+          49,
+          56,
+          37
+        ],
+        "long_stay_share_pct": 60,
+        "cancellation_pct": [
+          9,
+          13,
+          9
+        ],
+        "no_show_pct": 8
+      },
+      "STE": {
+        "initial_rival_ota_cny": 2180,
+        "sellable_rooms": [
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "base_demand": [
+          16,
+          55,
+          28,
+          61,
+          5
+        ],
+        "long_stay_share_pct": 49,
+        "cancellation_pct": [
+          10,
+          8,
+          15
+        ],
+        "no_show_pct": 15
+      },
+      "FAM": {
+        "initial_rival_ota_cny": 1420,
+        "sellable_rooms": [
+          32,
+          32,
+          32,
+          32,
+          32
+        ],
+        "base_demand": [
+          27,
+          40,
+          31,
+          81,
+          34
+        ],
+        "long_stay_share_pct": 62,
+        "cancellation_pct": [
+          15,
+          12,
+          11
+        ],
+        "no_show_pct": 9
+      }
+    },
+    "rounds": [
+      {
+        "round": "T-14",
+        "room_type": "DLX",
+        "direct_price_cny": 760,
+        "ota_price_cny": 1000,
+        "overbook_cap": 1,
+        "rival_ota_response_cny": 1080,
+        "booked_room_nights": 158,
+        "cancelled_room_nights": 25,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 125800.0,
+        "channel_commission_cny": 15450.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 110350.0
+      },
+      {
+        "round": "T-14",
+        "room_type": "STE",
+        "direct_price_cny": 1760,
+        "ota_price_cny": 2040,
+        "overbook_cap": 2,
+        "rival_ota_response_cny": 2180,
+        "booked_room_nights": 78,
+        "cancelled_room_nights": 17,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 109600.0,
+        "channel_commission_cny": 2448.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 107152.0
+      },
+      {
+        "round": "T-14",
+        "room_type": "FAM",
+        "direct_price_cny": 1220,
+        "ota_price_cny": 1220,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 1420,
+        "booked_room_nights": 171,
+        "cancelled_room_nights": 37,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 163480.0,
+        "channel_commission_cny": 21045.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 142435.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "DLX",
+        "direct_price_cny": 1000,
+        "ota_price_cny": 920,
+        "overbook_cap": 5,
+        "rival_ota_response_cny": 840,
+        "booked_room_nights": 12,
+        "cancelled_room_nights": 3,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 8280.0,
+        "channel_commission_cny": 1242.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 7038.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "STE",
+        "direct_price_cny": 2180,
+        "ota_price_cny": 1900,
+        "overbook_cap": 1,
+        "rival_ota_response_cny": 1760,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "FAM",
+        "direct_price_cny": 920,
+        "ota_price_cny": 1120,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 1020,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "DLX",
+        "direct_price_cny": 920,
+        "ota_price_cny": 760,
+        "overbook_cap": 6,
+        "rival_ota_response_cny": 600,
+        "booked_room_nights": 47,
+        "cancelled_room_nights": 1,
+        "walked_rooms": 6,
+        "gross_revenue_cny": 39920.0,
+        "channel_commission_cny": 1710.0,
+        "walk_compensation_cny": 8372.07,
+        "net_revenue_cny": 29837.93
+      },
+      {
+        "round": "T-1",
+        "room_type": "STE",
+        "direct_price_cny": 1900,
+        "ota_price_cny": 1620,
+        "overbook_cap": 0,
+        "rival_ota_response_cny": 1340,
+        "booked_room_nights": 5,
+        "cancelled_room_nights": 1,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 6760.0,
+        "channel_commission_cny": 729.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 6031.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "FAM",
+        "direct_price_cny": 1220,
+        "ota_price_cny": 920,
+        "overbook_cap": 1,
+        "rival_ota_response_cny": 720,
+        "booked_room_nights": 20,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 23800.0,
+        "channel_commission_cny": 276.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 23524.0
+      }
+    ]
+  },
+  {
+    "period": "M-2",
+    "holiday": "中秋",
+    "opening": {
+      "DLX": {
+        "initial_rival_ota_cny": 1000,
+        "sellable_rooms": [
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "base_demand": [
+          43,
+          68,
+          61,
+          44,
+          50
+        ],
+        "long_stay_share_pct": 61,
+        "cancellation_pct": [
+          9,
+          13,
+          9
+        ],
+        "no_show_pct": 8
+      },
+      "STE": {
+        "initial_rival_ota_cny": 2180,
+        "sellable_rooms": [
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "base_demand": [
+          8,
+          60,
+          40,
+          49,
+          18
+        ],
+        "long_stay_share_pct": 50,
+        "cancellation_pct": [
+          10,
+          8,
+          15
+        ],
+        "no_show_pct": 15
+      },
+      "FAM": {
+        "initial_rival_ota_cny": 1420,
+        "sellable_rooms": [
+          32,
+          32,
+          32,
+          32,
+          32
+        ],
+        "base_demand": [
+          19,
+          45,
+          43,
+          69,
+          47
+        ],
+        "long_stay_share_pct": 63,
+        "cancellation_pct": [
+          15,
+          12,
+          11
+        ],
+        "no_show_pct": 9
+      }
+    },
+    "rounds": [
+      {
+        "round": "T-14",
+        "room_type": "DLX",
+        "direct_price_cny": 840,
+        "ota_price_cny": 1080,
+        "overbook_cap": 2,
+        "rival_ota_response_cny": 1000,
+        "booked_room_nights": 57,
+        "cancelled_room_nights": 3,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 52080.0,
+        "channel_commission_cny": 4536.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 47544.0
+      },
+      {
+        "round": "T-14",
+        "room_type": "STE",
+        "direct_price_cny": 1900,
+        "ota_price_cny": 1760,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 1620,
+        "booked_room_nights": 95,
+        "cancelled_room_nights": 24,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 132240.0,
+        "channel_commission_cny": 5016.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 127224.0
+      },
+      {
+        "round": "T-14",
+        "room_type": "FAM",
+        "direct_price_cny": 1320,
+        "ota_price_cny": 1120,
+        "overbook_cap": 4,
+        "rival_ota_response_cny": 1020,
+        "booked_room_nights": 176,
+        "cancelled_room_nights": 39,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 156040.0,
+        "channel_commission_cny": 20832.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 135208.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "DLX",
+        "direct_price_cny": 1000,
+        "ota_price_cny": 1080,
+        "overbook_cap": 0,
+        "rival_ota_response_cny": 1000,
+        "booked_room_nights": 72,
+        "cancelled_room_nights": 12,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 64800.0,
+        "channel_commission_cny": 9720.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 55080.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "STE",
+        "direct_price_cny": 2180,
+        "ota_price_cny": 1480,
+        "overbook_cap": 2,
+        "rival_ota_response_cny": 1200,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "FAM",
+        "direct_price_cny": 920,
+        "ota_price_cny": 920,
+        "overbook_cap": 4,
+        "rival_ota_response_cny": 720,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "DLX",
+        "direct_price_cny": 1000,
+        "ota_price_cny": 840,
+        "overbook_cap": 1,
+        "rival_ota_response_cny": 760,
+        "booked_room_nights": 44,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 41120.0,
+        "channel_commission_cny": 2268.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 38852.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "STE",
+        "direct_price_cny": 2040,
+        "ota_price_cny": 1760,
+        "overbook_cap": 2,
+        "rival_ota_response_cny": 1200,
+        "booked_room_nights": 5,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 10200.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 10200.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "FAM",
+        "direct_price_cny": 1320,
+        "ota_price_cny": 1120,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 720,
+        "booked_room_nights": 21,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 1,
+        "gross_revenue_cny": 27720.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 1752.72,
+        "net_revenue_cny": 25967.28
+      }
+    ]
+  },
+  {
+    "period": "M-1",
+    "holiday": "重阳",
+    "opening": {
+      "DLX": {
+        "initial_rival_ota_cny": 1000,
+        "sellable_rooms": [
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "base_demand": [
+          48,
+          54,
+          62,
+          57,
+          40
+        ],
+        "long_stay_share_pct": 62,
+        "cancellation_pct": [
+          9,
+          13,
+          9
+        ],
+        "no_show_pct": 8
+      },
+      "STE": {
+        "initial_rival_ota_cny": 2040,
+        "sellable_rooms": [
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "base_demand": [
+          13,
+          46,
+          41,
+          62,
+          8
+        ],
+        "long_stay_share_pct": 51,
+        "cancellation_pct": [
+          10,
+          8,
+          15
+        ],
+        "no_show_pct": 15
+      },
+      "FAM": {
+        "initial_rival_ota_cny": 1320,
+        "sellable_rooms": [
+          32,
+          32,
+          32,
+          32,
+          32
+        ],
+        "base_demand": [
+          24,
+          31,
+          44,
+          82,
+          37
+        ],
+        "long_stay_share_pct": 64,
+        "cancellation_pct": [
+          15,
+          12,
+          11
+        ],
+        "no_show_pct": 9
+      }
+    },
+    "rounds": [
+      {
+        "round": "T-14",
+        "room_type": "DLX",
+        "direct_price_cny": 920,
+        "ota_price_cny": 920,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 1000,
+        "booked_room_nights": 183,
+        "cancelled_room_nights": 28,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 142600.0,
+        "channel_commission_cny": 19320.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 123280.0
+      },
+      {
+        "round": "T-14",
+        "room_type": "STE",
+        "direct_price_cny": 2040,
+        "ota_price_cny": 1900,
+        "overbook_cap": 4,
+        "rival_ota_response_cny": 2040,
+        "booked_room_nights": 87,
+        "cancelled_room_nights": 21,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 130860.0,
+        "channel_commission_cny": 7695.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 123165.0
+      },
+      {
+        "round": "T-14",
+        "room_type": "FAM",
+        "direct_price_cny": 1420,
+        "ota_price_cny": 1120,
+        "overbook_cap": 5,
+        "rival_ota_response_cny": 1320,
+        "booked_room_nights": 179,
+        "cancelled_room_nights": 39,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 158600.0,
+        "channel_commission_cny": 22512.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 136088.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "DLX",
+        "direct_price_cny": 1000,
+        "ota_price_cny": 920,
+        "overbook_cap": 1,
+        "rival_ota_response_cny": 1000,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "STE",
+        "direct_price_cny": 2180,
+        "ota_price_cny": 1900,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 2040,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-5",
+        "room_type": "FAM",
+        "direct_price_cny": 920,
+        "ota_price_cny": 1120,
+        "overbook_cap": 5,
+        "rival_ota_response_cny": 1320,
+        "booked_room_nights": 0,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 0.0,
+        "channel_commission_cny": 0.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 0.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "DLX",
+        "direct_price_cny": 1080,
+        "ota_price_cny": 840,
+        "overbook_cap": 3,
+        "rival_ota_response_cny": 760,
+        "booked_room_nights": 33,
+        "cancelled_room_nights": 0,
+        "walked_rooms": 0,
+        "gross_revenue_cny": 31800.0,
+        "channel_commission_cny": 2016.0,
+        "walk_compensation_cny": 0.0,
+        "net_revenue_cny": 29784.0
+      },
+      {
+        "round": "T-1",
+        "room_type": "STE",
+        "direct_price_cny": 2180,
+        "ota_price_cny": 1760,
+        "overbook_cap": 4,
+        "rival_ota_response_cny": 1620,
+        "booked_room_nights": 21,
+        "cancelled_room_nights": 2,
+        "walked_rooms": 5,
+        "gross_revenue_cny": 35120.0,
+        "channel_commission_cny": 3960.0,
+        "walk_compensation_cny": 14645.23,
+        "net_revenue_cny": 16514.77
+      },
+      {
+        "round": "T-1",
+        "room_type": "FAM",
+        "direct_price_cny": 1420,
+        "ota_price_cny": 1020,
+        "overbook_cap": 5,
         "rival_ota_response_cny": 920,
-        "booked_room_nights": 64,
-        "cancelled_room_nights": 10,
-        "walked_rooms": 7,
-        "gross_revenue_cny": 55080.0,
-        "channel_commission_cny": 3726.0,
-        "walk_compensation_cny": 11978.63,
-        "net_revenue_cny": 39375.37
+        "booked_room_nights": 31,
+        "cancelled_room_nights": 1,
+        "walked_rooms": 10,
+        "gross_revenue_cny": 35400.0,
+        "channel_commission_cny": 2754.0,
+        "walk_compensation_cny": 17057.4,
+        "net_revenue_cny": 15588.6
       }
     ]
   }

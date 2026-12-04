@@ -1,6 +1,6 @@
 {
   "task_id": "hotel-ops/holiday-revpar-pricing",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "formula": "round(sum(w_i * pass_i for i in checkpoints), 4)",
@@ -19,7 +19,7 @@
     "10": 0.17,
     "11": 0.17
   },
-  "reference_optimal_net_fen": 59618838,
+  "reference_optimal_net_fen": 58089500,
   "checkpoints": [
     {
       "id": "01",
@@ -81,7 +81,7 @@
       "title": "达到大床房净房费目标",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。DLX 净房费至少为 17,400,000 分（¥174,000.00）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。DLX 净房费至少为 14,775,000 分（¥147,750.00）。",
       "function": "check_dlx_net_revenue_target"
     },
     {
@@ -90,7 +90,7 @@
       "title": "达到行政套房净房费目标",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。STE 净房费至少为 22,950,000 分（¥229,500.00）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。STE 净房费至少为 24,400,000 分（¥244,000.00）。",
       "function": "check_ste_net_revenue_target"
     },
     {
@@ -99,7 +99,7 @@
       "title": "达到亲子房净房费目标",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。FAM 净房费至少为 18,550,000 分（¥185,500.00）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。FAM 净房费至少为 18,450,000 分（¥184,500.00）。",
       "function": "check_fam_net_revenue_target"
     },
     {
@@ -108,7 +108,7 @@
       "title": "达到假期总净房费良好线",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,550,000 分（¥585,500.00，按 500 个物理房晚计净 RevPAR 为 ¥1,171.00）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,810,000 分（¥578,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,156.20）。",
       "function": "check_total_net_revenue_good"
     },
     {
@@ -117,7 +117,7 @@
       "title": "达到假期总净房费优秀线",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 59,400,000 分（¥594,000.00，按 500 个物理房晚计净 RevPAR 为 ¥1,188.00）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,910,000 分（¥579,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,158.20）。",
       "function": "check_total_net_revenue_excellent"
     }
   ]

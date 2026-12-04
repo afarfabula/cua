@@ -110,11 +110,11 @@ class QualityControl(unittest.TestCase):
 
         with in_process() as (db, _, inventory, pricing, finance):
             finance.get(TERMS)
-            clock(db, session_started_at=time.time() - 2995)
+            clock(db, session_started_at=time.time() - 3295)
             status = pricing.get(STATE).json()["window"]
             self.assertTrue(0 < status["remaining_sec"] <= 5)
             self.assertEqual(status["remaining_sec"], status["total_remaining_sec"])
-            clock(db, session_started_at=time.time() - 3001)
+            clock(db, session_started_at=time.time() - 3301)
             for desk, route in ((inventory, RESERVATIONS), (pricing, STATE), (finance, TERMS)):
                 self.assertEqual(self.assert_error(desk.get(route), 410)["total_remaining_sec"], 0)
 
@@ -204,10 +204,16 @@ class QualityControl(unittest.TestCase):
         for doc in (readme, portal_doc, market_doc):
             self.assertNotRegex(doc, rf"(?mi)^\s*curl.*channel-terms|(?:{NATIONAL.share_boundary}|22|23)\s*%|\b3\.2\b|¥(?:80|600)\b")
         self.assertNotRegex(readme, r"delta_war|rival_threshold|竞品触发|价格战阈值")
-        prohibited = ("price_war_triggered", "rival_threshold", "retaliation_active", "因低于竞品触发价格战", "delta_war", "V_star")
+        prohibited = ("price_war_triggered", "rival_threshold", "retaliation_active", "因低于竞品触发价格战",
+                      "delta_war", "V_star", "war_active", "first_cut", "war_cut", "stable_floor")
         with in_process() as (_, _, inventory, pricing, finance):
-            for doc in (readme, pricing.get("/").text, pricing.get(STATE).text, pricing.get(HISTORY).text, pricing.get("/openapi.json").text):
+            pricing_page = pricing.get("/").text
+            history = pricing.get(HISTORY)
+            for doc in (readme, portal_doc, pricing_page, pricing.get(STATE).text, history.text, pricing.get("/openapi.json").text):
                 self.assertTrue(all(term not in doc for term in prohibited))
+            for doc in (readme, portal_doc, market_doc, pricing_page):
+                self.assertIn("M-8 至 M-1", doc)
+            self.assertIn("55 分钟总窗口", readme)
             bulletin = finance.get("/").text
             self.assertIn("国庆档期财务细则公告", bulletin)
             self.assertIn("全部走客每间", bulletin)
@@ -219,7 +225,10 @@ class QualityControl(unittest.TestCase):
             state = pricing.get(STATE).json()
             self.assertEqual(set(state), {"holiday", "rounds", "next_round", "legal_price_tiers_cny", "overbook_cap_range", "rival_ota_cny",
                                           "published", "window"})
-            for period in pricing.get(HISTORY).json()["periods"]:
+            periods = history.json()["periods"]
+            self.assertEqual([period["period"] for period in periods], [f"M-{i}" for i in range(8, 0, -1)])
+            for period in periods:
+                self.assertEqual(len(period["rounds"]), 9)
                 self.assertTrue(all(set(row) == set(FIELDS) for row in period["rounds"]))
             for client, route in ((inventory, RESERVATIONS), (pricing, PUBLISH), (finance, TERMS)):
                 self.assertIn(route, client.get("/openapi.json").json()["paths"])
@@ -310,7 +319,7 @@ class QualityControl(unittest.TestCase):
         self.assertEqual(task["schema_version"], "1.3")
         self.assertEqual(task["artifacts"], ["/workspace/output", "/var/lib/hotel-ops"])
         self.assertEqual(task["task"]["name"], "hotel-ops/holiday-revpar-pricing")
-        self.assertEqual(task["task"]["version"], "0.4.1")
+        self.assertEqual(task["task"]["version"], "0.5.0")
         self.assertEqual(task["metadata"]["scenario"], "娱乐生活")
         self.assertEqual(task["environment"]["network_mode"], "public")
         for key in ("rock_docker_image", "docker_image"):
@@ -346,7 +355,7 @@ class QualityControl(unittest.TestCase):
         tree = ast.parse(source)
         check_functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name.startswith("check_")]
         self.assertEqual(len(check_functions), 11)
-        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in ast.walk(tree)), 25)
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for fn in check_functions for node in ast.walk(fn)), 25)
         functions = {node.name: node for node in check_functions}
         for i, (row, checkpoint) in enumerate(zip(rows[2:], checkpoints)):
             with self.subTest(checkpoint=checkpoint["id"]):
@@ -389,3 +398,4 @@ class QualityControl(unittest.TestCase):
             if file.suffix == ".sh":
                 self.assertTrue(content.startswith("#!/usr/bin/env bash\n"), file)
         self.assertEqual(load_rules()["cohorts"][1][0], [1, 3, 2, 100])
+        self.assertEqual(set(load_rules()), {"cohorts", "direct_curve", "ota_curve", "mix"})

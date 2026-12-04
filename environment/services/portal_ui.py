@@ -117,7 +117,7 @@ def pricing_html(state, data):
                          for room, r in period["opening"].items()))
         history.append(f"<details><summary>{esc(period['period'])} · {esc(period['holiday'])}</summary>"
                        f"{initial}{rows_table(period['rounds'])}</details>")
-    return result + sheet("往期假期复盘", "".join(history))
+    return result + sheet("往期假期复盘 · M-8 至 M-1", "".join(history))
 
 
 def finance_html(state, data):

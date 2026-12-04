@@ -20,6 +20,7 @@ class Batch:
     base_value: np.ndarray
     tier_delta: np.ndarray
     rival: np.ndarray
+    war: np.ndarray
 
     def take(self, index):
         return Batch(*(getattr(self, field.name)[index] for field in fields(self)))
@@ -27,7 +28,7 @@ class Batch:
 
 class Planner:
     def __init__(self, *, prices, capacity, demand, long_share, cancellation, no_show,
-                 initial_rival, fixed_booked, rules, room, terms, response):
+                 initial_rival, fixed_booked, rules, room, terms, response, conversion):
         self.prices = np.asarray(prices, dtype=np.int32)
         self.capacity = np.asarray(capacity, dtype=np.int32)
         self.cancellation = cancellation
@@ -39,31 +40,44 @@ class Planner:
         self.min_walk = int(prices[0]) * 100 * min(terms["walk_mild_tenths"], terms["walk_severe_tenths"]) // 10
         self.rival_prices = prices[0] + (np.arange(8, dtype=np.int32) - 2) * self.rung
         self.initial = int((initial_rival - prices[0]) // self.rung + 2)
-        self.next_rival = np.asarray([[(response(int(rival), int(ota)) - prices[0]) // self.rung + 2
-                                       for ota in prices] for rival in self.rival_prices], dtype=np.int32)
+        states = np.asarray([[[response(int(rival), war, int(ota)) for ota in prices]
+                              for war in (False, True)] for rival in self.rival_prices], dtype=np.int32)
+        self.next_rival = (states[..., 0] - prices[0]) // self.rung + 2
+        self.next_war = states[..., 1]
         d, o = np.meshgrid(self.prices, self.prices, indexing="ij")
         inversion = d < o - terms["parity_cny"]
         self.direct_net = self.prices * (100 - terms["direct_fee"])
         self.ota_net = o * (100 - terms["ota_base"] - inversion * terms["surcharge"])
         self.ota_delta = self.prices * (terms["ota_tier"] - terms["ota_base"])
-        traffic = np.where(inversion, terms["parity_traffic"], 100)
+        self.traffic = np.where(inversion, terms["parity_traffic"], 100)
         difference = np.arange(6)[None, :] - (np.arange(8) - 2)[:, None]
-        conversion = np.asarray(rules["conversion"][room])[np.clip(difference + 3, 0, 7)]
-        self.offers = []
+        conversion = np.asarray(conversion)[np.clip(difference + 3, 0, 7)]
+        self.request_factors = []
         for w, cohorts in enumerate(self.spans):
-            stock = np.zeros((8, 6, 6, len(cohorts), 2), dtype=np.int32)
             direct = np.asarray(rules["direct_curve"][w], dtype=np.int64) * rules["mix"][room][2 * w]
             ota = np.asarray(rules["ota_curve"][w], dtype=np.int64) * rules["mix"][room][2 * w + 1]
-            for j, (_, length, night, weight) in enumerate(cohorts):
-                base = demand[night] * weight * (long_share if length > 1 else 100 - long_share)
-                stock[..., j, 0] = (base * direct // 100_000_000)[None, :, None]
-                stock[..., j, 1] = base * ota[None, None, :] * conversion[:, None, :] * traffic[None, :, :] // 1_000_000_000_000
-            self.offers.append(stock)
+            base = np.array([demand[night] * weight * (long_share if length > 1 else 100 - long_share)
+                             for _, length, night, weight in cohorts], dtype=np.int64)
+            self.request_factors.append((base, direct, ota))
+        self.offers = [self.offer_counts(w, np.arange(6)[:, None], np.arange(6), conversion[:, None, :])
+                       for w in range(len(self.spans))]
 
-    def register(self, w, occupied, rival, actions):
+    def offer_counts(self, w, direct, ota, conversion):
+        base, direct_curve, ota_curve = self.request_factors[w]
+        direct_factor = direct_curve[direct]
+        ota_factor = ota_curve[ota] * conversion * self.traffic[direct, ota]
+        direct_rooms = direct_factor[..., None] * base // 100_000_000
+        ota_rooms = ota_factor[..., None] * base // 1_000_000_000_000
+        return np.stack(np.broadcast_arrays(direct_rooms, ota_rooms), axis=-1).astype(np.int32)
+
+    def register(self, w, occupied, rival, war, actions):
+        d, o, _ = actions.T
+        return self.admit(w, occupied, actions, self.offers[w][rival, d, o],
+                          self.next_rival[rival, war, o], self.next_war[rival, war, o])
+
+    def admit(self, w, occupied, actions, offers, rival, war):
         d, o, cap = actions.T
         available = self.capacity + cap[:, None] - occupied
-        offers = self.offers[w][rival, d, o]
         pre = np.zeros((len(actions), 5), dtype=np.int32)
         mid_pre = np.zeros_like(pre) if w == 0 else None
         final = np.zeros((len(actions), 2, 5), dtype=np.int32)
@@ -72,7 +86,12 @@ class Planner:
             span = slice(start, start + length)
             for channel in range(2):
                 free = available[:, span]
-                bottleneck = free[:, 0] if length == 1 else free.min(axis=1)
+                if length == 1:
+                    bottleneck = free[:, 0]
+                elif length == 2:
+                    bottleneck = np.minimum(free[:, 0], free[:, 1])
+                else:
+                    bottleneck = free.min(axis=1)
                 rooms = np.maximum(0, np.minimum(offers[:, j, channel], bottleneck))
                 before_no_show = rooms - (rooms * self.cancellation[w] + 50) // 100
                 arrivals = before_no_show - (before_no_show * self.no_show + 50) // 100
@@ -83,9 +102,9 @@ class Planner:
                 final[:, channel, span] += arrivals[:, None]
                 booked[:, channel] += rooms * length
         direct, ota = final.sum(axis=2, dtype=np.int32).T
-        result = Batch(pre, final.sum(axis=1, dtype=np.int32), final[:, 0] * self.prices[d, None] + final[:, 1] * self.prices[o, None],
-                       booked.sum(axis=1, dtype=np.int32), booked[:, 1], direct * self.direct_net[d] + ota * self.ota_net[d, o],
-                       ota * self.ota_delta[o], self.next_rival[rival, o])
+        result = Batch(pre, final[:, 0] + final[:, 1], final[:, 0] * self.prices[d, None] + final[:, 1] * self.prices[o, None],
+                       booked[:, 0] + booked[:, 1], booked[:, 1], direct * self.direct_net[d] + ota * self.ota_net[d, o],
+                       ota * self.ota_delta[o], rival, war)
         return (result, mid_pre) if w == 0 else result
 
     def tail_table(self):
@@ -109,7 +128,8 @@ class Planner:
             take_first = np.minimum(first, volume)
             values = np.where(volume <= first + second, take_first * best_price + (volume - take_first) * next_price, 0)
             table[:, night] = np.maximum.accumulate(values.max(axis=(1, 2))[:, None, :] - walk, axis=2)
-        return table
+        # T-1 arrivals depend on the current price and settle before any subsequent response.
+        return np.broadcast_to(table[:, None], (8, 2, 5, 64, 70))
 
     def net_value(self, early, middle, late):
         total = self.fixed_booked + early.booked + middle.booked + late.booked
@@ -129,18 +149,25 @@ class Planner:
     def prepare(self, caps=CAP_ORDER):
         actions = np.asarray(list(product(TIERS, TIERS, caps)), dtype=np.int32)
         n = len(actions)
-        early, early_before_mid = self.register(0, np.zeros((n, 5), dtype=np.int32), self.initial, actions)
+        early, early_before_mid = self.register(0, np.zeros((n, 5), dtype=np.int32), self.initial, 0, actions)
         features = np.column_stack((actions[:, :2], early.pre, early_before_mid, early.final, early.night_gross,
                                     early.booked, early.ota_booked, early.base_value, early.tier_delta))
         kept = np.sort(np.unique(features, axis=0, return_index=True)[1])
         a0 = np.repeat(kept, n)
         a1 = np.tile(np.arange(n), len(kept))
-        middle = self.register(1, early_before_mid[a0], early.rival[a0], actions[a1])
+        middle = self.register(1, early_before_mid[a0], early.rival[a0], early.war[a0], actions[a1])
+        # Equivalent prefixes have the same remaining stock, settlement inputs, and rival state.
+        features = np.column_stack((middle.rival, middle.war, early.pre[a0] + middle.pre,
+                                    early.final[a0] + middle.final, early.night_gross[a0] + middle.night_gross,
+                                    early.booked[a0] + middle.booked, early.ota_booked[a0] + middle.ota_booked,
+                                    early.base_value[a0] + middle.base_value, early.tier_delta[a0] + middle.tier_delta))
+        kept = np.sort(np.unique(features, axis=0, return_index=True)[1])
+        a0, a1, middle = a0[kept], a1[kept], middle.take(kept)
         maximum = self.tail_table()
         free = self.capacity - early.final[a0] - middle.final
         allotment = np.maximum(0, self.capacity + max(caps) - early.pre[a0] - middle.pre)
         bound = (early.base_value[a0] + middle.base_value + np.maximum(0, -early.tier_delta[a0] - middle.tier_delta)
-                 + (maximum[middle.rival[:, None], np.arange(5), np.maximum(0, free), allotment]
+                 + (maximum[middle.rival[:, None], middle.war[:, None], np.arange(5), np.maximum(0, free), allotment]
                     + np.minimum(0, free) * self.min_walk).sum(axis=1, dtype=np.int32))
         order = np.argsort(-bound, kind="stable")
         return actions, early, a0, a1, middle, bound, order
@@ -159,7 +186,7 @@ class Planner:
             early_indices = a0[mid_indices]
             a2 = np.tile(np.arange(n), len(shortlist))
             b0, b1 = early.take(early_indices), middle.take(mid_indices)
-            late = self.register(2, b0.pre + b1.pre, b1.rival, actions[a2])
+            late = self.register(2, b0.pre + b1.pre, b1.rival, b1.war, actions[a2])
             values = self.net_value(b0, b1, late)
             winner = int(values.argmax())
             if values[winner] > best_value:

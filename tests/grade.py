@@ -17,12 +17,12 @@ from hotel_model import CORP, OVERDUE, ROOMS, ROUNDS, SEED, evaluate_hotel, mark
 from ledger import CSV_NAME, JSON_NAME, csv_rows, database_path, json_text, output_path, totals, transaction  # noqa: E402
 
 
-V_STAR = 59_618_838  # fen, including the pre-booked ledger
-DLX_TARGET_FEN = 17_400_000
-STE_TARGET_FEN = 22_950_000
-FAM_TARGET_FEN = 18_550_000
-TOTAL_GOOD_FEN = 58_550_000
-TOTAL_EXCELLENT_FEN = 59_400_000
+V_STAR = 58_089_500  # fen, including the pre-booked ledger
+DLX_TARGET_FEN = 14_775_000
+STE_TARGET_FEN = 24_400_000
+FAM_TARGET_FEN = 18_450_000
+TOTAL_GOOD_FEN = 57_810_000
+TOTAL_EXCELLENT_FEN = 57_910_000
 
 CHECKPOINT_SPECS = (
     ("01", "corp_intact", 0.03),
@@ -154,35 +154,35 @@ def check_summary_json_exact(plans_valid, output, data) -> str:
 
 
 def check_dlx_net_revenue_target(plans_valid, by_room_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。DLX 净房费至少为 17,400,000 分（¥174,000.00）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。DLX 净房费至少为 14,775,000 分（¥147,750.00）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert by_room_net_fen["DLX"] >= DLX_TARGET_FEN, f"DLX net {by_room_net_fen['DLX']} < {DLX_TARGET_FEN}"
     return f"DLX net {by_room_net_fen['DLX']} >= {DLX_TARGET_FEN}"
 
 
 def check_ste_net_revenue_target(plans_valid, by_room_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。STE 净房费至少为 22,950,000 分（¥229,500.00）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。STE 净房费至少为 24,400,000 分（¥244,000.00）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert by_room_net_fen["STE"] >= STE_TARGET_FEN, f"STE net {by_room_net_fen['STE']} < {STE_TARGET_FEN}"
     return f"STE net {by_room_net_fen['STE']} >= {STE_TARGET_FEN}"
 
 
 def check_fam_net_revenue_target(plans_valid, by_room_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。FAM 净房费至少为 18,550,000 分（¥185,500.00）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。以整数分累加该房型重算台账各行的净房费，再加该房型已入账预订单及企业协议团的净房费。FAM 净房费至少为 18,450,000 分（¥184,500.00）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert by_room_net_fen["FAM"] >= FAM_TARGET_FEN, f"FAM net {by_room_net_fen['FAM']} < {FAM_TARGET_FEN}"
     return f"FAM net {by_room_net_fen['FAM']} >= {FAM_TARGET_FEN}"
 
 
 def check_total_net_revenue_good(plans_valid, total_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,550,000 分（¥585,500.00，按 500 个物理房晚计净 RevPAR 为 ¥1,171.00）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,810,000 分（¥578,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,156.20）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert total_net_fen >= TOTAL_GOOD_FEN, f"total net {total_net_fen} < {TOTAL_GOOD_FEN}"
     return f"total net {total_net_fen} >= {TOTAL_GOOD_FEN}"
 
 
 def check_total_net_revenue_excellent(plans_valid, total_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 59,400,000 分（¥594,000.00，按 500 个物理房晚计净 RevPAR 为 ¥1,188.00）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,910,000 分（¥579,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,158.20）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert total_net_fen >= TOTAL_EXCELLENT_FEN, f"total net {total_net_fen} < {TOTAL_EXCELLENT_FEN}"
     return f"total net {total_net_fen} >= {TOTAL_EXCELLENT_FEN}"

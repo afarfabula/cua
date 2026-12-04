@@ -1,4 +1,4 @@
-"""Read the operating records, optimize the coupled hotel ledger, and publish."""
+"""Calibrate the operating records, optimize each room type, and publish."""
 
 import io
 import json
@@ -8,6 +8,7 @@ from itertools import product
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+import numpy as np
 from PIL import Image
 
 from planner import Planner
@@ -16,6 +17,11 @@ from planner import Planner
 ROOMS = ("DLX", "STE", "FAM")
 ROUNDS = ("T-14", "T-5", "T-1")
 NIGHTS = ("D1", "D2", "D3", "D4", "D5")
+SLOPES = range(10, 61, 5)
+HISTORY_TERMS = {
+    "direct_fee": 0, "ota_base": 15, "ota_tier": 15, "parity_cny": 3000,
+    "surcharge": 0, "parity_traffic": 100, "walk_mild_tenths": 15, "walk_severe_tenths": 15,
+}
 
 
 def load_rules():
@@ -58,48 +64,113 @@ def read_heatmap(payload):
     return decoded
 
 
-def rival_curve(rival, ota, *, base, rung, delta, cut, rise, stable_floor):
+def rival_curve(rival, war, ota, *, base, rung, delta, first_cut, war_cut, rise,
+                stable_floor, war_threshold_zero, war_locks_rebound=True):
     gap = rival - ota
-    if gap > delta * rung:
-        return min(rival, ota - cut * rung)
-    if rival >= base + stable_floor * rung and gap <= -rise * rung:
-        return rival + rung
-    return rival
+    if gap > (0 if war and war_threshold_zero else delta * rung):
+        return min(rival, ota - (war_cut if war else first_cut) * rung), True
+    if (not war or not war_locks_rebound) and rival >= base + stable_floor * rung and gap <= -rise * rung:
+        return rival + rung, war
+    return rival, war
 
 
 def infer_rival(history, tiers):
     observations = {room: [] for room in ROOMS}
     for period in history:
-        current = {room: period["opening"][room]["initial_rival_ota_cny"] for room in ROOMS}
-        for row in period["rounds"]:
-            room = row["room_type"]
-            response = row["rival_ota_response_cny"]
-            observations[room].append((current[room], row["ota_price_cny"], response))
-            current[room] = response
+        for room in ROOMS:
+            opening = period["opening"][room]["initial_rival_ota_cny"]
+            rows = [(row["ota_price_cny"], row["rival_ota_response_cny"])
+                    for row in period["rounds"] if row["room_type"] == room]
+            observations[room].append((opening, rows))
+
+    def matches(curve, periods):
+        for rival, rows in periods:
+            war = False
+            for ota, observed in rows:
+                rival, war = curve(rival, war, ota)
+                if rival != observed:
+                    return False
+        return True
+
     models = []
-    for cut, rise, stable_floor in product(range(1, 5), range(1, 4), range(1, 6)):
+    for first_cut, war_cut, rise, stable_floor, war_threshold_zero in product(
+            range(1, 5), range(1, 5), range(1, 4), range(1, 6), (False, True)):
         result = {}
         for room in ROOMS:
             base, second, *_ = tiers[room]
             candidates = []
             for delta in range(4):
-                curve = partial(rival_curve, base=base, rung=second - base, delta=delta, cut=cut, rise=rise,
-                                stable_floor=stable_floor)
-                if all(curve(rival, ota) == response for rival, ota, response in observations[room]):
+                # After a first cut, the highest possible rival tier is 5 - delta - 1 - first_cut.
+                # If that lies below the rebound floor, both lock values have identical paths.
+                can_reach_floor = 5 - delta - 1 - first_cut >= stable_floor
+                for war_locks_rebound in ((True, False) if can_reach_floor else (True,)):
+                    curve = partial(rival_curve, base=base, rung=second - base, delta=delta,
+                                    first_cut=first_cut, war_cut=war_cut, rise=rise, stable_floor=stable_floor,
+                                    war_threshold_zero=war_threshold_zero, war_locks_rebound=war_locks_rebound)
+                    if not matches(curve, observations[room]):
+                        continue
                     candidates.append(curve)
-            if len(candidates) != 1:
+            if not candidates:
                 break
-            result[room] = candidates[0]
+            result[room] = candidates
         if len(result) == len(ROOMS):
-            models.append(result)
+            models.extend(dict(zip(ROOMS, curves, strict=True)) for curves in product(*result.values()))
     if len(models) != 1:
         raise ValueError(f"Expected one rival model from the recaps, got {len(models)}")
     return models[0]
 
 
+def conversion_curve(gain, loss):
+    return tuple(100 + gain * -gap if gap < 0 else max(0, 100 - loss * gap) for gap in range(-3, 5))
+
+
+def infer_elasticity(history, tiers, rules):
+    fitted = {}
+    for room in ROOMS:
+        prices = tiers[room]
+        rung = prices[1] - prices[0]
+        candidates = np.array(list(product(SLOPES, repeat=2)), dtype=np.int64)
+        for period in history:
+            opening = period["opening"][room]
+            rival = opening["initial_rival_ota_cny"]
+            planner = Planner(prices=prices, capacity=opening["sellable_rooms"], demand=opening["base_demand"],
+                              long_share=opening["long_stay_share_pct"], cancellation=opening["cancellation_pct"],
+                              no_show=opening["no_show_pct"], initial_rival=rival, fixed_booked=0, rules=rules,
+                              room=room, terms=HISTORY_TERMS, response=lambda r, war, ota: (r, war),
+                              conversion=(100,) * 8)
+            occupied = np.zeros((len(candidates), 5), dtype=np.int32)
+            rows = (row for row in period["rounds"] if row["room_type"] == room)
+            for w, row in enumerate(rows):
+                d, o = (prices.index(row[key]) for key in ("direct_price_cny", "ota_price_cny"))
+                actions = np.tile((d, o, row["overbook_cap"]), (len(candidates), 1))
+                gap = max(-3, min(4, (prices[o] - rival) // rung))
+                conversion = (100 - gap * candidates[:, 0] if gap <= 0
+                              else np.maximum(0, 100 - gap * candidates[:, 1]))
+                offers = planner.offer_counts(w, d, o, conversion)
+                batch = planner.admit(w, occupied, actions, offers, None, None)
+                if w == 0:
+                    batch, middle_occupied = batch
+                    occupied = middle_occupied
+                    early_pre = batch.pre
+                elif w == 1:
+                    occupied = early_pre + batch.pre
+                matches = ((batch.booked == row["booked_room_nights"])
+                           & (batch.night_gross.sum(axis=1) == row["gross_revenue_cny"]))
+                candidates = candidates[matches]
+                occupied = occupied[matches]
+                if w == 0:
+                    early_pre = early_pre[matches]
+                rival = row["rival_ota_response_cny"]
+        if len(candidates) != 1:
+            raise ValueError(f"Expected one elasticity pair for {room}, got {len(candidates)}")
+        fitted[room] = tuple(map(int, candidates[0]))
+    return fitted
+
+
 def optimize(state, inventory, heatmap, recaps, terms, rules, reservations):
     tiers = state["legal_price_tiers_cny"]
     models = infer_rival(recaps, tiers)
+    elasticities = infer_elasticity(recaps, tiers, rules)
     planners = {}
     fixed_nights = {room: 0 for room in ROOMS}
     for reservation in reservations:
@@ -111,7 +182,7 @@ def optimize(state, inventory, heatmap, recaps, terms, rules, reservations):
         planner = Planner(prices=tiers[room], capacity=[row["sellable_rooms_by_night"][n] for n in NIGHTS],
                           demand=demand, long_share=share, cancellation=cancellation, no_show=no_show,
                           initial_rival=state["rival_ota_cny"][room], fixed_booked=fixed_nights[room], rules=rules, room=room, terms=terms,
-                          response=models[room])
+                          response=models[room], conversion=conversion_curve(*elasticities[room]))
         planners[room] = planner
     return {room: planners[room].optimize() for room in ROOMS}
 

@@ -4,9 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { NIGHTS = 5, WINDOWS = 3, CHANNELS = 2, TIERS = 6, CAPS = 7, RIVALS = 8, FREE_MAX = 64,
+enum { NIGHTS = 5, WINDOWS = 3, CHANNELS = 2, TIERS = 6, CAPS = 7, RIVALS = 8, WAR_STATES = 2, FREE_MAX = 64,
        TAIL_MAX = FREE_MAX + CAPS - 1 };
 enum { ALL_CAPS = 0, ZERO_CAP = 1, HIGH_CAP = 2, GREEDY = 3 };
+enum { RIVAL_DYNAMIC = 0, RIVAL_STATIC = 1, RIVAL_MEMORYLESS = 2 };
 
 typedef struct { int start, length, night, weight; } Span;
 typedef struct { int direct, ota, cap; } Action;
@@ -21,7 +22,7 @@ typedef struct {
 } Market;
 typedef struct {
     int booked[CHANNELS][NIGHTS], pre_arrivals[NIGHTS], final_by_channel[CHANNELS][NIGHTS];
-    int arrivals[NIGHTS], count[CHANNELS], ota_booked, rooms, drops, rival;
+    int arrivals[NIGHTS], count[CHANNELS], ota_booked, rooms, drops, rival, war;
     Action action;
 } Batch;
 typedef struct { int count[7][CHANNELS]; } Offers;
@@ -32,7 +33,7 @@ typedef struct {
 typedef struct {
     Market m;
     Offers supply[WINDOWS][RIVALS][TIERS][TIERS];
-    int tail_bound[RIVALS][NIGHTS][FREE_MAX][TAIL_MAX];
+    int tail_bound[WAR_STATES][RIVALS][NIGHTS][FREE_MAX][TAIL_MAX];
     int tail_arrivals[TAIL_MAX];
 } Desk;
 
@@ -91,7 +92,7 @@ static int drop_count(int rooms, int cancellation) {
     return (rooms * cancellation + 50) / 100;
 }
 
-static Batch register_batch(const Desk *desk, int w, int r, const int occupied[NIGHTS], Action a) {
+static Batch register_batch(const Desk *desk, int w, int r, int war, const int occupied[NIGHTS], Action a) {
     const Market *m = &desk->m;
     const Offers *offers = &desk->supply[w][r][a.direct][a.ota];
     Batch batch = {0};
@@ -99,10 +100,15 @@ static Batch register_batch(const Desk *desk, int w, int r, const int occupied[N
     for (int n = 0; n < NIGHTS; ++n) remaining[n] = m->capacity[n] + a.cap - occupied[n];
     batch.action = a;
     batch.rival = r;
-    if (!m->static_rival) {
+    batch.war = war;
+    if (m->static_rival != RIVAL_STATIC) {
         int gap = rival_price(m, r) - m->price[a.ota];
-        if (gap > m->threshold) batch.rival = min(r, a.ota);
-        else if (r >= 5 && gap <= -2 * m->rung) batch.rival = r + 1;
+        if (gap > (war ? 0 : m->threshold)) {
+            batch.rival = min(r, a.ota + 2 - (war ? 2 : 1));
+            batch.war = m->static_rival == RIVAL_DYNAMIC;
+        } else if (!war && r >= 5 && gap <= -2 * m->rung) {
+            batch.rival = r + 1;
+        }
     }
     for (int s = 0; s < span_count[w]; ++s) {
         const Span *span = &spans[w][s];
@@ -300,25 +306,27 @@ static void prepare_tail_bound(Desk *desk) {
             }
             for (int free = 0; free < FREE_MAX; ++free) {
                 int upper = 0;
-                desk->tail_bound[r][n][free][0] = 0;
+                desk->tail_bound[0][r][n][free][0] = 0;
                 for (int volume = 1; volume < TAIL_MAX; ++volume) {
                     upper = max(upper, value_by_volume[volume] - max(0, volume - free) * minimum_walk_cost);
-                    desk->tail_bound[r][n][free][volume] = upper;
+                    desk->tail_bound[0][r][n][free][volume] = upper;
                 }
             }
         }
     }
+    /* T-1 demand uses the current rival price. The next response has no selling window. */
+    memcpy(desk->tail_bound[1], desk->tail_bound[0], sizeof(desk->tail_bound[0]));
 }
 
 static int bound(const Desk *desk, const Batch batches[WINDOWS], const int occupied[NIGHTS], int max_cap) {
     const Market *m = &desk->m;
     int rate = min(m->terms.ota_base, m->terms.ota_tier);
     int total = batch_value(m, &batches[0], rate) + batch_value(m, &batches[1], rate);
-    int r = batches[1].rival;
+    int r = batches[1].rival, war = batches[1].war;
     for (int n = 0; n < NIGHTS; ++n) {
         int free = m->capacity[n] - batches[0].arrivals[n] - batches[1].arrivals[n];
         int limit = max(0, m->capacity[n] + max_cap - occupied[n]);
-        total += desk->tail_bound[r][n][max(0, free)][limit];
+        total += desk->tail_bound[war][r][n][max(0, free)][limit];
         if (free < 0) total += free * (m->price[0] * 100 * min(m->terms.walk_mild, m->terms.walk_severe) / 10);
     }
     return total;
@@ -340,7 +348,7 @@ static int search(Desk *desk, int mode, const Action *fixed, Action best[WINDOWS
     int value = INT_MIN, initial = rival_index(m, m->rival), empty[NIGHTS] = {0};
     Batch b[WINDOWS];
     if (mode == GREEDY) {
-        int rival = initial;
+        int rival = initial, war = 0;
         for (int w = 0; w < WINDOWS; ++w) {
             int occupied[NIGHTS], best_round = INT_MIN;
             Batch selected = {0};
@@ -348,7 +356,7 @@ static int search(Desk *desk, int mode, const Action *fixed, Action best[WINDOWS
             for (int d = TIERS - 1; d >= 0; --d) for (int o = TIERS - 1; o >= 0; --o) {
                 for (int k = 0; k < CAPS; ++k) {
                     Action a = {d, o, cap_at(mode, k)};
-                    b[w] = register_batch(desk, w, rival, occupied, a);
+                    b[w] = register_batch(desk, w, rival, war, occupied, a);
                     int candidate = settle(m, b, w + 1, NULL);
                     if (candidate > best_round) { best_round = candidate; selected = b[w]; }
                 }
@@ -356,6 +364,7 @@ static int search(Desk *desk, int mode, const Action *fixed, Action best[WINDOWS
             b[w] = selected;
             best[w] = selected.action;
             rival = selected.rival;
+            war = selected.war;
             value = best_round;
         }
         return value;
@@ -366,7 +375,7 @@ static int search(Desk *desk, int mode, const Action *fixed, Action best[WINDOWS
         for (int k0 = 0; k0 < caps(mode); ++k0) {
             Action a0 = {d0, o0, cap_at(mode, k0)};
             if (fixed != NULL && (a0.direct != fixed->direct || a0.ota != fixed->ota || a0.cap != fixed->cap)) continue;
-            b[0] = register_batch(desk, 0, initial, empty, a0);
+            b[0] = register_batch(desk, 0, initial, 0, empty, a0);
             seen_early[k0] = b[0];
             int duplicate = 0;
             if (fixed == NULL)
@@ -378,7 +387,7 @@ static int search(Desk *desk, int mode, const Action *fixed, Action best[WINDOWS
                 Batch seen_mid[CAPS];
                 for (int k1 = 0; k1 < caps(mode); ++k1) {
                     Action a1 = {d1, o1, cap_at(mode, k1)};
-                    b[1] = register_batch(desk, 1, b[0].rival, before_mid, a1);
+                    b[1] = register_batch(desk, 1, b[0].rival, b[0].war, before_mid, a1);
                     seen_mid[k1] = b[1];
                     duplicate = 0;
                     for (int j = 0; j < k1; ++j) duplicate |= same_admissions(&b[1], &seen_mid[j]);
@@ -413,6 +422,7 @@ static int read_market(Market *m) {
     if (scanf("%d", &m->long_share) != 1) return 0;
     for (int i = 0; i < WINDOWS; ++i) if (scanf("%d", &m->cancel[i]) != 1) return 0;
     if (scanf("%d%d%d%d%d", &m->no_show, &m->rival, &m->threshold, &m->fixed_booked, &m->static_rival) != 5 ||
+        m->static_rival < RIVAL_DYNAMIC || m->static_rival > RIVAL_MEMORYLESS ||
         rival_index(m, m->rival) < 0 || rival_index(m, m->rival) >= RIVALS ||
         rival_price(m, rival_index(m, m->rival)) != m->rival) return 0;
     for (int i = 0; i < 6; ++i) if (scanf("%d", &m->mix[i]) != 1) return 0;
@@ -429,11 +439,12 @@ static int read_action(Action *a) {
 }
 
 static void register_plan(const Desk *desk, const Action *plan, int length, Batch batches[WINDOWS]) {
-    int occupied[NIGHTS], rival = rival_index(&desk->m, desk->m.rival);
+    int occupied[NIGHTS], rival = rival_index(&desk->m, desk->m.rival), war = 0;
     for (int w = 0; w < length; ++w) {
         occupancy(batches, w, occupied);
-        batches[w] = register_batch(desk, w, rival, occupied, plan[w]);
+        batches[w] = register_batch(desk, w, rival, war, occupied, plan[w]);
         rival = batches[w].rival;
+        war = batches[w].war;
     }
 }
 

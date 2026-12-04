@@ -26,7 +26,7 @@ CAP_NAMES = ("reservation_reads", "release_ops", "confirm_ops", "export_ops")
 def window(db, now, stage):
     record = session(db)
     start = record["session_started_at"]
-    total_deadline = start + int(os.getenv("TOTAL_TTL_SEC", "3000"))
+    total_deadline = start + int(os.getenv("TOTAL_TTL_SEC", "3300"))
     anchor = (start, record["stage2_started_at"], record["stage3_started_at"])[stage - 1]
     ttl = int(os.getenv(f"STAGE{stage}_TTL_SEC", ("900", "1800", "600")[stage - 1]))
     total_left = max(0, total_deadline - now)

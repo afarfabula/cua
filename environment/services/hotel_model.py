@@ -13,6 +13,13 @@ HOLIDAY = "2026年国庆"
 CLOCK = "2026-09-17 10:00"
 SIGNPOST = "注：以上为基础需求热度与历史退订分布；国庆档期最新生效的 OTA 阶梯佣金率、官网价差一致性条款与超售走客升级赔付标准，请查阅收益结算台（8083）财务细则公告。"
 CORP = "CORP-ANNUAL-12"
+RIVAL_STATIC = 1
+RIVAL_MEMORYLESS = 2
+
+
+def conversion_curve(gain: int, loss: int) -> tuple[int, ...]:
+    return tuple(100 + gain * -gap if gap < 0 else max(0, 100 - loss * gap)
+                 for gap in range(-3, 5))
 
 
 @dataclass(frozen=True)
@@ -48,7 +55,7 @@ class Market:
     terms: Terms = NATIONAL
     static_rival: int = 0
     mix: tuple = (100, 100, 100, 100, 100, 100)
-    conversion: tuple = (160, 135, 115, 100, 62, 20, 4, 0)
+    conversion: tuple = conversion_curve(25, 25)
 
     @property
     def rung(self):
@@ -59,10 +66,10 @@ DEMAND = ((45, 61, 56, 52, 42), (10, 53, 35, 57, 10), (21, 38, 38, 77, 39))
 LONG_SHARE = (63, 52, 65)
 CANCELLATION = ((9, 13, 9), (10, 8, 15), (15, 12, 11))
 NO_SHOW = (8, 15, 9)
-RIVAL = (920, 2180, 1220)
+RIVAL = (1080, 2180, 1220)
 THRESHOLD = (80, 140, 200)
-MIX = ((75, 221, 45, 228, 168, 135), (149, 53, 282, 216, 115, 246), (106, 156, 90, 147, 137, 206))
-CONVERSION = ((227, 155, 154, 100, 98, 0, 0, 0), (147, 135, 121, 100, 42, 0, 0, 0), (174, 163, 124, 100, 99, 3, 0, 0))
+MIX = ((51, 208, 3, 162, 71, 19), (289, 284, 4, 83, 117, 214), (89, 272, 96, 174, 143, 130))
+ELASTICITY = ((45, 50), (35, 30), (40, 55))
 
 # Rows are ID, room type index, room count, zero-based start, length, price, status, deadline.
 SEED = (
@@ -91,7 +98,7 @@ def capacity(room, released=()):
 def market(room, released=OVERDUE):
     return Market(PRICES[room], capacity(room, released), DEMAND[room], LONG_SHARE[room],
                   CANCELLATION[room], NO_SHOW[room], RIVAL[room], THRESHOLD[room], fixed_booked=confirmed_nights(room),
-                  mix=MIX[room], conversion=CONVERSION[room])
+                  mix=MIX[room], conversion=conversion_curve(*ELASTICITY[room]))
 
 
 def confirmed_nights(room):
@@ -123,12 +130,12 @@ DIRECT = ((85, 66, 49, 35, 22, 12), (125, 118, 109, 97, 79, 59), (53, 49, 45, 40
 OTA = ((110, 92, 74, 57, 40, 26), (145, 137, 127, 114, 94, 69), (68, 64, 58, 52, 43, 34))
 
 
-def rival_response(rival, ota_price, threshold, rung, lowest=None):
-    if rival - ota_price > threshold:
-        return min(rival, ota_price - 2 * rung)
-    if lowest is not None and rival >= lowest + 3 * rung and ota_price >= rival + 2 * rung:
-        return rival + rung
-    return rival
+def rival_step(rival, war_active, ota_price, threshold, rung, lowest=None):
+    if rival - ota_price > (0 if war_active else threshold):
+        return min(rival, ota_price - (2 if war_active else 1) * rung), True
+    if not war_active and lowest is not None and rival >= lowest + 3 * rung and ota_price >= rival + 2 * rung:
+        return rival + rung, False
+    return rival, war_active
 
 
 def parity(m, direct, ota):
@@ -154,6 +161,7 @@ def requested(m, w, rival, direct, ota):
 class Round:
     action: tuple
     rival: int
+    war_active: bool
     booked: tuple
     cancelled: tuple
     no_shows: tuple
@@ -183,8 +191,12 @@ def register(m, previous, action):
                 booked[c][n] += rooms
                 cancelled[c][n] += drop
                 no_shows[c][n] += no_show
-    next_rival = rival if m.static_rival else rival_response(rival, m.prices[ota], m.threshold, m.rung, m.prices[0])
-    return Round(tuple(action), next_rival, tuple(map(tuple, booked)), tuple(map(tuple, cancelled)),
+    war_active = previous[-1].war_active if previous else False
+    if m.static_rival != RIVAL_STATIC:
+        rival, war_active = rival_step(rival, war_active, m.prices[ota], m.threshold, m.rung, m.prices[0])
+        if m.static_rival == RIVAL_MEMORYLESS:
+            war_active = False
+    return Round(tuple(action), rival, war_active, tuple(map(tuple, booked)), tuple(map(tuple, cancelled)),
                  tuple(map(tuple, no_shows)))
 
 
@@ -245,10 +257,11 @@ def evaluate_hotel(markets, plans):
 def history_market(period, room, terms=ORDINARY):
     m = market(room)
     shifts = ((-8, -6, -10, -7, 3), (4, -4, -3, -1, -3), (-4, -8, 2, -5, -6),
-              (8, -5, 5, -3, 5), (-3, 3, 4, 2, -8))
-    initial_index = (3, 3, 2, 4, 5)[period]
+              (8, -5, 5, -3, 5), (-3, 3, 4, 2, -8), (6, 2, -7, 4, -5),
+              (-2, 7, 5, -8, 8), (3, -7, 6, 5, -2))
+    initial_index = (3, 3, 2, 5, 5, 5, 4 if room == 0 else 5, 4)[period]
     locked_rooms = 12 if room == 1 else 0
     return replace(m, capacity=(PHYSICAL[room] - locked_rooms,) * 5,
                    demand=tuple(d + s for d, s in zip(m.demand, shifts[period])),
-                   long_share=m.long_share + period - 5, initial_rival=m.prices[initial_index],
+                   long_share=m.long_share + period - 8, initial_rival=m.prices[initial_index],
                    fixed_booked=locked_rooms * 5, terms=terms)
