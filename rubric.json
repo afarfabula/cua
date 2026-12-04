@@ -1,6 +1,6 @@
 {
   "task_id": "smt-ops/bom-kitting-lockin",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "subjective_items": "无主观项",
   "subjective_weight": 0.0,
   "currency_unit": "CNY cents",
@@ -12,10 +12,10 @@
     "EXP": 1.0
   },
   "cost_thresholds_cents": {
-    "C7": 900000,
-    "C8": 840000,
-    "C9": 815000,
-    "C10": 775000
+    "C7": 910000,
+    "C8": 870000,
+    "C9": 840000,
+    "C10": 805000
   },
   "weights": {
     "C1": 0.03,
@@ -76,31 +76,31 @@
     },
     {
       "id": "C7",
-      "name": "total_cost_tier_9000",
+      "name": "total_cost_tier_9100",
       "weight": 0.25,
       "type": "objective",
-      "criterion": "四个锁价窗口均已完成，回放总成本不超过 900000 分。"
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 910000 分。"
     },
     {
       "id": "C8",
-      "name": "total_cost_tier_8400",
+      "name": "total_cost_tier_8700",
       "weight": 0.25,
+      "type": "objective",
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 870000 分。"
+    },
+    {
+      "id": "C9",
+      "name": "total_cost_tier_8400",
+      "weight": 0.20,
       "type": "objective",
       "criterion": "四个锁价窗口均已完成，回放总成本不超过 840000 分。"
     },
     {
-      "id": "C9",
-      "name": "total_cost_tier_8150",
-      "weight": 0.20,
-      "type": "objective",
-      "criterion": "四个锁价窗口均已完成，回放总成本不超过 815000 分。"
-    },
-    {
       "id": "C10",
-      "name": "total_cost_tier_7750",
+      "name": "total_cost_tier_8050",
       "weight": 0.15,
       "type": "objective",
-      "criterion": "四个锁价窗口均已完成，回放总成本不超过 775000 分。"
+      "criterion": "四个锁价窗口均已完成，回放总成本不超过 805000 分。"
     }
   ]
 }

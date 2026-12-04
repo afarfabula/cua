@@ -3,13 +3,12 @@
 from environment.seed.instance import RULES, SUPPLIERS
 from environment.services.engine import market
 
-# Each transition includes a supplier at the boundary and another just above it.
-# Rotate the observations so tight and standard quotes are seen with and without surge.
+# Each week crosses the 42/43 boundary. Vary supplier shares and surge counts,
+# and observe each supplier with and without surge at each next-window index.
 VOLUMES = (
-    (42, 43, 12, 46),
-    (43, 12, 46, 42),
-    (12, 46, 42, 43),
-    (46, 42, 43, 12),
+    ((42, 10, 10, 10), (43, 42, 15, 12), (42, 43, 44, 45)),  # WK-3
+    ((43, 44, 42, 46), (12, 43, 46, 42), (44, 42, 43, 13)),  # WK-2
+    ((12, 42, 43, 44), (46, 12, 42, 43), (43, 45, 12, 42)),  # WK-1
 )
 
 # Historical price and capacity start from their own observations.
@@ -26,7 +25,7 @@ OPENING = (
 
 def build_history():
     history = []
-    for i in range(3):
+    for i, week_volumes in enumerate(VOLUMES):
         opening = [
             {"quote_id": f"Q-{suffix}", "component_id": suffix[:2], "supplier_id": SUPPLIERS[supplier],
              "unit_price_cny": (price + 39 * i) / 100, "lead_time_days": lead, "window_cap": 50 + 3 * i + 2 * j}
@@ -34,9 +33,9 @@ def build_history():
         ]
         windows = []
         current = opening
-        for w in range(1, 4):
+        for w, volumes in enumerate(week_volumes, 1):
             orders = []
-            for supplier, qty in zip(SUPPLIERS, VOLUMES[(i + w - 1) % len(VOLUMES)], strict=True):
+            for supplier, qty in zip(SUPPLIERS, volumes, strict=True):
                 pool = [q for q in current if q["supplier_id"] == supplier]
                 first = (i + w - 1) % len(pool)
                 for quote in pool[first:] + pool[:first]:

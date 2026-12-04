@@ -68,7 +68,7 @@ class ComplianceTests(unittest.TestCase):
 
     def test_checkpoints_resolve_to_grader_lines(self):
         markdown = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
-        self.assertEqual(markdown.splitlines()[0], "# 验收检查点 (smt-ops/bom-kitting-lockin v0.3.0)")
+        self.assertEqual(markdown.splitlines()[0], "# 验收检查点 (smt-ops/bom-kitting-lockin v0.3.1)")
         rows = [[cell.strip() for cell in line.split("|")[1:-1]]
                 for line in markdown.splitlines() if line.startswith("|")]
         self.assertEqual(rows[0],
@@ -104,14 +104,18 @@ class ComplianceTests(unittest.TestCase):
         spec = tomllib.loads(task)
         self.assertEqual(spec["schema_version"], "1.3")
         self.assertEqual(spec["task"]["name"], "smt-ops/bom-kitting-lockin")
-        self.assertEqual(spec["task"]["version"], "0.3.0")
+        self.assertEqual(spec["task"]["version"], "0.3.1")
         self.assertEqual(spec["environment"]["network_mode"], "public")
-        self.assertEqual(re.findall(r"^(?:rock_)?docker_image\s*=.*$", task, flags=re.M), [
-            'rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/'
-            'webide-label-l3-siriser-browserusepublic:4728-237995-v6"',
-            'docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/'
-            'siriser-browserusepublic:v1-4728_237995_instance"',
-        ])
+        self.assertRegex(
+            spec["environment"]["rock_docker_image"],
+            r"\Arock-open-registry-vpc\.cn-shanghai\.cr\.aliyuncs\.com/instance/"
+            r"webide-label-l3-siriser-browserusepublic:4728-237995-v\d+\Z",
+        )
+        self.assertEqual(
+            spec["environment"]["docker_image"],
+            "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/"
+            "siriser-browserusepublic:v1-4728_237995_instance",
+        )
         context = ROOT / "environment"
         dockerfile = (context / "Dockerfile").read_text(encoding="utf-8")
         self.assertNotRegex(dockerfile, r"(?i)smt[-_]plan[-_]search")
@@ -148,7 +152,7 @@ class ComplianceTests(unittest.TestCase):
         self.assertEqual(rubric["currency_unit"], "CNY cents")
         self.assertEqual(rubric["anchors"], json.loads(ANCHORS.read_text(encoding="utf-8")))
         self.assertEqual(rubric["anchors"], {"C_opt": 766707, "C_naive": 964536, "FLOOR": 0, "EXP": 1.0})
-        self.assertEqual(rubric["cost_thresholds_cents"], {"C7": 900000, "C8": 840000, "C9": 815000, "C10": 775000})
+        self.assertEqual(rubric["cost_thresholds_cents"], {"C7": 910000, "C8": 870000, "C9": 840000, "C10": 805000})
         self.assertEqual(rubric["cost_thresholds_cents"], COST_THRESHOLDS_CENTS)
         checkpoints = rubric["checkpoints"]
         self.assertEqual([cp["id"] for cp in checkpoints], [f"C{i}" for i in range(1, 11)])

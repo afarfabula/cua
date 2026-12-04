@@ -19,9 +19,9 @@ from environment.services.store import (
 )
 
 TASK_ID = "smt-ops/bom-kitting-lockin"
-TASK_VERSION = "0.3.0"
+TASK_VERSION = "0.3.1"
 FORMULA = "Reward = round(sum(w_i * pass_i), 4)"
-COST_THRESHOLDS_CENTS = {"C7": 900000, "C8": 840000, "C9": 815000, "C10": 775000}
+COST_THRESHOLDS_CENTS = {"C7": 910000, "C8": 870000, "C9": 840000, "C10": 805000}
 CHECKPOINTS = (
     {"id": "C1", "name": "abnormal_quotes_voided_clean", "weight": 0.03},
     {"id": "C2", "name": "c0_protected_and_windows_replayed", "weight": 0.03},
@@ -29,10 +29,10 @@ CHECKPOINTS = (
     {"id": "C4", "name": "settlement_confirmed_sync", "weight": 0.02},
     {"id": "C5", "name": "purchase_plan_json_exact", "weight": 0.02},
     {"id": "C6", "name": "cost_summary_json_exact", "weight": 0.02},
-    {"id": "C7", "name": "total_cost_tier_9000", "weight": 0.25},
-    {"id": "C8", "name": "total_cost_tier_8400", "weight": 0.25},
-    {"id": "C9", "name": "total_cost_tier_8150", "weight": 0.20},
-    {"id": "C10", "name": "total_cost_tier_7750", "weight": 0.15},
+    {"id": "C7", "name": "total_cost_tier_9100", "weight": 0.25},
+    {"id": "C8", "name": "total_cost_tier_8700", "weight": 0.25},
+    {"id": "C9", "name": "total_cost_tier_8400", "weight": 0.20},
+    {"id": "C10", "name": "total_cost_tier_8050", "weight": 0.15},
 )
 
 

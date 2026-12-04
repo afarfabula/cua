@@ -5,7 +5,7 @@ from collections import Counter
 from unittest.mock import patch
 
 from calibration import market_values, mismatch_counts, profiles, replay, requirements, semi_naive_baseline, variants
-from environment.seed.instance import BASE_BOM, CURVES, FINANCE, QUOTES, RULES, TARGETS, effective
+from environment.seed.instance import BASE_BOM, CURVES, FINANCE, QUOTES, RULES, SUPPLIERS, TARGETS, effective
 from environment.services.engine import pilot
 from grade import score_cost_profile
 from harness import ANCHORS, build_tools, instance
@@ -24,7 +24,7 @@ class CalibrationTests(unittest.TestCase):
     def test_all_sixteen_policy_scores(self):
         results, timing, plans = profiles()
         bounds = {
-            "oracle": (1.0, 1.0), "opus_r8_style": (0.85, 1.0), "opus_r10_style": (0.65, 0.85),
+            "oracle": (1.0, 1.0), "opus_r8_style": (0.85, 1.0), "opus_r10_style": (0.85, 0.85),
             "qwen_r8_style": (0.12, 0.15), "qwen_r10_style": (0.12, 0.15),
             "no_pilot_blind": (0.12, 0.15), "over_pilot_suboptimal": (0.12, 0.15),
             "miss_surge_rule": (0.12, 0.15), "miss_gross_kitting": (0.12, 0.15),
@@ -87,12 +87,12 @@ class CalibrationTests(unittest.TestCase):
 
     def test_cost_tiers_are_inclusive_and_additive(self):
         for limit, at_limit, above_limit in (
-            (900000, 0.40, 0.15), (840000, 0.65, 0.40), (815000, 0.85, 0.65), (775000, 1.0, 0.85),
+            (910000, 0.40, 0.15), (870000, 0.65, 0.40), (840000, 0.85, 0.65), (805000, 1.0, 0.85),
         ):
             with self.subTest(limit=limit):
                 self.assertEqual(score_cost_profile(limit), at_limit)
                 self.assertEqual(score_cost_profile(limit + 1), above_limit)
-        self.assertEqual(score_cost_profile(775000, stoppage_cents=1), 0.97)
+        self.assertEqual(score_cost_profile(805000, stoppage_cents=1), 0.97)
 
     def test_beta_can_split_across_two_or_three_quiet_windows(self):
         bom, curves = effective(BASE_BOM, CURVES)
@@ -130,6 +130,33 @@ class CalibrationTests(unittest.TestCase):
                         self.assertEqual(mismatches, 0)
                     else:
                         self.assertGreaterEqual(mismatches, 4)
+
+    def test_archive_rejects_rank_and_share_surge_rules(self):
+        mismatches = Counter()
+        for week in self.week["history"]:
+            opening_caps = {q["quote_id"]: q["window_cap"] for q in week["opening_quotes"]}
+            for transition in week["windows"]:
+                volumes = dict(zip(SUPPLIERS, observed_volumes(transition["orders"]), strict=True))
+                ranked = sorted(volumes, key=volumes.__getitem__, reverse=True)
+                total = sum(volumes.values())
+                surged = {q["supplier_id"] for q in transition["next_quotes"]
+                          if q["window_cap"] < opening_caps[q["quote_id"]]}
+                predictions = {
+                    "true": {supplier for supplier, qty in volumes.items() if qty > RULES["T_win"]},
+                    "top_1": set(ranked[:1]),
+                    "top_2": set(ranked[:2]),
+                }
+                for percentage in (25, 30, 40, 50):
+                    predictions[f"share > {percentage}%"] = {
+                        supplier for supplier, qty in volumes.items() if 100 * qty > percentage * total
+                    }
+                for name, predicted in predictions.items():
+                    mismatches[name] += len(surged ^ predicted)
+
+        self.assertEqual(mismatches.pop("true"), 0)
+        for name, count in mismatches.items():
+            with self.subTest(model=name):
+                self.assertGreaterEqual(count, 4)
 
     def test_reference_market_fit_matches_the_archive(self):
         history = self.week["history"]
