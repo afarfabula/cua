@@ -27,8 +27,8 @@ day,reservation_code,transport,am_spot,lunch,pm_spot,dinner,hotel,rooms
 | `guests[].personal_redline_ok` | 布尔值 | 当前行程是否避开该成员自己的出行与饮食红线 |
 | `guests[].pairing_ok` | 布尔值 | 两晚的已登记分房是否符合该成员的社交避让约定 |
 | `guests[].rooms` | 长度为 2 的数组 | 两晚房间编号，按日期顺序。每个元素是从 1 起算的整数，尚未安排时为 `null` |
-| `guests[].preference` | 整数 | 场地属性加权和、推荐时段奖励与菜式重复扣分的合计，含重复项目、个人红线和冲突分房规则 |
-| `guests[].fatigue` | 整数 | 车程、超额步行、大巴过桥与换酒店合计的个人奔波折损 |
+| `guests[].preference` | 整数 | 引擎对个人偏好的评估，计入时段、菜式多样性、同日协同、节奏摩擦及相关红线 |
+| `guests[].fatigue` | 整数 | 引擎评估的个人全程折损，含车程与实时拥堵、步行、大巴过桥、换酒店、疲惫断崖和征询协调 |
 | `guests[].net` | 整数 | 个人净满意分，等于 `preference - fatigue` |
 | `total_net` | 整数 | 六个 `net` 的和 |
 

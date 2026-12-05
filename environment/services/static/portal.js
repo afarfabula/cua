@@ -94,15 +94,37 @@ function renderPastTrip(trip) {
     ["跨区桥段", trip.bridge_legs], ["大巴过桥 / 古镇接驳", trip.bus_bridge_legs + " / " + trip.bus_zone_a_stops],
     ["车程单位", trip.transit_units], ["步行负荷", trip.walk_total], ["推荐时段命中", trip.slot_matches],
     ["菜式重复", trip.cuisine_repeats], ["成员偏好", trip.observed_guest_pref.join(" / ")],
-    ["成员奔波折损", trip.observed_guest_fatigue.join(" / ")]
+    ["成员奔波折损", trip.observed_guest_fatigue.join(" / ")],
+    ["协同 / 摩擦 / 疲惫断崖", [trip.synergy_hits, trip.clash_hits, trip.fatigue_cliff_days].join(" / ")]
   ]) metrics.append(node("dt", label), node("dd", value));
   entry.append(metrics);
   return entry;
 }
 
+function updatePollStatus(result) {
+  $("poll-count").textContent = "已征询 " + result.polls_used + " 次 · 剩余 " + result.polls_remaining + " 次";
+  $("poll-send").disabled = result.polls_remaining === 0;
+}
+
+function renderPoll(result) {
+  const list = node("dl");
+  for (const [label, value] of [
+    ["文化康养组净满意", result.group_wellness_net], ["海岛美食组净满意", result.group_coastal_net],
+    ["全员净满意", result.total_net], ["草案奔波折损", result.transit_fatigue_total],
+    ["成员偏好（G1 至 G6）", result.guest_pref.join(" / ")],
+    ["成员折损（G1 至 G6）", result.guest_fatigue.join(" / ")],
+    ["成员净满意（G1 至 G6）", result.guest_net.join(" / ")],
+    ["无障碍 / 渡轮 / 饮食违规", [result.accessibility_violations, result.boat_violations, result.dietary_violations].join(" / ")],
+    ["分房", result.rooming_ok ? "通过" : "请核对"],
+    ["协同 / 摩擦 / 疲惫断崖", [result.synergy_hits, result.clash_hits, result.fatigue_cliff_days].join(" / ")],
+    ["累计协调折损", "每人 " + result.coordination_fatigue_per_guest + " 分 / 全员 " + result.coordination_fatigue_total + " 分"]
+  ]) list.append(node("dt", label), node("dd", value));
+  $("poll-result").replaceChildren(list, ...result.feedback_tags.map((tag) => node("p", tag)));
+}
+
 async function community() {
-  const [profiles, messages, photos, pastTrips] = await Promise.all(
-    ["/api/profiles", "/api/messages", "/api/photos", "/api/past_trips"].map((path) => api(path))
+  const [profiles, messages, photos, pastTrips, pollStatus] = await Promise.all(
+    ["/api/profiles", "/api/messages", "/api/photos", "/api/past_trips", "/api/poll/status"].map((path) => api(path))
   );
   const names = new Map(profiles.map((profile) => [profile.id, profile.name]));
   const attachments = new Map(photos.map((photo) => [photo.photo, photo]));
@@ -123,6 +145,19 @@ async function community() {
   $("photo-list").append(...photos.map(photoLink));
   $("past-trip-list").append(...pastTrips.map(renderPastTrip));
   $("viewer").querySelector("button").onclick = () => $("viewer").close();
+  updatePollStatus(pollStatus);
+  $("poll-form").onsubmit = async (event) => {
+    event.preventDefault();
+    $("poll-send").disabled = true;
+    try {
+      const result = await api("/api/poll", "POST", JSON.parse($("poll-draft").value));
+      updatePollStatus(result);
+      renderPoll(result);
+    } catch (error) {
+      $("poll-result").replaceChildren(node("p", error.message, "error"));
+      await api("/api/poll/status").then(updatePollStatus, () => { $("poll-send").disabled = false; });
+    }
+  };
 }
 
 function renderCatalog() {
@@ -223,16 +258,17 @@ function scheduler(day) {
 async function refresh() {
   const [nextState, nextCatalog] = await Promise.all([api("/api/state"), api("/api/catalog")]);
   // Day 1 could be locked from another tab between the two reads.
-  if (nextState.active !== Boolean(nextCatalog.alerts.length)) return refresh();
+  if (nextState.rival_mode !== nextCatalog.rival_mode) return refresh();
   const updateSchedule = !state || state.locked_through !== nextState.locked_through ||
     JSON.stringify(catalog.items) !== JSON.stringify(nextCatalog.items);
   state = nextState;
   catalog = nextCatalog;
-  const alert = state.alerts[0];
-  const lines = node("ul");
-  lines.append(...alert.notices.map((line) => node("li", line)));
   $("notice").classList.toggle("active", state.active);
-  $("alert-body").replaceChildren(node("strong", alert.title), lines);
+  $("alert-body").replaceChildren(...state.alerts.flatMap((alert) => {
+    const lines = node("ul");
+    lines.append(...alert.notices.map((line) => node("li", line)));
+    return [node("strong", alert.title), lines];
+  }));
   const spa = state.protected_booking;
   if (spa) {
     const status = {confirmed:"已确认", cancelled:"已取消", modified:"已修改"}[spa.status];
@@ -274,7 +310,14 @@ function action(id, work) {
 }
 
 async function booking() {
-  await refresh();
+  const [logs] = await Promise.all([api("/api/rival_logs"), refresh()]);
+  $("rival-log-list").replaceChildren(...logs.map((log) => {
+    const entry = node("details", undefined, "past-trip");
+    entry.append(node("summary", [log.weekend_id, log.day1_reaction, log.day2_reaction].join(" · ")),
+                 node("p", "Day 1 · " + log.day1_peer), node("p", "Day 2 · " + log.day2_peer),
+                 node("p", log.outcome));
+    return entry;
+  }));
   $("kind").onchange = renderCatalog;
   $("refresh").onclick = () => refresh().catch((error) => feedback(error.message, true));
   $("spa-back").onclick = () => $("spa-dialog").close();

@@ -11,4 +11,6 @@ body[data-page="booking"] .hero{background:linear-gradient(115deg,#123f36,#20746
 .trip-activities{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.6rem}
 .trip-activities li{padding:.55rem .7rem;background:#eef3ea;border-radius:.4rem}
 .trip-activities small{display:block;color:var(--muted)}
+#poll-draft{display:block;width:100%;margin:.4rem 0 .75rem;padding:.55rem;border:1px solid #a0b2a9;border-radius:.38rem;background:white;color:var(--ink);font:inherit;resize:vertical}
+#poll-result dl{display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;gap:.2rem .8rem}
 @media(max-width:42rem){nav{gap:.55rem .85rem;font-size:.9rem}.wordmark{width:100%}.layout{padding:1rem .8rem 2rem}section{scroll-margin-top:7rem}}

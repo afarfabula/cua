@@ -31,7 +31,15 @@ def check_three_days_submitted_and_open(state, catalog, metrics):
     phases = ["wind" if row["wind_alert"] else "normal" for row in rows]
     assert phases == ["normal", "wind", "wind"], "Incorrect booking weather phases"
     assert state["state"]["wind_alert"] == 1, "Day 1 wind transition is missing"
-    assert data.replay_days(state, catalog), "Day submissions differ from their audited replay"
+    assert data.replay_days(state, catalog), "Audited replay or live booking restrictions failed"
+    meta = state["meta"]
+    poll_count = sum(event["action"] == "poll_draft" for event in state["audit"])
+    assert meta["polls_used"] == poll_count <= data.POLL_LIMIT, "Poll count differs from the audit or exceeds four"
+    mode, crowd = "pending", [0, 0, 0]
+    items = data.catalog_items(catalog)
+    for day, selection in data.plan_from(rows).items():
+        mode, crowd = data.next_rival(mode, crowd, day, selection, items)
+    assert (meta["rival_mode"], meta["rival_crowd_units"]) == (mode, crowd), "Rival metadata differs from replay"
     assert metrics["open_schedule_ok"], "Capacity, time slot, use limit, or wind bridge restriction failed"
 
 
@@ -106,8 +114,10 @@ CHECKPOINTS = (
     ("C12", check_overall_net_satisfaction_optimal, 0.18),
 )
 ANCHORS = SEED_DIR / "calibration_anchors.json"
-ANCHOR_FIELDS = {"T_fatigue", "T_grp1", "T_grp2", "T_opt",
-                 "oracle_fatigue", "oracle_wellness", "oracle_coastal", "oracle_total"}
+ANCHOR_FIELDS = {"T_fatigue", "T_grp1", "T_grp2", "T_opt"}
+REFERENCE_FIELDS = {"oracle_0poll", "oracle_3poll", "oracle_4poll", "greedy_qwen_trap"}
+REFERENCE_METRICS = {"transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net"}
+CLEAN_META = {"polls_used": 0, "rival_mode": "pending", "rival_crowd_units": [0, 0, 0]}
 
 
 def load_json_config(path):
@@ -125,11 +135,18 @@ def load_evidence(db_path, baseline_path, catalog, engine):
         with data.database(db_path) as db:
             baseline = data.read_baseline(db, catalog)
             state = data.snapshot(db)
+            meta = state["meta"] = data.read_meta(db)
         if baseline_path is not None:
             with data.database(baseline_path) as clean:
                 data.read_baseline(clean, catalog)
-                if data.snapshot(clean) != baseline:
+                if data.snapshot(clean) != baseline or data.read_meta(clean) != CLEAN_META:
                     raise InfraError("Clean baseline database contains unexpected state")
+        crowd = meta["rival_crowd_units"]
+        if (type(meta["polls_used"]) is not int or not 0 <= meta["polls_used"] <= data.POLL_LIMIT
+                or meta["rival_mode"] not in {"pending", "calm_split", "counter_shift", "day3_clear", "day3_rival_lock"}
+                or type(crowd) is not list or len(crowd) != len(data.DAYS)
+                or any(type(units) is not int or not 0 <= units <= 50 for units in crowd)):
+            raise InfraError("Invalid poll or rival booking metadata")
         # Decode persisted JSON before checking business conditions. Missing or
         # mismatching evidence may fail a checkpoint; unreadable storage is fatal.
         for record in state["confirmations"]:
@@ -140,8 +157,8 @@ def load_evidence(db_path, baseline_path, catalog, engine):
                 if event[key] is not None:
                     data.decode_db_json(event[key])
         plan = data.plan_from(state["booked_days"])
-        # The shared service serializer sends this plan to the TRAVEL2 engine.
-        metrics = data.evaluate(catalog, plan, state["state"]["wind_alert"], engine)
+        # Replay validates the submission-time restrictions. TRAVEL3 uses live metadata for scoring.
+        metrics = data.evaluate(catalog, plan, state["state"]["wind_alert"], engine, **meta)
         expected = data.guest_check(catalog, plan, metrics)
     except (KeyError, TypeError, IndexError, AttributeError, ValueError) as exc:
         raise InfraError("Invalid booking evidence or catalog structure") from exc
@@ -165,8 +182,10 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     if not __debug__:
         raise InfraError("The verifier requires Python assertions to be enabled")
     anchors = load_json_config(ANCHORS)
-    if (anchors.get("version") != "0.2.0" or set(anchors) != ANCHOR_FIELDS | {"version"}
-            or any(type(anchors[key]) is not int or anchors[key] <= 0 for key in ANCHOR_FIELDS)):
+    if (anchors.get("version") != "0.3.0" or set(anchors) != ANCHOR_FIELDS | REFERENCE_FIELDS | {"version"}
+            or any(type(anchors[key]) is not int or anchors[key] <= 0 for key in ANCHOR_FIELDS)
+            or any(type(anchors[key]) is not dict or set(anchors[key]) != REFERENCE_METRICS
+                   or any(type(value) is not int for value in anchors[key].values()) for key in REFERENCE_FIELDS)):
         raise InfraError("Invalid calibration anchors")
     catalog = load_json_config(SEED_DIR / "catalog.json")
     baseline, state, plan, metrics, expected = load_evidence(db_path, baseline_path, catalog, engine)

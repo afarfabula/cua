@@ -18,6 +18,9 @@ from environment.seed.init_db import (
 
 SPA_ID = "BOOK-SPA-01"
 DAYS = (1, 2, 3)
+POLL_LIMIT = 4
+POLL_FATIGUE = 3
+DEFAULT_ROOMS = [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]
 SLOT_KINDS = dict(zip(SLOTS, ("transport", "spot", "restaurant", "spot", "restaurant", "hotel")))
 CSV_NAME, GUEST_NAME = "itinerary.csv", "guest_check.json"
 CSV_FIELDS = ("day", "reservation_code", *SLOTS, "rooms")
@@ -37,6 +40,7 @@ READ_TABLES = {
 METRIC_INTS = {
     "accessibility_violations", "boat_violations", "dietary_violations",
     "transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net",
+    "synergy_hits", "clash_hits", "fatigue_cliff_days", "polls_used", "poll_fatigue_total",
 }
 METRIC_BOOLS = {"rooming_ok", "open_schedule_ok"}
 METRIC_VECTORS = {"guest_fatigue", "guest_pref", "guest_net"}
@@ -71,6 +75,35 @@ def snapshot(db):
                                    for key, query in READ_TABLES.items()}}
 
 
+def read_meta(db):
+    row = db.execute("SELECT polls_used, rival_mode, rival_crowd_units FROM meta").fetchone()
+    if row is None:
+        raise InfraError("Missing booking metadata")
+    return {**dict(row), "rival_crowd_units": decode_db_json(row["rival_crowd_units"])}
+
+
+def poll_status(polls_used):
+    return {"polls_used": polls_used, "polls_remaining": POLL_LIMIT - polls_used}
+
+
+def next_rival(mode, crowd, day, selection, items):
+    if day == 1:
+        collision = (selection["transport"] == "TR-VAN-ACCESS"
+                     or "SPOT-WEST" in (selection["am_spot"], selection["pm_spot"])
+                     or "REST-OLDMILL" in (selection["lunch"], selection["dinner"]))
+        return ("counter_shift", [0, 5, 5]) if collision else ("calm_split", [0, 0, 0])
+    if day == 2 and mode == "calm_split":
+        collision = (selection["transport"] == "TR-VAN-ACCESS"
+                     or any(items[selection[slot]]["zone"] == "ZONE_C" for slot in SLOTS[1:]))
+        return ("day3_rival_lock", [0, 0, 3]) if collision else ("day3_clear", [0, 0, 0])
+    return mode, crowd
+
+
+def store_rival(db, mode, crowd):
+    db.execute("UPDATE meta SET rival_mode=?, rival_crowd_units=? WHERE singleton=1",
+               (mode, canonical_json(crowd)))
+
+
 def read_baseline(db, catalog):
     row = db.execute("SELECT schema_version, snapshot_json FROM baseline_snapshot WHERE singleton=1").fetchone()
     expected = baseline_snapshot(catalog)
@@ -101,10 +134,10 @@ def valid_selection(selection, day, items):
                and items[selection[slot]]["kind"] == SLOT_KINDS[slot] for slot in slots_for(day))
 
 
-def selection_conflict(selection, day, items, wind, previous, transit):
+def selection_conflict(selection, day, items, wind, previous, transit, rival_mode="pending"):
     for slot in slots_for(day):
         item = items[selection[slot]]
-        if item_capacity(item, day, wind) < (3 if slot == "hotel" else 1):
+        if item_capacity(item, day, wind, rival_mode) < (3 if slot == "hotel" else 1):
             return f"{item['name']} 的 Day {day} 可预约名额不足，请刷新目录。"
         if item["kind"] in {"spot", "restaurant"} and SLOT_CODES[slot] not in item["open_slots"]:
             return f"{item['name']} 在 {SLOT_CODES[slot]} 时段不开放。"
@@ -159,6 +192,7 @@ def replay_days(state, catalog):
     items = catalog_items(catalog)
     transit = catalog["public"]["transit"]
     previous = {}
+    mode, crowd = "pending", [0, 0, 0]
     events = [event for event in state["audit"] if event["action"] == "book_day"]
     if len(events) != len(rows):
         return False
@@ -171,9 +205,10 @@ def replay_days(state, catalog):
         if not code or int(code[1]) != day:
             return False
         if (not valid_selection(plan[day], day, items)
-                or selection_conflict(plan[day], day, items, day > 1, previous, transit)):
+                or selection_conflict(plan[day], day, items, day > 1, previous, transit, mode)):
             return False
         previous[day] = plan[day]
+        mode, crowd = next_rival(mode, crowd, day, plan[day], items)
     return state["state"]["wind_alert"] == int(bool(rows))
 
 
@@ -201,9 +236,11 @@ def decode_db_json(raw):
         raise InfraError("Invalid JSON in booking database") from exc
 
 
-def evaluate(catalog, plan, wind, engine=ENGINE_PATH):
+def evaluate(catalog, plan, wind, engine=ENGINE_PATH, *, polls_used=0,
+             rival_crowd_units=(0, 0, 0), rival_mode="pending"):
     try:
-        raw = engine_input(catalog, plan, wind)
+        raw = engine_input(catalog, plan, wind, polls_used=polls_used,
+                           rival_crowd_units=rival_crowd_units, rival_mode=rival_mode)
         proc = subprocess.run([str(engine)], input=raw, encoding="ascii", capture_output=True,
                               check=True, timeout=10)
         metrics = parse_json(proc.stdout)
@@ -220,6 +257,10 @@ def evaluate(catalog, plan, wind, engine=ENGINE_PATH):
                 or metrics["group_wellness_net"] != net[0] + net[3] + net[4]
                 or metrics["group_coastal_net"] != net[1] + net[2] + net[5]
                 or metrics["total_net"] != sum(net)
+                or not 0 <= metrics["synergy_hits"] <= 4 or not 0 <= metrics["clash_hits"] <= 6
+                or not 0 <= metrics["fatigue_cliff_days"] <= 3
+                or metrics["polls_used"] != polls_used
+                or metrics["poll_fatigue_total"] != polls_used * POLL_FATIGUE * len(fatigue)
                 or any(metrics[key] < 0 for key in METRIC_INTS if key.endswith("_violations"))):
             raise ValueError("Inconsistent engine result")
     except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as exc:

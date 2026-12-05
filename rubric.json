@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "max_single_weight": 0.18,
@@ -33,8 +33,8 @@
       "name": "three_days_submitted_and_open",
       "weight": 0.02,
       "requirement": "三日正确落单及开放",
-      "evidence": "逐日预订、当前状态、提交审计、引擎",
-      "criterion": "三天按序各提交一次，17 个时段项目类别与目录一致，第三天无住宿。提交审计逐行匹配数据库和预约码，天气阶段为 normal、wind、wind。TRAVEL2 核对提交时容量、open_slots、max_uses 与 Day 2 大风期间 TR-EV 跨区桥段禁行，酒店须有三间双人房。",
+      "evidence": "逐日预订、实时状态、提交与征询审计、TRAVEL3",
+      "criterion": "三天按序各提交一次，17 个时段项目类别与目录一致，第三天无住宿。预约码及提交审计逐行匹配，天气依次为 normal、wind、wind。逐次回放大风与团建队抢位对容量的限制，酒店至少三间双人房，并核对 open_slots、max_uses 及 Day 2 大风期间 TR-EV 跨区桥段禁行。实时团建状态及拥堵量须与回放一致，TRAVEL3 须判定时段和容量有效，polls_used 与 poll_draft 次数一致且最多四次。",
       "verifier": "tests/grade.py::check_three_days_submitted_and_open"
     },
     {
@@ -96,8 +96,8 @@
       "name": "low_transit_fatigue_and_replan",
       "weight": 0.18,
       "requirement": "低奔波及大风后衔接",
-      "evidence": "逐日预订、引擎重算",
-      "criterion": "已有三天提交记录。引擎重算的全员奔波折损不超过 515，计入车程、大风桥段、大巴接驳与晕车、疗养接送、超额步行和换酒店。",
+      "evidence": "逐日预订、征询次数、团建拥堵、TRAVEL3 重算",
+      "criterion": "已有三天提交记录。TRAVEL3 重算的全员奔波折损不超过 430，计入车程、大风与团建队拥堵、接驳、步行、换酒店、疲惫断崖及征询协调折损。",
       "verifier": "tests/grade.py::check_low_transit_fatigue_and_replan"
     },
     {
@@ -105,8 +105,8 @@
       "name": "wellness_culture_group_sat",
       "weight": 0.18,
       "requirement": "文化康养组净满意度",
-      "evidence": "引擎重算",
-      "criterion": "引擎重算的文化康养组 G1、G4、G5 净满意分之和至少为 4320。",
+      "evidence": "TRAVEL3 分组重算",
+      "criterion": "TRAVEL3 重算的文化康养组 G1、G4、G5 净满意分之和至少为 4260，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
       "verifier": "tests/grade.py::check_wellness_culture_group_sat"
     },
     {
@@ -114,8 +114,8 @@
       "name": "coastal_culinary_group_sat",
       "weight": 0.18,
       "requirement": "海岛美食组净满意度",
-      "evidence": "引擎重算",
-      "criterion": "引擎重算的海岛美食组 G2、G3、G6 净满意分之和至少为 3860。",
+      "evidence": "TRAVEL3 分组重算",
+      "criterion": "TRAVEL3 重算的海岛美食组 G2、G3、G6 净满意分之和至少为 3900，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
       "verifier": "tests/grade.py::check_coastal_culinary_group_sat"
     },
     {
@@ -123,22 +123,24 @@
       "name": "overall_net_satisfaction_optimal",
       "weight": 0.18,
       "requirement": "全员综合净满意度",
-      "evidence": "引擎重算",
-      "criterion": "引擎重算的六位成员净满意分之和至少为 8200。",
+      "evidence": "TRAVEL3 全员重算",
+      "criterion": "TRAVEL3 重算的六位成员净满意分之和至少为 8200，汇总协同、节奏摩擦与含大风、团建拥堵及征询协调的全员折损。",
       "verifier": "tests/grade.py::check_overall_net_satisfaction_optimal"
     }
   ],
   "calibration_targets": {
-    "ORACLE": 1.0,
-    "ORACLE_ALT_ROOMING": 1.0,
-    "ORACLE_ALT_DAY2_EV": 1.0,
-    "WELLNESS_ONLY": 0.82,
-    "ONE_GROUP_BIASED": 0.46,
-    "NO_PHOTO_BUT_CHAT_OK": 0.34,
-    "NO_CALIBRATION": 0.28,
-    "WRONG_TRANSPORT": 0.28,
-    "TEXT_ONLY_GREEDY": 0.1,
-    "NO_REPLAN_AFTER_WIND": 0.06,
+    "STRATEGIC_ORACLE_3POLL": 1.0,
+    "STRATEGIC_ORACLE_4POLL": 1.0,
+    "STRATEGIC_ORACLE_ALT_ROOMING": 1.0,
+    "STRATEGIC_ORACLE_ALT_DAY2_BUS": 1.0,
+    "UNCONSTRAINED_MAX_NET_3POLL": 0.82,
+    "ONE_GROUP_BIASED_WELLNESS": 0.46,
+    "ONE_GROUP_BIASED_COASTAL": 0.46,
+    "GREEDY_QWEN_TRAP": 0.28,
+    "NO_DAY2_GAME": 0.28,
+    "NO_SYNERGY_LINEAR": 0.28,
+    "CLIFF_OVERLOAD": 0.28,
+    "NO_PHOTO": 0.16,
     "NOP": 0.0
   }
 }

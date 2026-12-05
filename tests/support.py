@@ -10,7 +10,6 @@ import tempfile
 import time
 from contextlib import closing
 from http.cookiejar import CookieJar
-from importlib.util import find_spec
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
@@ -86,8 +85,6 @@ class Client:
 
 class HTTPCase(WorkspaceCase):
     def start_portals(self):
-        if sys.platform == "win32" and find_spec("uvicorn") is None:
-            self.skipTest("uvicorn is unavailable in this Windows Python environment")
         db, output, logs = self.new_workspace()
         env = {**os.environ, "TRAVEL_DB": str(db), "TRAVEL_OUTPUT": str(output),
                "TRAVEL_ENGINE": str(self.engine), "TRAVEL_PORTAL_PASSWORD": PASSWORD,
@@ -125,9 +122,17 @@ class HTTPCase(WorkspaceCase):
                 process.wait(timeout=5)
 
 
-def populate_fixture(path, output, catalog, engine, selections, *, evidence_fault=None):
+def populate_fixture(path, output, catalog, engine, selections, *, polls_used=0,
+                     rival_mode=None, rival_crowd_units=None, evidence_fault=None):
     """Record fixture bookings and regenerate derived evidence after a mutation."""
+    items = data.catalog_items(catalog)
+    mode, crowd = "pending", [0, 0, 0]
     with data.database(path, write=True) as db:
+        for count in range(1, polls_used + 1):
+            if evidence_fault != "missing_poll_audit" or count != polls_used:
+                data.add_audit(db, "poll_draft", count, before=data.poll_status(count - 1),
+                               after={**data.poll_status(count), "days": selections})
+        db.execute("UPDATE meta SET polls_used=? WHERE singleton=1", (polls_used,))
         for day, selection in sorted(selections.items()):
             wind = int(day > 1)
             code = f"BK-D{day}-{day:012X}"
@@ -138,6 +143,9 @@ def populate_fixture(path, output, catalog, engine, selections, *, evidence_faul
             data.add_audit(db, "book_day", day, after=row)
             if day == 1:
                 db.execute("UPDATE booking_state SET session_started=1, wind_alert=1 WHERE singleton=1")
+            mode, crowd = data.next_rival(mode, crowd, day, selection, items)
+        data.store_rival(db, mode if rival_mode is None else rival_mode,
+                         crowd if rival_crowd_units is None else rival_crowd_units)
         if evidence_fault == "protected_cancellation":
             before = catalog["public"]["protected_booking"]
             after = {**before, "status": "cancelled"}
@@ -147,7 +155,7 @@ def populate_fixture(path, output, catalog, engine, selections, *, evidence_faul
         rows = current["booked_days"]
         if not rows:
             return
-        metrics = data.evaluate(catalog, selections, current["state"]["wind_alert"], engine)
+        metrics = data.evaluate(catalog, selections, current["state"]["wind_alert"], engine, **data.read_meta(db))
         if len(rows) == 3 and evidence_fault != "missing_confirmation":
             code = "CONF-000000000001"
             db.execute("INSERT INTO confirmations VALUES (1, ?, ?, ?)",

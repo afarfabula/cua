@@ -4,7 +4,7 @@
 <title>同行群聊与成员资料 · 海岛周末</title><link rel="stylesheet" href="/static/style.css"></head>
 <body data-page="community">
 <header class="top"><nav><a class="wordmark" href="/">海岛周末</a>
-  <a href="#profiles">成员资料</a><a href="#chat">群聊</a><a href="#album">群相册</a><a href="#past-trips">往年复盘</a>
+  <a href="#profiles">成员资料</a><a href="#chat">群聊</a><a href="#album">群相册</a><a href="#past-trips">往年复盘</a><a href="#poll">行程征询</a>
   <a data-port="8082">旅行预约网 ↗</a><a href="/logout">退出</a></nav></header>
 <main class="layout">
   <div class="hero"><h1>同行群聊与成员资料</h1><p>周末海岛古镇三日游 · 六位同行好友</p><a class="button light" href="#chat">查看群聊记录</a></div>
@@ -13,8 +13,20 @@
   <section id="chat"><h2>同行群聊记录</h2><div id="message-list" class="messages"></div></section>
   <section id="album"><h2>群相册</h2><div id="photo-list" class="grid photos"></div></section>
   <section id="past-trips"><h2>往年同学结伴出游复盘</h2>
-    <p>同一六位同学历次出游的单日记录。成员反馈依 G1 至 G6 排列。</p>
+    <p>六份单日回顾。成员反馈依 G1 至 G6 排列。</p>
     <div id="past-trip-list"></div>
+  </section>
+  <section id="poll">
+    <h2>群内行程征询</h2>
+    <p id="poll-count" role="status">正在读取征询次数…</p>
+    <p>试算采用常态交通。每次征询会给正式行程增加每人 3 分、共 18 分协调折损。</p>
+    <form id="poll-form" class="card">
+      <label for="poll-draft">行程草案 JSON</label>
+      <p>在 <code>days</code> 中填写 1 至 3 天的项目编号，时段字段与预约接口相同。前两天可省略分房。</p>
+      <textarea id="poll-draft" rows="6" required spellcheck="false" placeholder='{"days":{"1":{"transport":"…","am_spot":"…","lunch":"…","pm_spot":"…","dinner":"…","hotel":"…"}}}'></textarea>
+      <button id="poll-send" disabled>征询一次</button>
+      <div id="poll-result" aria-live="polite"></div>
+    </form>
   </section>
 </main>
 <dialog id="viewer"><button class="close" aria-label="关闭照片">✕</button><figure><img alt=""><figcaption></figcaption></figure></dialog>

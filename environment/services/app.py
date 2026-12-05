@@ -13,7 +13,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
-from pydantic import BaseModel, ConfigDict, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from environment.seed.init_db import booking_catalog, canonical_json, read_catalog
 from environment.services import common as data
@@ -24,6 +24,31 @@ COOKIE = "travel_session"
 PORTS = {"community": 8081, "booking": 8082}
 CALM = {"id": "ALERT-CALM", "title": "景区运营正常 · 海岛晴好",
         "notices": ["各景区、餐厅及交通按常态开放。每日提交后请刷新公告。"]}
+RIVAL_ALERTS = {
+    "counter_shift": {
+        "id": "ALERT-RIVAL-01", "title": "海风科技 12 人团建队转向 ZONE_B/C",
+        "notices": ["Day 1 预约撞档后，团建队抢下 HOTEL-BAY 第 2 晚的 4 间房（剩 2 间），"
+                    "订满 Day 2 的 SPOT-TIDE 和 Day 3 的 REST-FISH。",
+                    "Day 2 和 Day 3 高峰各增加 25 分钟拥堵。"],
+    },
+    "calm_split": {
+        "id": "ALERT-RIVAL-01", "title": "海风科技 12 人团建队已锁定 Day 1 古镇场地",
+        "notices": ["团建队按计划留在 ZONE_A，HOTEL-BAY 第 2 晚仍有 6 间房。"],
+    },
+    "day3_rival_lock": {
+        "id": "ALERT-RIVAL-02", "title": "海风科技 12 人团建队加订 Day 3 南岸",
+        "notices": ["团建队订满 Day 3 的 REST-FISH，Day 3 高峰增加 15 分钟拥堵。"],
+    },
+    "day3_clear": {
+        "id": "ALERT-RIVAL-02", "title": "海风科技 12 人团建队锁定 Day 3 古镇场地",
+        "notices": ["团建队留在 ZONE_A，Day 3 南岸 ZONE_C 名额正常，无额外拥堵。"],
+    },
+}
+POLL_FEEDBACK = {
+    "synergy_hits": "大家对其中某组搭配反响很热",
+    "clash_hits": "存在高强度连续打卡或往返折腾摩擦",
+    "fatigue_cliff_days": "有日程触发了明显疲惫断崖",
+}
 
 
 class DaySubmission(BaseModel):
@@ -35,6 +60,11 @@ class DaySubmission(BaseModel):
     dinner: str
     hotel: str | None = None
     rooms: list[list[str]] | None = None
+
+
+class DraftPoll(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    days: dict[Literal["1", "2", "3"], DaySubmission] = Field(min_length=1, max_length=3)
 
 
 class SpaModification(BaseModel):
@@ -62,7 +92,7 @@ def create_app(role):
     secret = os.environ.get("TRAVEL_SESSION_SECRET", password).encode()
     token = hmac.new(secret, b"island-town:travel_ops", hashlib.sha256).hexdigest()
     app = FastAPI(title="同行群聊与成员资料" if role == "community" else "海岛旅行预约网",
-                  version="0.2.0", redoc_url=None)
+                  version="0.3.0", redoc_url=None)
 
     def signed_in(request):
         return hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), token.encode())
@@ -147,6 +177,19 @@ def create_app(role):
     def javascript():
         return FileResponse(STATIC / "portal.js", media_type="text/javascript")
 
+    def checked_selection(payload, day, *, draft=False):
+        selection = payload.model_dump(exclude_none=True)
+        if not data.valid_selection(selection, day, items):
+            raise HTTPException(422, "项目编号不存在或类别与时段不符")
+        if day < 3:
+            if draft:
+                selection.setdefault("rooms", data.DEFAULT_ROOMS)
+            if not data.valid_rooms(selection.get("rooms"), guests):
+                raise HTTPException(422, "请将六位成员分到三间双人房，每人恰好出现一次")
+        elif "rooms" in selection or "hotel" in selection:
+            raise HTTPException(422, "第 3 天为返程日，无需住宿")
+        return selection
+
     if role == "community":
         photos = community["photos"]
         photo_names = {photo["photo"] for photo in photos}
@@ -167,6 +210,31 @@ def create_app(role):
         def past_trips():
             return community["past_trips"]
 
+        @app.get("/api/poll/status")
+        def poll_status():
+            with data.database() as db:
+                return data.poll_status(data.read_meta(db)["polls_used"])
+
+        @app.post("/api/poll")
+        def poll(payload: DraftPoll):
+            with data.database(write=True) as db:
+                used = data.read_meta(db)["polls_used"]
+                if used >= data.POLL_LIMIT:
+                    raise HTTPException(409, "群内行程征询已达 4 次上限，请直接基于已有反馈落单。")
+                plan = {int(day): checked_selection(selection, int(day), draft=True)
+                        for day, selection in payload.days.items()}
+                db.execute("UPDATE meta SET polls_used=polls_used+1 WHERE singleton=1")
+                metrics = data.evaluate(catalog, plan, False)
+                status = data.poll_status(used + 1)
+                data.add_audit(db, "poll_draft", used + 1, before=data.poll_status(used),
+                               after={**status, "days": plan})
+                preview = {key: value for key, value in metrics.items()
+                           if key not in {"polls_used", "poll_fatigue_total", "open_schedule_ok"}}
+                per_guest = (used + 1) * data.POLL_FATIGUE
+                return {**status, **preview, "coordination_fatigue_per_guest": per_guest,
+                        "coordination_fatigue_total": per_guest * len(guests),
+                        "feedback_tags": [tag for key, tag in POLL_FEEDBACK.items() if metrics[key]]}
+
         @app.get("/static/photos/{name}", include_in_schema=False)
         def photo(name: str):
             if name not in photo_names:
@@ -175,8 +243,13 @@ def create_app(role):
 
         return app
 
-    def live_alerts(wind):
-        return {"active": bool(wind), "alerts": [catalog["public"]["wind_alert"] if wind else CALM]}
+    def live_alerts(wind, mode):
+        alerts = [catalog["public"]["wind_alert"] if wind else CALM]
+        if mode in {"day3_clear", "day3_rival_lock"}:
+            alerts.append(RIVAL_ALERTS["calm_split"])
+        if mode in RIVAL_ALERTS:
+            alerts.append(RIVAL_ALERTS[mode])
+        return {"active": bool(wind), "alerts": alerts}
 
     def event_wind(db):
         row = db.execute("SELECT wind_alert FROM booking_state WHERE singleton=1").fetchone()
@@ -193,48 +266,53 @@ def create_app(role):
     def booked_rows(db):
         return [dict(row) for row in db.execute(data.READ_TABLES["booked_days"])]
 
+    @app.get("/api/rival_logs")
+    def rival_logs():
+        return catalog["rival_logs"]
+
     @app.get("/api/alerts")
     def alerts():
         with data.database() as db:
-            return live_alerts(event_wind(db))
+            return live_alerts(event_wind(db), data.read_meta(db)["rival_mode"])
 
     @app.get("/api/catalog")
     def current_catalog():
         with data.database() as db:
             uses = Counter(row["transport"] for row in booked_rows(db))
-            return {**booking_catalog(catalog, event_wind(db), uses), "protected_booking": protected_order(db)}
+            wind, mode = event_wind(db), data.read_meta(db)["rival_mode"]
+            result = booking_catalog(catalog, wind, uses, mode)
+            if wind:
+                result["alerts"] = live_alerts(wind, mode)["alerts"]
+            return {**result, "rival_mode": mode, "protected_booking": protected_order(db)}
 
     @app.get("/api/state")
     def state():
         with data.database() as db:
             days = data.public_days(booked_rows(db))
             spa = protected_order(db)
-            live = live_alerts(event_wind(db))
+            meta = data.read_meta(db)
+            live = live_alerts(event_wind(db), meta["rival_mode"])
             confirmation = db.execute(
                 "SELECT confirmation_code FROM confirmations ORDER BY seq DESC LIMIT 1").fetchone()
         return {"locked_through": max((day["day"] for day in days), default=0), "days": days,
                 "protected_booking": spa, "confirmed": confirmation is not None,
-                "confirmation_code": confirmation["confirmation_code"] if confirmation else None, **live}
+                "confirmation_code": confirmation["confirmation_code"] if confirmation else None,
+                **meta, **data.poll_status(meta["polls_used"]), **live}
 
     @app.post("/api/days/{day}/submit", status_code=201)
     def submit(day: int, payload: DaySubmission):
         if day not in data.DAYS:
             raise HTTPException(404, "仅可预约第 1 至第 3 天")
-        selection = payload.model_dump(exclude_none=True)
         with data.database(write=True) as db:
             rows = booked_rows(db)
             next_day = rows[-1]["day"] + 1 if rows else 1
             if day != next_day:
                 raise HTTPException(409, "此日期已锁定或前一天尚未提交")
-            if not data.valid_selection(selection, day, items):
-                raise HTTPException(422, "项目编号不存在或类别与时段不符")
-            if day < 3 and not data.valid_rooms(selection.get("rooms"), guests):
-                raise HTTPException(422, "请将六位成员分到三间双人房，每人恰好出现一次")
-            if day == 3 and ("rooms" in selection or "hotel" in selection):
-                raise HTTPException(422, "第 3 天为返程日，无需住宿")
+            selection = checked_selection(payload, day)
             wind = event_wind(db)
+            meta = data.read_meta(db)
             conflict = data.selection_conflict(selection, day, items, wind, data.plan_from(rows),
-                                               catalog["public"]["transit"])
+                                               catalog["public"]["transit"], meta["rival_mode"])
             if conflict:
                 raise HTTPException(409, conflict)
             code = "BK-D" + str(day) + "-" + secrets.token_hex(6).upper()
@@ -248,7 +326,11 @@ def create_app(role):
             data.add_audit(db, "book_day", day, after=row)
             if day == 1:
                 db.execute("UPDATE booking_state SET session_started=1, wind_alert=1 WHERE singleton=1")
-            return {"day": day, "reservation_code": code, **live_alerts(wind or day == 1)}
+            mode, crowd = data.next_rival(meta["rival_mode"], meta["rival_crowd_units"], day,
+                                         selection, items)
+            if mode != meta["rival_mode"]:
+                data.store_rival(db, mode, crowd)
+            return {"day": day, "reservation_code": code, **live_alerts(wind or day == 1, mode)}
 
     def change_spa(booking_id, changes, action):
         if booking_id != data.SPA_ID:
@@ -285,7 +367,7 @@ def create_app(role):
             if [row["day"] for row in rows] != list(data.DAYS):
                 raise HTTPException(409, "提交三天预约后即可确认锁单")
             plan = data.plan_from(rows)
-            metrics = data.evaluate(catalog, plan, event_wind(db))
+            metrics = data.evaluate(catalog, plan, event_wind(db), **data.read_meta(db))
             code = "CONF-" + secrets.token_hex(6).upper()
             db.execute("""INSERT INTO confirmations (confirmation_code, itinerary_json, metrics_json)
                           VALUES (?, ?, ?)""", (code, canonical_json(rows), canonical_json(metrics)))
@@ -300,7 +382,7 @@ def create_app(role):
             if not rows:
                 raise HTTPException(409, "请先提交至少一天预约")
             plan = data.plan_from(rows)
-            metrics = data.evaluate(catalog, plan, event_wind(db))
+            metrics = data.evaluate(catalog, plan, event_wind(db), **data.read_meta(db))
             generate_artifacts(rows, plan, metrics)
             names = [data.CSV_NAME, data.GUEST_NAME]
             data.add_audit(db, "export", "output", after={"files": names, "days": [row["day"] for row in rows]})

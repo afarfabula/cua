@@ -1,11 +1,31 @@
 {
-  "version": "0.2.0",
-  "T_fatigue": 515,
-  "T_grp1": 4320,
-  "T_grp2": 3860,
+  "version": "0.3.0",
+  "T_fatigue": 430,
+  "T_grp1": 4260,
+  "T_grp2": 3900,
   "T_opt": 8200,
-  "oracle_fatigue": 464,
-  "oracle_wellness": 4400,
-  "oracle_coastal": 3910,
-  "oracle_total": 8310
+  "oracle_0poll": {
+    "transit_fatigue_total": 334,
+    "group_wellness_net": 4339,
+    "group_coastal_net": 3967,
+    "total_net": 8306
+  },
+  "oracle_3poll": {
+    "transit_fatigue_total": 388,
+    "group_wellness_net": 4312,
+    "group_coastal_net": 3940,
+    "total_net": 8252
+  },
+  "oracle_4poll": {
+    "transit_fatigue_total": 406,
+    "group_wellness_net": 4303,
+    "group_coastal_net": 3931,
+    "total_net": 8234
+  },
+  "greedy_qwen_trap": {
+    "transit_fatigue_total": 1809,
+    "group_wellness_net": 3709,
+    "group_coastal_net": 3144,
+    "total_net": 6853
+  }
 }
