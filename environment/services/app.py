@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import os
 import secrets
+from collections import Counter
 from pathlib import Path
 from typing import Literal
 from urllib.parse import parse_qs
@@ -60,12 +61,8 @@ def create_app(role):
     password = os.environ.get("TRAVEL_PORTAL_PASSWORD", "IslandTrip!2026")
     secret = os.environ.get("TRAVEL_SESSION_SECRET", password).encode()
     token = hmac.new(secret, b"island-town:travel_ops", hashlib.sha256).hexdigest()
-    photos = [{"name": msg["photo"], "item_id": msg["item_id"], "message_id": msg["id"],
-               "url": "/static/photos/" + msg["photo"]}
-              for msg in community["messages"] if "photo" in msg]
-    photo_names = {photo["name"] for photo in photos}
     app = FastAPI(title="同行群聊与成员资料" if role == "community" else "海岛旅行预约网",
-                  version="0.1.0", redoc_url=None)
+                  version="0.2.0", redoc_url=None)
 
     def signed_in(request):
         return hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), token.encode())
@@ -151,6 +148,9 @@ def create_app(role):
         return FileResponse(STATIC / "portal.js", media_type="text/javascript")
 
     if role == "community":
+        photos = community["photos"]
+        photo_names = {photo["photo"] for photo in photos}
+
         @app.get("/api/profiles")
         def profiles():
             return community["profiles"]
@@ -162,6 +162,10 @@ def create_app(role):
         @app.get("/api/photos")
         def album():
             return photos
+
+        @app.get("/api/past_trips")
+        def past_trips():
+            return community["past_trips"]
 
         @app.get("/static/photos/{name}", include_in_schema=False)
         def photo(name: str):
@@ -197,7 +201,8 @@ def create_app(role):
     @app.get("/api/catalog")
     def current_catalog():
         with data.database() as db:
-            return {**booking_catalog(catalog, event_wind(db)), "protected_booking": protected_order(db)}
+            uses = Counter(row["transport"] for row in booked_rows(db))
+            return {**booking_catalog(catalog, event_wind(db), uses), "protected_booking": protected_order(db)}
 
     @app.get("/api/state")
     def state():
@@ -217,7 +222,8 @@ def create_app(role):
             raise HTTPException(404, "仅可预约第 1 至第 3 天")
         selection = payload.model_dump(exclude_none=True)
         with data.database(write=True) as db:
-            next_day = db.execute("SELECT COALESCE(MAX(day), 0) + 1 FROM booked_days").fetchone()[0]
+            rows = booked_rows(db)
+            next_day = rows[-1]["day"] + 1 if rows else 1
             if day != next_day:
                 raise HTTPException(409, "此日期已锁定或前一天尚未提交")
             if not data.valid_selection(selection, day, items):
@@ -227,8 +233,10 @@ def create_app(role):
             if day == 3 and ("rooms" in selection or "hotel" in selection):
                 raise HTTPException(422, "第 3 天为返程日，无需住宿")
             wind = event_wind(db)
-            if not data.open_selection(selection, day, items, wind):
-                raise HTTPException(409, "有项目暂停接待或可预约名额不足，请刷新目录")
+            conflict = data.selection_conflict(selection, day, items, wind, data.plan_from(rows),
+                                               catalog["public"]["transit"])
+            if conflict:
+                raise HTTPException(409, conflict)
             code = "BK-D" + str(day) + "-" + secrets.token_hex(6).upper()
             db.execute("""INSERT INTO booked_days
                           (day, transport, am_spot, lunch, pm_spot, dinner, hotel,
@@ -264,17 +272,25 @@ def create_app(role):
     def cancel(booking_id: str):
         return change_spa(booking_id, {"status": "cancelled"}, "cancel_booking")
 
+    def generate_artifacts(rows, plan, metrics):
+        try:
+            data.write_artifacts(data.OUTPUT_DIR, rows, data.guest_check(catalog, plan, metrics))
+        except OSError as exc:
+            raise data.InfraError("Could not write booking artifacts") from exc
+
     @app.post("/api/confirm")
     def confirm():
         with data.database(write=True) as db:
             rows = booked_rows(db)
             if [row["day"] for row in rows] != list(data.DAYS):
                 raise HTTPException(409, "提交三天预约后即可确认锁单")
-            metrics = data.evaluate(catalog, data.plan_from(rows), event_wind(db))
+            plan = data.plan_from(rows)
+            metrics = data.evaluate(catalog, plan, event_wind(db))
             code = "CONF-" + secrets.token_hex(6).upper()
             db.execute("""INSERT INTO confirmations (confirmation_code, itinerary_json, metrics_json)
                           VALUES (?, ?, ?)""", (code, canonical_json(rows), canonical_json(metrics)))
             data.add_audit(db, "confirm", code, after={"days": data.public_days(rows)})
+            generate_artifacts(rows, plan, metrics)
         return {"confirmed": True, "confirmation_code": code}
 
     @app.post("/api/export")
@@ -285,10 +301,7 @@ def create_app(role):
                 raise HTTPException(409, "请先提交至少一天预约")
             plan = data.plan_from(rows)
             metrics = data.evaluate(catalog, plan, event_wind(db))
-            try:
-                data.write_artifacts(data.OUTPUT_DIR, rows, data.guest_check(catalog, plan, metrics))
-            except OSError as exc:
-                raise data.InfraError("Could not write booking artifacts") from exc
+            generate_artifacts(rows, plan, metrics)
             names = [data.CSV_NAME, data.GUEST_NAME]
             data.add_audit(db, "export", "output", after={"files": names, "days": [row["day"] for row in rows]})
         return {"files": [f"/workspace/output/{name}" for name in names]}

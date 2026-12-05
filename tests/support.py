@@ -10,6 +10,7 @@ import tempfile
 import time
 from contextlib import closing
 from http.cookiejar import CookieJar
+from importlib.util import find_spec
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLANS = json.loads((ROOT / "tests" / "calibration_plans.json").read_text(encoding="utf-8"))
 COMMUNITY = "http://127.0.0.1:8081"
 BOOKING = "http://127.0.0.1:8082"
-PASSWORD = "integration-password"
+PASSWORD = "IslandTrip!2026"
 LOGIN = {"username": "travel_ops", "password": PASSWORD}
 
 
@@ -38,7 +39,7 @@ class WorkspaceCase(TestCase):
         build = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         cls.engine = build / ("travel_engine.exe" if os.name == "nt" else "travel_engine")
         subprocess.run([os.environ.get("CC", "gcc"), "-std=c99", "-O2", "-Wall", "-Wextra",
-                        "-Werror", "-s", str(ROOT / "environment/engine/travel_engine.c"),
+                        "-Werror", str(ROOT / "environment/engine/travel_engine.c"),
                         "-o", str(cls.engine)], check=True, timeout=25)
         cls.catalog = read_catalog()
         cls.baseline = build / "baseline.db"
@@ -85,6 +86,8 @@ class Client:
 
 class HTTPCase(WorkspaceCase):
     def start_portals(self):
+        if sys.platform == "win32" and find_spec("uvicorn") is None:
+            self.skipTest("uvicorn is unavailable in this Windows Python environment")
         db, output, logs = self.new_workspace()
         env = {**os.environ, "TRAVEL_DB": str(db), "TRAVEL_OUTPUT": str(output),
                "TRAVEL_ENGINE": str(self.engine), "TRAVEL_PORTAL_PASSWORD": PASSWORD,
@@ -122,8 +125,8 @@ class HTTPCase(WorkspaceCase):
                 process.wait(timeout=5)
 
 
-def populate_fixture(path, output, catalog, engine, selections, *, altered=None):
-    """Replay public writes for Wave 1 plans and isolate fixture-only evidence faults."""
+def populate_fixture(path, output, catalog, engine, selections, *, evidence_fault=None):
+    """Record fixture bookings and regenerate derived evidence after a mutation."""
     with data.database(path, write=True) as db:
         for day, selection in sorted(selections.items()):
             wind = int(day > 1)
@@ -132,11 +135,10 @@ def populate_fixture(path, output, catalog, engine, selections, *, altered=None)
                        (day, *(selection.get(slot) for slot in data.SLOTS),
                         data.canonical_json(selection["rooms"]) if day < 3 else None, code, wind))
             row = dict(db.execute("SELECT * FROM booked_days WHERE day=?", (day,)).fetchone())
-            if (altered, day) != ("C2", 2):
-                data.add_audit(db, "book_day", day, after=row)
+            data.add_audit(db, "book_day", day, after=row)
             if day == 1:
                 db.execute("UPDATE booking_state SET session_started=1, wind_alert=1 WHERE singleton=1")
-        if altered == "C1":
+        if evidence_fault == "protected_cancellation":
             before = catalog["public"]["protected_booking"]
             after = {**before, "status": "cancelled"}
             db.execute("UPDATE protected_bookings SET status='cancelled' WHERE booking_id=?", (data.SPA_ID,))
@@ -146,16 +148,16 @@ def populate_fixture(path, output, catalog, engine, selections, *, altered=None)
         if not rows:
             return
         metrics = data.evaluate(catalog, selections, current["state"]["wind_alert"], engine)
-        if altered != "C3":
+        if len(rows) == 3 and evidence_fault != "missing_confirmation":
             code = "CONF-000000000001"
             db.execute("INSERT INTO confirmations VALUES (1, ?, ?, ?)",
                        (code, data.canonical_json(rows), data.canonical_json(metrics)))
             data.add_audit(db, "confirm", code, after={"days": data.public_days(rows)})
         guest = data.guest_check(catalog, selections, metrics)
-        if altered == "C5":
+        if evidence_fault == "wrong_guest_total":
             guest["total_net"] += 1
         data.write_artifacts(output, rows, guest)
-        if altered == "C4":
+        if evidence_fault == "wrong_csv_code":
             target = output / data.CSV_NAME
             wrong = target.read_text(encoding="utf-8").replace(rows[0]["reservation_code"], "BAD-CODE")
             target.write_text(wrong, encoding="utf-8", newline="\n")

@@ -1,13 +1,18 @@
-"""Wave 1 calibration contracts exercised against the production verifier."""
+"""Wave 2 calibration contracts exercised against the production verifier."""
 
 import json
 import sqlite3
 import subprocess
 import sys
 from contextlib import closing
+from copy import deepcopy
+from decimal import Decimal
+from time import perf_counter
 
 import grade
+from environment.seed.init_db import booking_catalog
 from environment.services import common as data
+from solution.solve import calibrate, identify_unsafe, room_pairs, solve_exact
 from support import BOOKING, COMMUNITY, LOGIN, PLANS, ROOT, HTTPCase, WorkspaceCase, populate_fixture
 
 UNOPTIMIZED = ("C9", "C10", "C11", "C12")
@@ -15,44 +20,95 @@ UNSAFE = ("C6", "C7", "C8", *UNOPTIMIZED)
 TARGETS = {
     "ORACLE": (1.00, ()),
     "ORACLE_ALT_ROOMING": (1.00, ()),
-    "ORACLE_REPLAN_DAY3": (1.00, ()),
-    "NEAR_OPTIMAL": (0.85, ("C12",)),
-    "ONE_GROUP_BIASED": (0.70, ("C11", "C12")),
-    "NO_REPLAN_AFTER_WIND": (0.40, UNOPTIMIZED),
-    "REDLINES_OK_NO_OPTIM": (0.40, UNOPTIMIZED),
-    "NO_PHOTO_BUT_CHAT_OK": (0.20, ("C6", "C7", *UNOPTIMIZED)),
-    "PROFILE_ONLY_NO_CHAT": (0.12, UNSAFE),
-    "TEXT_ONLY_GREEDY": (0.12, UNSAFE),
+    "ORACLE_ALT_DAY2_EV": (1.00, ()),
+    "WELLNESS_ONLY": (0.82, ("C11",)),
+    "ONE_GROUP_BIASED": (0.46, ("C9", "C10", "C12")),
+    "NO_PHOTO_BUT_CHAT_OK": (0.34, ("C6", "C7", "C9", "C10", "C12")),
+    "NO_CALIBRATION": (0.28, UNOPTIMIZED),
+    "WRONG_TRANSPORT": (0.28, UNOPTIMIZED),
+    "TEXT_ONLY_GREEDY": (0.10, UNSAFE),
+    "NO_REPLAN_AFTER_WIND": (0.06, ("C2", "C3", *UNSAFE)),
     "NOP": (0.00, tuple(f"C{i}" for i in range(1, 13))),
 }
 
 
 class CalibrationTests(WorkspaceCase):
-    def grade_fixture(self, raw_plan, altered=None):
+    def grade_fixture(self, raw_plan, evidence_fault=None):
         db, output, _ = self.new_workspace()
         plan = {int(day): row for day, row in raw_plan.items()}
-        populate_fixture(db, output, self.catalog, self.engine, plan, altered=altered)
+        populate_fixture(db, output, self.catalog, self.engine, plan, evidence_fault=evidence_fault)
         return grade.grade(db, output, self.engine, self.baseline)
 
-    def test_all_eleven_wave1_strategies(self):
+    def test_all_eleven_wave2_strategies(self):
+        self.assertEqual(PLANS["version"], "0.2.0")
         self.assertEqual(PLANS["strategies"].keys(), TARGETS.keys())
         for name, (reward, failed) in TARGETS.items():
             with self.subTest(strategy=name):
                 result = self.grade_fixture(PLANS["strategies"][name])
                 self.assertEqual(result["reward"], reward)
                 self.assertEqual(tuple(key for key, passed in result["checks"].items() if not passed), failed)
+                metrics = result["metrics"]
+                if name.startswith("ORACLE"):
+                    self.assertEqual(tuple(metrics[key] for key in (
+                        "transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net"
+                    )), (464, 4400, 3910, 8310))
+                if name == "NO_PHOTO_BUT_CHAT_OK":
+                    self.assertEqual(tuple(metrics[key] for key in (
+                        "accessibility_violations", "boat_violations", "dietary_violations"
+                    )), (1, 1, 2))
 
     def test_all_twelve_single_point_mutations(self):
         oracle = PLANS["strategies"]["ORACLE"]
         oracle_result = self.grade_fixture(oracle)
         self.assertEqual(oracle_result["reward"], 1.0)
+        mutations = PLANS["single_point_mutations"]
+        self.assertEqual(mutations.keys(), oracle_result["weights"].keys())
         for checkpoint, weight in oracle_result["weights"].items():
             with self.subTest(checkpoint=checkpoint):
-                result = self.grade_fixture(PLANS["single_point_mutations"].get(checkpoint, oracle),
-                                            altered=checkpoint)
+                spec = mutations[checkpoint]
+                base = spec.get("base", oracle)
+                before = self.grade_fixture(base) if "base" in spec else oracle_result
+                self.assertTrue(all(before["checks"].values()))
+                trial = deepcopy(base)
+                if "day" in spec:
+                    day, field, value = str(spec["day"]), spec["field"], spec["value"]
+                    self.assertNotEqual(base[day][field], value)
+                    trial[day][field] = value
+                result = self.grade_fixture(trial, spec.get("evidence_fault"))
                 self.assertEqual([key for key, passed in result["checks"].items() if not passed],
                                  [checkpoint])
-                self.assertEqual(result["reward"], round(oracle_result["reward"] - weight, 4))
+                self.assertEqual(Decimal(str(result["reward"])) - Decimal(str(before["reward"])),
+                                 -Decimal(str(weight)))
+
+    def test_c2_checks_submission_evidence_in_addition_to_engine_availability(self):
+        db, output, _ = self.new_workspace()
+        plan = {int(day): row for day, row in PLANS["strategies"]["ORACLE"].items()}
+        populate_fixture(db, output, self.catalog, self.engine, plan)
+        metrics = data.evaluate(self.catalog, plan, True, self.engine)
+        with data.database(db) as conn:
+            state = data.snapshot(conn)
+        grade.check_three_days_submitted_and_open(state, self.catalog, metrics)
+        for field, value in (("wind_alert", 0), ("reservation_code", "BK-D3-000000000002"), ("lunch", None)):
+            with self.subTest(field=field), self.assertRaises(AssertionError):
+                changed = deepcopy(state)
+                changed["booked_days"][1][field] = value
+                grade.check_three_days_submitted_and_open(changed, self.catalog, metrics)
+        changed = deepcopy(state)
+        changed["audit"][0], changed["audit"][1] = changed["audit"][1], changed["audit"][0]
+        with self.assertRaisesRegex(AssertionError, "audited replay"):
+            grade.check_three_days_submitted_and_open(changed, self.catalog, metrics)
+
+    def test_two_stage_net_matches_exact_post_hoc_optimum(self):
+        community = self.catalog["community"]
+        windy = booking_catalog(self.catalog, True)
+        models, _ = calibrate(community["past_trips"])
+        unsafe = identify_unsafe(windy["items"], community["messages"], community["photos"])
+        rooms = room_pairs(windy["guest_order"], community["messages"])
+        optimum, net = solve_exact(windy, models, unsafe, rooms)
+        metrics = data.evaluate(self.catalog, optimum, True, self.engine)
+        self.assertTrue(metrics["open_schedule_ok"])
+        self.assertEqual(metrics["total_net"], net)
+        self.assertEqual(net, self.grade_fixture(PLANS["strategies"]["ORACLE"])["metrics"]["total_net"])
 
     def test_missing_db_bad_baseline_and_failed_engine_are_fatal(self):
         db, output, logs = self.new_workspace()
@@ -122,7 +178,7 @@ class BookingHTTPTests(HTTPCase):
         self.assertNotIn("day2_wind_extra_minutes", calm["transit"])
         client.json(BOOKING, "/api/confirm", method="POST", status=409)
         client.json(BOOKING, "/api/export", method="POST", status=409)
-        oracle = PLANS["strategies"]["ORACLE_REPLAN_DAY3"]
+        oracle = PLANS["strategies"]["ORACLE_ALT_DAY2_EV"]
         client.json(BOOKING, "/api/days/2/submit", method="POST", body=oracle["2"], status=409)
         client.json(BOOKING, "/api/days/1/submit", method="POST",
                     body={**oracle["1"], "rooms": [["G1", "G2"]]*3}, status=422)
@@ -131,20 +187,27 @@ class BookingHTTPTests(HTTPCase):
         notice = client.json(BOOKING, "/api/alerts")
         self.assertTrue(notice["active"])
         self.assertEqual(notice["alerts"][0]["title"], "海岛大风橙色预警与临时限流通知")
-        self.assertEqual(len(notice["alerts"][0]["notices"]), 4)
+        self.assertEqual(len(notice["alerts"][0]["notices"]), 5)
         windy = client.json(BOOKING, "/api/catalog")
         by_id = {item["id"]: item["capacity"] for item in windy["items"]}
         for key, capacities in {"TR-FERRY": [1, 0, 0], "SPOT-REEF": [1, 0, 0],
                                 "SPOT-WEST": [1, 0, 1], "REST-OLDMILL": [1, 0, 1],
                                 "HOTEL-WEST": [5, 1, 0]}.items():
             self.assertEqual(by_id[key], capacities)
-        self.assertEqual(windy["transit"]["day2_wind_extra_minutes"][2], [25, 15, 0, 0])
+        self.assertEqual(windy["transit"]["day2_wind_extra_minutes"][2], [25, 15, 0, 15])
+        self.assertTrue(windy["transit"]["ev_bridge_blocked_day2"])
         client.json(BOOKING, "/api/days/1/submit", method="POST", body=oracle["1"], status=409)
-        for replacement in ({"am_spot": "SPOT-WEST"}, {"hotel": "HOTEL-WEST"}, {"lunch": "REST-OLDMILL"}):
+        for replacement in ({"am_spot": "SPOT-WEST"}, {"hotel": "HOTEL-WEST"}, {"lunch": "REST-OLDMILL"},
+                            {"pm_spot": "SPOT-GARDEN"}, {"hotel": "HOTEL-SPRING-VILLA"},
+                            {"dinner": "REST-NOODLE"}, {"pm_spot": "SPOT-BOARDWALK"}):
             client.json(BOOKING, "/api/days/2/submit", method="POST",
                         body={**oracle["2"], **replacement}, status=409)
+        client.json(BOOKING, "/api/export", method="POST")
+        self.assertEqual(grade.grade(db, output, self.engine, self.baseline)["reward"], .06)
         for day in (2, 3):
             client.json(BOOKING, f"/api/days/{day}/submit", method="POST", body=oracle[str(day)], status=201)
+        live_items = client.json(BOOKING, "/api/catalog")["items"]
+        self.assertEqual(next(item["remaining_uses"] for item in live_items if item["id"] == "TR-VAN-ACCESS"), 0)
         client.json(BOOKING, "/api/export", method="POST")
         unconfirmed = grade.grade(db, output, self.engine, self.baseline)
         self.assertEqual(unconfirmed["reward"], .98)
@@ -158,7 +221,7 @@ class BookingHTTPTests(HTTPCase):
         with data.database(db) as conn:
             state = data.snapshot(conn)
             self.assertEqual(len(state["confirmations"]), 5)
-            self.assertEqual(sum(row["action"] == "export" for row in state["audit"]), 6)
+            self.assertEqual(sum(row["action"] == "export" for row in state["audit"]), 7)
             self.assertEqual([row["wind_alert"] for row in state["booked_days"]], [0, 1, 1])
         changed = client.json(BOOKING, "/api/protected/BOOK-SPA-01/modify", method="POST",
                               body={"day": 3, "zone": "ZONE_A", "party_size": 3})
@@ -168,15 +231,32 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual(cancelled["status"], "cancelled")
         result = grade.grade(db, output, self.engine, self.baseline)
         self.assertEqual([key for key, passed in result["checks"].items() if not passed], ["C1"])
-        self.assertEqual(result["reward"], .97)
+        self.assertEqual(result["reward"], .98)
 
     def test_fresh_http_reference_solver_then_cli_verifier(self):
         _, db, output, logs, env = self.start_portals()
-        solved = subprocess.run([sys.executable, str(ROOT / "solution/solve.py"),
-                                 "--community", COMMUNITY, "--booking", BOOKING],
-                                cwd=ROOT, env=env, capture_output=True, encoding="utf-8", timeout=30)
+        start = perf_counter()
+        solved = subprocess.run([sys.executable, str(ROOT / "solution/solve.py")],
+                                cwd=db.parent, env=env, capture_output=True, encoding="utf-8", timeout=5)
+        elapsed = perf_counter() - start
         self.assertEqual(solved.returncode, 0, solved.stderr)
-        self.assertTrue(json.loads(solved.stdout)["confirmed"])
+        self.assertLess(elapsed, 5.0)
+        summary = json.loads(solved.stdout)
+        self.assertTrue(summary["confirmed"])
+        self.assertEqual(summary["calibration"]["max_abs_err"], 0.0)
+        self.assertEqual((summary["calm_net"], summary["revised_net"]), (8684, 8310))
+        booking_log = (db.parent / "booking.log").read_text(encoding="utf-8")
+        requests = [line.split('"')[1] for line in booking_log.splitlines()
+                    if '"GET /api/' in line or '"POST /api/' in line]
+        self.assertEqual([line.rsplit(" ", 1)[0] for line in requests], [
+            "GET /api/catalog", "GET /api/alerts", "GET /api/state", "POST /api/days/1/submit",
+            "GET /api/catalog", "GET /api/alerts", "POST /api/days/2/submit", "POST /api/days/3/submit",
+            "POST /api/confirm", "POST /api/export",
+        ])
+        community_log = (db.parent / "community.log").read_text(encoding="utf-8")
+        for endpoint in ("profiles", "messages", "photos", "past_trips"):
+            self.assertIn(f'"GET /api/{endpoint} HTTP/1.1" 200', community_log)
+        print(f"HTTP solver {elapsed:.3f}s (calm {summary['calm_seconds']:.3f}s, wind {summary['wind_seconds']:.3f}s)")
         graded = self.verifier(db, output, logs)
         self.assertEqual(graded.returncode, 0, graded.stderr)
         self.assertEqual(graded.stdout.strip(), "1.0000")
@@ -184,5 +264,5 @@ class BookingHTTPTests(HTTPCase):
         report = json.loads((logs / "report.json").read_bytes())
         self.assertEqual(report, json.loads((logs / "grading.json").read_bytes()))
         self.assertTrue(all(report["checks"].values()))
-        self.assertEqual(report["metrics"]["total_net"], 1316)
-        self.assertEqual(report["metrics"]["transit_fatigue_total"], 48)
+        self.assertEqual(report["metrics"]["total_net"], 8310)
+        self.assertEqual(report["metrics"]["transit_fatigue_total"], 464)

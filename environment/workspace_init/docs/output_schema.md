@@ -1,6 +1,6 @@
 # 交付文件格式
 
-文件放入 `/workspace/output/`，使用 UTF-8 编码并保存为普通文件。预约网的导出功能会按此格式生成当前行程和成员核对表。更新预约后可再次导出。
+文件放入 `/workspace/output/`，使用 UTF-8 编码并保存为普通文件。预约网的 `POST /api/confirm` 在三天依序提交后确认锁单并生成两份文件。提交至少一天后，`POST /api/export` 可随时从当前预约重算并写入两份文件。两项操作都可重试。
 
 ## itinerary.csv
 
@@ -27,7 +27,9 @@ day,reservation_code,transport,am_spot,lunch,pm_spot,dinner,hotel,rooms
 | `guests[].personal_redline_ok` | 布尔值 | 当前行程是否避开该成员自己的出行与饮食红线 |
 | `guests[].pairing_ok` | 布尔值 | 两晚的已登记分房是否符合该成员的社交避让约定 |
 | `guests[].rooms` | 长度为 2 的数组 | 两晚房间编号，按日期顺序。每个元素是从 1 起算的整数，尚未安排时为 `null` |
-| `guests[].preference` | 整数 | 按体验规则计算的个人偏好总分 |
-| `guests[].fatigue` | 整数 | 个人奔波折损 |
+| `guests[].preference` | 整数 | 场地属性加权和、推荐时段奖励与菜式重复扣分的合计，含重复项目、个人红线和冲突分房规则 |
+| `guests[].fatigue` | 整数 | 车程、超额步行、大巴过桥与换酒店合计的个人奔波折损 |
 | `guests[].net` | 整数 | 个人净满意分，等于 `preference - fatigue` |
 | `total_net` | 整数 | 六个 `net` 的和 |
+
+导出的数值按[车程、偏好与满意分](transit_rules.md)从已提交项目取得。文件分别与实际预约记录和引擎重算结果核验，行程确认另有确认记录。

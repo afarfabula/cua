@@ -2,6 +2,11 @@
 const $ = (id) => document.getElementById(id);
 const slots = {transport:"交通", am_spot:"上午体验", lunch:"午餐", pm_spot:"下午体验", dinner:"晚餐", hotel:"住宿"};
 const kinds = {transport:"transport", am_spot:"spot", lunch:"restaurant", pm_spot:"spot", dinner:"restaurant", hotel:"hotel"};
+const slotCodes = {am_spot:"AM", lunch:"LUNCH", pm_spot:"PM", dinner:"DINNER"};
+const slotLabels = {AM:"上午", LUNCH:"午餐", PM:"下午", DINNER:"晚餐", HOTEL:"住宿"};
+const attributeLabels = ["古建人文", "滨海景观", "休憩康养", "餐饮体验", "展陈手作"];
+const cuisineLabels = {fish:"鱼鲜", home:"家常", veg:"素食", soup:"汤羹", noodle:"面食"};
+const rides = {"TR-EV":"低地板电瓶车", "TR-BUS":"跨海大桥旅游大巴", "TR-VAN-ACCESS":"无障碍福祉商务车"};
 let state, catalog;
 
 function node(tag, text, className) {
@@ -41,18 +46,19 @@ for (const link of document.querySelectorAll("[data-port]")) {
 
 function photoLink(photo) {
   const link = node("a", undefined, "photo");
-  const caption = photo.item_id + " · " + photo.name;
-  link.href = photo.url;
+  const caption = photo.caption;
+  const url = "/static/photos/" + encodeURIComponent(photo.photo);
+  link.href = url;
   const img = node("img");
   img.alt = caption;
-  img.src = photo.url;
+  img.src = url;
   img.loading = "lazy";
-  link.append(img, node("span", caption));
+  link.append(img, node("span", caption), node("small", photo.posted_by + " · " + photo.time));
   link.addEventListener("click", (event) => {
     event.preventDefault();
     const viewer = $("viewer");
     const enlarged = viewer.querySelector("img");
-    enlarged.src = photo.url;
+    enlarged.src = url;
     enlarged.alt = caption;
     viewer.querySelector("figcaption").textContent = caption;
     viewer.showModal();
@@ -60,12 +66,46 @@ function photoLink(photo) {
   return link;
 }
 
+function describeAttrs(attrs) {
+  return attrs.map((value, i) => attributeLabels[i] + " " + value).join(" · ");
+}
+
+function renderPastTrip(trip) {
+  const entry = node("details", undefined, "past-trip");
+  entry.append(node("summary", trip.date + " · " + trip.title),
+               node("p", trip.trip_id + " · " + rides[trip.transport] + " · " + trip.zone_sequence.join(" → ")));
+  if (trip.departure_hotel) entry.append(node("p", "出发住宿 " + trip.departure_hotel.name));
+  const activities = node("ul", undefined, "trip-activities");
+  for (const activity of trip.activities) {
+    const item = node("li");
+    item.append(node("strong", slotLabels[activity.slot] + " · " + activity.name),
+                node("small", describeAttrs(activity.attrs)));
+    const details = [];
+    if (activity.kind === "spot") details.push("步行负荷 " + activity.walk_load);
+    if (activity.best_slot) details.push("推荐 " + slotLabels[activity.best_slot]);
+    if (activity.cuisine_tag) details.push("菜式 " + cuisineLabels[activity.cuisine_tag]);
+    if (details.length) item.append(node("small", details.join(" · ")));
+    activities.append(item);
+  }
+  entry.append(activities);
+  const metrics = node("dl");
+  for (const [label, value] of [
+    ["换酒店", trip.hotel_changed ? "是" : "否"], ["基础车程", trip.base_minutes + " 分钟"],
+    ["跨区桥段", trip.bridge_legs], ["大巴过桥 / 古镇接驳", trip.bus_bridge_legs + " / " + trip.bus_zone_a_stops],
+    ["车程单位", trip.transit_units], ["步行负荷", trip.walk_total], ["推荐时段命中", trip.slot_matches],
+    ["菜式重复", trip.cuisine_repeats], ["成员偏好", trip.observed_guest_pref.join(" / ")],
+    ["成员奔波折损", trip.observed_guest_fatigue.join(" / ")]
+  ]) metrics.append(node("dt", label), node("dd", value));
+  entry.append(metrics);
+  return entry;
+}
+
 async function community() {
-  const [profiles, messages, photos] = await Promise.all(
-    ["/api/profiles", "/api/messages", "/api/photos"].map((path) => api(path))
+  const [profiles, messages, photos, pastTrips] = await Promise.all(
+    ["/api/profiles", "/api/messages", "/api/photos", "/api/past_trips"].map((path) => api(path))
   );
   const names = new Map(profiles.map((profile) => [profile.id, profile.name]));
-  const attachments = new Map(photos.map((photo) => [photo.message_id, photo]));
+  const attachments = new Map(photos.map((photo) => [photo.photo, photo]));
   for (const profile of profiles) {
     const card = node("article", undefined, "card");
     const title = node("h3", profile.name);
@@ -77,10 +117,11 @@ async function community() {
     const entry = node("article");
     entry.append(node("strong", names.get(message.guest)), node("time", message.time),
                  node("p", message.text));
-    if (attachments.has(message.id)) entry.append(photoLink(attachments.get(message.id)));
+    if (attachments.has(message.photo)) entry.append(photoLink(attachments.get(message.photo)));
     $("message-list").append(entry);
   }
   $("photo-list").append(...photos.map(photoLink));
+  $("past-trip-list").append(...pastTrips.map(renderPastTrip));
   $("viewer").querySelector("button").onclick = () => $("viewer").close();
 }
 
@@ -90,8 +131,15 @@ function renderCatalog() {
     const row = node("tr");
     const detail = node("td");
     detail.append(node("strong", item.name), node("small", item.id), node("small", item.description));
+    const attributes = node("td");
+    if (item.kind !== "transport") attributes.append(node("small", describeAttrs(item.attrs)));
+    if (item.walk_load) attributes.append(node("small", "步行负荷 " + item.walk_load));
+    if (item.open_slots) attributes.append(node("small", "开放 " + item.open_slots.map((slot) => slotLabels[slot]).join("、")));
+    if (item.best_slot) attributes.append(node("small", "推荐 " + slotLabels[item.best_slot]));
+    if (item.cuisine_tag) attributes.append(node("small", "菜式 " + cuisineLabels[item.cuisine_tag]));
+    if (item.remaining_uses !== undefined) attributes.append(node("small", "全程剩余 " + item.remaining_uses + " 天"));
     row.append(detail, node("td", item.zone ? catalog.zones[item.zone] : "跨区交通"),
-               node("td", item.stars.toFixed(1)), node("td", item.preferences.join(" / ")));
+               node("td", item.stars.toFixed(1)), attributes);
     for (const [i, capacity] of item.capacity.entries()) {
       const short = capacity < (item.kind === "hotel" ? 3 : 1);
       const count = capacity + (item.kind === "hotel" ? " 间" : " 组");
@@ -137,7 +185,8 @@ function scheduler(day) {
   const slotNames = Object.keys(slots).filter((slot) => day < 3 || slot !== "hotel");
   for (const slot of slotNames) {
     const available = catalog.items.filter((item) => item.kind === kinds[slot] &&
-        item.capacity[day - 1] >= (slot === "hotel" ? 3 : 1));
+        item.capacity[day - 1] >= (slot === "hotel" ? 3 : 1) && item.remaining_uses !== 0 &&
+        (!slotCodes[slot] || item.open_slots.includes(slotCodes[slot])));
     fields.append(labeledSelect(slots[slot], slot, available.map((item) => [item.id, item.name + " · " + item.id])));
   }
   form.append(fields);

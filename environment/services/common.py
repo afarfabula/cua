@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from environment.seed.init_db import (
-    SLOTS, baseline_snapshot, canonical_json, engine_input, item_capacity,
+    SLOTS, SLOT_CODES, baseline_snapshot, canonical_json, engine_input, is_bridge_leg, item_capacity,
 )
 
 SPA_ID = "BOOK-SPA-01"
@@ -101,9 +101,26 @@ def valid_selection(selection, day, items):
                and items[selection[slot]]["kind"] == SLOT_KINDS[slot] for slot in slots_for(day))
 
 
-def open_selection(selection, day, items, wind):
-    return all(item_capacity(items[selection[slot]], day, wind) >= (3 if slot == "hotel" else 1)
-               for slot in slots_for(day))
+def selection_conflict(selection, day, items, wind, previous, transit):
+    for slot in slots_for(day):
+        item = items[selection[slot]]
+        if item_capacity(item, day, wind) < (3 if slot == "hotel" else 1):
+            return f"{item['name']} 的 Day {day} 可预约名额不足，请刷新目录。"
+        if item["kind"] in {"spot", "restaurant"} and SLOT_CODES[slot] not in item["open_slots"]:
+            return f"{item['name']} 在 {SLOT_CODES[slot]} 时段不开放。"
+        if sum(item["id"] in saved.values() for saved in previous.values()) >= item.get("max_uses", 3):
+            return f"{item['name']} 已达到本次行程的预约天数上限。"
+
+    if day == 2 and wind and transit["ev_bridge_blocked_day2"] and selection["transport"] == "TR-EV":
+        route = [items[selection[slot]]["zone"] for slot in slots_for(day)[1:]]
+        if day - 1 in previous:
+            route.insert(0, items[previous[day - 1]["hotel"]]["zone"])
+        spa = transit["spa_connection"]
+        pm_zone = items[selection[spa["slot"]]]["zone"]
+        legs = [*zip(route, route[1:]), (pm_zone, spa["zone"]), (spa["zone"], pm_zone)]
+        if any(is_bridge_leg(origin, destination) for origin, destination in legs):
+            return "Day 2 大风管控期间，低地板电瓶车不能走涉及南岸或东湾的跨区桥段，请更换交通或路线。"
+    return None
 
 
 def plan_from(rows):
@@ -140,6 +157,8 @@ def replay_days(state, catalog):
     rows = state["booked_days"]
     plan = plan_from(rows)
     items = catalog_items(catalog)
+    transit = catalog["public"]["transit"]
+    previous = {}
     events = [event for event in state["audit"] if event["action"] == "book_day"]
     if len(events) != len(rows):
         return False
@@ -151,8 +170,10 @@ def replay_days(state, catalog):
         code = DAY_CODE.fullmatch(row["reservation_code"])
         if not code or int(code[1]) != day:
             return False
-        if not valid_selection(plan[day], day, items) or not open_selection(plan[day], day, items, day > 1):
+        if (not valid_selection(plan[day], day, items)
+                or selection_conflict(plan[day], day, items, day > 1, previous, transit)):
             return False
+        previous[day] = plan[day]
     return state["state"]["wind_alert"] == int(bool(rows))
 
 

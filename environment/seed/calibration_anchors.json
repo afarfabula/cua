@@ -1,6 +1,11 @@
 {
-  "T_fatigue": 72,
-  "T_grp1": 632,
-  "T_grp2": 595,
-  "T_opt": 1270
+  "version": "0.2.0",
+  "T_fatigue": 515,
+  "T_grp1": 4320,
+  "T_grp2": 3860,
+  "T_opt": 8200,
+  "oracle_fatigue": 464,
+  "oracle_wellness": 4400,
+  "oracle_coastal": 3910,
+  "oracle_total": 8310
 }

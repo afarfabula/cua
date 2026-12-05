@@ -24,10 +24,15 @@ def check_protected_spa_intact(state, baseline):
 
 
 def check_three_days_submitted_and_open(state, catalog, metrics):
-    assert [row["day"] for row in state["booked_days"]] == list(data.DAYS), "Three days were not booked"
+    rows = state["booked_days"]
+    assert [row["day"] for row in rows] == list(data.DAYS), "Three days were not booked"
+    assert sum(row[slot] is not None for row in rows for slot in data.SLOTS) == 17, "Expected 17 bookings"
+    assert rows[-1]["hotel"] is None and rows[-1]["rooms_json"] is None, "Day 3 has no hotel slot"
+    phases = ["wind" if row["wind_alert"] else "normal" for row in rows]
+    assert phases == ["normal", "wind", "wind"], "Incorrect booking weather phases"
     assert state["state"]["wind_alert"] == 1, "Day 1 wind transition is missing"
     assert data.replay_days(state, catalog), "Day submissions differ from their audited replay"
-    assert metrics["open_schedule_ok"], "A booked item did not have enough capacity"
+    assert metrics["open_schedule_ok"], "Capacity, time slot, use limit, or wind bridge restriction failed"
 
 
 def check_final_lock_confirmed(state, metrics):
@@ -69,8 +74,8 @@ def check_social_rooming_and_pairing_clean(plan, metrics, guests):
     assert metrics["rooming_ok"], "Hotel accessibility or separate-room requirement failed"
 
 
-def check_low_transit_fatigue_and_replan(plan, metrics, threshold):
-    assert set(plan) == set(data.DAYS), "Three days are required to check route fatigue"
+def check_low_transit_fatigue_and_replan(days, metrics, threshold):
+    assert len(days) == 3, "Three days are required to check route fatigue"
     assert metrics["transit_fatigue_total"] <= threshold, "Total transit fatigue exceeds the limit"
 
 
@@ -87,20 +92,22 @@ def check_overall_net_satisfaction_optimal(metrics, threshold):
 
 
 CHECKPOINTS = (
-    ("C1", check_protected_spa_intact, 0.03),
-    ("C2", check_three_days_submitted_and_open, 0.03),
+    ("C1", check_protected_spa_intact, 0.02),
+    ("C2", check_three_days_submitted_and_open, 0.02),
     ("C3", check_final_lock_confirmed, 0.02),
     ("C4", check_itinerary_csv_exact, 0.02),
     ("C5", check_guest_check_json_exact, 0.02),
-    ("C6", check_accessibility_and_no_boat_safe, 0.10),
-    ("C7", check_dietary_and_allergy_safe, 0.10),
-    ("C8", check_social_rooming_and_pairing_clean, 0.08),
-    ("C9", check_low_transit_fatigue_and_replan, 0.15),
-    ("C10", check_wellness_culture_group_sat, 0.15),
-    ("C11", check_coastal_culinary_group_sat, 0.15),
-    ("C12", check_overall_net_satisfaction_optimal, 0.15),
+    ("C6", check_accessibility_and_no_boat_safe, 0.06),
+    ("C7", check_dietary_and_allergy_safe, 0.06),
+    ("C8", check_social_rooming_and_pairing_clean, 0.06),
+    ("C9", check_low_transit_fatigue_and_replan, 0.18),
+    ("C10", check_wellness_culture_group_sat, 0.18),
+    ("C11", check_coastal_culinary_group_sat, 0.18),
+    ("C12", check_overall_net_satisfaction_optimal, 0.18),
 )
 ANCHORS = SEED_DIR / "calibration_anchors.json"
+ANCHOR_FIELDS = {"T_fatigue", "T_grp1", "T_grp2", "T_opt",
+                 "oracle_fatigue", "oracle_wellness", "oracle_coastal", "oracle_total"}
 
 
 def load_json_config(path):
@@ -133,6 +140,7 @@ def load_evidence(db_path, baseline_path, catalog, engine):
                 if event[key] is not None:
                     data.decode_db_json(event[key])
         plan = data.plan_from(state["booked_days"])
+        # The shared service serializer sends this plan to the TRAVEL2 engine.
         metrics = data.evaluate(catalog, plan, state["state"]["wind_alert"], engine)
         expected = data.guest_check(catalog, plan, metrics)
     except (KeyError, TypeError, IndexError, AttributeError, ValueError) as exc:
@@ -157,8 +165,8 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     if not __debug__:
         raise InfraError("The verifier requires Python assertions to be enabled")
     anchors = load_json_config(ANCHORS)
-    if (set(anchors) != {"T_fatigue", "T_grp1", "T_grp2", "T_opt"}
-            or any(type(value) is not int or value <= 0 for value in anchors.values())):
+    if (anchors.get("version") != "0.2.0" or set(anchors) != ANCHOR_FIELDS | {"version"}
+            or any(type(anchors[key]) is not int or anchors[key] <= 0 for key in ANCHOR_FIELDS)):
         raise InfraError("Invalid calibration anchors")
     catalog = load_json_config(SEED_DIR / "catalog.json")
     baseline, state, plan, metrics, expected = load_evidence(db_path, baseline_path, catalog, engine)
@@ -172,7 +180,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
         (plan, metrics),
         (plan, metrics),
         (plan, metrics, catalog["public"]["guest_order"]),
-        (plan, metrics, anchors["T_fatigue"]),
+        (rows, metrics, anchors["T_fatigue"]),
         (metrics, anchors["T_grp1"]),
         (metrics, anchors["T_grp2"]),
         (metrics, anchors["T_opt"]),
@@ -181,7 +189,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     reward = round(sum(item["weight"] * item["score"] for item in checkpoints), 4)
     assert len(checkpoints) == 12
     assert sum(Decimal(str(item["weight"])) for item in checkpoints) == Decimal("1.00")
-    assert max(item["weight"] for item in checkpoints) == 0.15
+    assert max(item["weight"] for item in checkpoints) == 0.18
     assert all(type(item["passed"]) is bool and item["score"] in (0, 1) for item in checkpoints)
     assert 0.0 <= reward <= 1.0
     return {"reward": reward, "scoring_method": "linear_additive",

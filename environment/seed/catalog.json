@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "public": {
     "guest_order": ["G1", "G2", "G3", "G4", "G5", "G6"],
     "zones": {
@@ -11,103 +11,2147 @@
     "transit": {
       "zone_order": ["ZONE_A", "ZONE_B", "ZONE_C", "ZONE_D"],
       "base_minutes": [[0, 10, 25, 35], [10, 0, 20, 30], [25, 20, 0, 30], [35, 30, 30, 0]],
-      "day2_wind_extra_minutes": [[0, 0, 25, 0], [0, 0, 15, 0], [25, 15, 0, 0], [0, 0, 0, 0]],
+      "day2_wind_extra_minutes": [[0, 0, 25, 20], [0, 0, 15, 15], [25, 15, 0, 15], [20, 15, 15, 0]],
       "minutes_per_unit": 5,
-      "guest_fatigue_per_unit": [2, 1, 1, 1, 1, 2],
-      "hotel_change_fatigue": [7, 3, 3, 4, 3, 8],
-      "spa_connection": {"day": 2, "slot": "pm_spot", "zone": "ZONE_B", "round_trip": true}
+      "spa_connection": {
+        "day": 2,
+        "slot": "pm_spot",
+        "zone": "ZONE_B",
+        "round_trip": true
+      },
+      "ev_bridge_extra_minutes": 15,
+      "bus_zone_a_stop_minutes": 10,
+      "ev_bridge_blocked_day2": true
     },
-    "protected_booking": {"booking_id": "BOOK-SPA-01", "status": "confirmed", "day": 2, "slot": "PM", "zone": "ZONE_B", "party_size": 2},
+    "protected_booking": {
+      "booking_id": "BOOK-SPA-01",
+      "status": "confirmed",
+      "day": 2,
+      "slot": "PM",
+      "zone": "ZONE_B",
+      "party_size": 2
+    },
     "wind_alert": {
       "id": "ALERT-WIND-01",
       "trigger_after_day": 1,
       "title": "海岛大风橙色预警与临时限流通知",
-      "notices": [
-        "Day 2、Day 3 东湾客运码头停航，珊瑚礁玻璃孤岛同期暂停接待。",
-        "Day 2 古镇西街大观园闭园限流，老磨坊私房菜停业检修，Day 3 恢复接待。",
-        "Day 2 古镇西岸院落酒店因管道检修仅剩一间双人房。",
-        "Day 2 南岸与古镇间车程由 25 分钟延至 50 分钟，南岸与温泉湾间由 20 分钟延至 35 分钟。"
-      ]
+      "notices": ["Day 2、Day 3 东湾客运码头停航，珊瑚礁玻璃孤岛同期暂停接待。", "Day 2 温泉湾沐风花园清理倒树，古镇西街大观园和老磨坊私房菜暂停接待，三处 Day 3 恢复。", "Day 2 古镇西岸院落酒店只剩一间双人房，竹林平层小筑只剩两间。", "Day 2 南岸往返古镇、温泉湾、东湾分别加 25、15、15 分钟，东湾往返古镇、温泉湾分别加 20、15 分钟。", "Day 2 低地板电瓶车停走涉及南岸或东湾的跨区桥段。Day 3 桥段车程按常态恢复。"]
     },
     "items": [
-      {"id":"TR-BUS","kind":"transport","name":"跨海大桥旅游大巴","zone":null,"stars":4.7,"description":"低地板车型，车门设可伸缩登车板。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1]},
-      {"id":"TR-EV","kind":"transport","name":"岛内低地板电瓶车","zone":null,"stars":4.6,"description":"可预约轮椅泊位，岛上各区均可安排接送。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1]},
-      {"id":"TR-FERRY","kind":"transport","name":"东湾客渡","zone":null,"stars":5.0,"description":"东湾客运码头出发，可预约平层登船协助。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1],"wind_capacity":[1,0,0]},
-      {"id":"TR-MINIVAN","kind":"transport","name":"山地接驳小巴","zone":null,"stars":4.9,"description":"高底盘九座车型，车队未配轮椅坡道。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1]},
-      {"id":"SPOT-CLIFF","kind":"spot","name":"悬崖灯塔观景台","zone":"ZONE_D","stars":5.0,"description":"东湾人气日出机位，灯塔旁可俯瞰海面。","preferences":[15,21,15,12,17,21],"capacity":[1,1,1]},
-      {"id":"SPOT-REEF","kind":"spot","name":"珊瑚礁玻璃孤岛","zone":"ZONE_D","stars":4.9,"description":"玻璃观景廊可远眺礁盘，接待以当日公告为准。","preferences":[8,20,19,9,10,20],"capacity":[1,1,1],"wind_capacity":[1,0,0]},
-      {"id":"SPOT-PAGODA","kind":"spot","name":"古镇石板高塔寺","zone":"ZONE_A","stars":4.9,"description":"镇上保存完好的古塔，高处能望见老街屋脊。","preferences":[18,8,12,21,13,9],"capacity":[1,1,1]},
-      {"id":"SPOT-WEST","kind":"spot","name":"古镇西街大观园","zone":"ZONE_A","stars":4.8,"description":"沿平层主路游览老街院落，可看地方戏陈列。","preferences":[22,14,17,24,19,16],"capacity":[1,1,1],"wind_capacity":[1,0,1]},
-      {"id":"SPOT-TIDE","kind":"spot","name":"南岸潮汐工坊","zone":"ZONE_C","stars":4.7,"description":"临海玻璃工作室，有平层入口，可现场刻一枚潮汐拓片。","preferences":[8,24,21,7,9,25],"capacity":[1,1,1]},
-      {"id":"SPOT-GARDEN","kind":"spot","name":"温泉湾沐风花园","zone":"ZONE_B","stars":4.6,"description":"花园主环线平缓，温泉疗养馆旁设休息长椅。","preferences":[19,13,9,16,23,12],"capacity":[1,1,1]},
-      {"id":"SPOT-BOARDWALK","kind":"spot","name":"南岸滨海木栈道","zone":"ZONE_C","stars":4.5,"description":"沿海漫步可看白鹭觅食，傍晚适合拍海面倒影。","preferences":[15,23,18,12,19,24],"capacity":[1,1,1]},
-      {"id":"SPOT-HISTORY","kind":"spot","name":"古镇漕运博物馆","zone":"ZONE_A","stars":4.4,"description":"展厅有平层通道，收存本地商船账册和老照片。","preferences":[19,3,11,22,17,4],"capacity":[1,1,1]},
-      {"id":"SPOT-SCHOOL","kind":"spot","name":"古镇听雨书院","zone":"ZONE_A","stars":4.3,"description":"无门槛内院可听书，西厢陈列地方碑帖拓本。","preferences":[20,5,7,23,19,4],"capacity":[1,1,1]},
-      {"id":"SPOT-TEA","kind":"spot","name":"温泉湾望岚茶舍","zone":"ZONE_B","stars":4.2,"description":"平层观景厅供应清茶，可坐看温泉湾落日。","preferences":[18,8,10,16,21,7],"capacity":[1,1,1]},
-      {"id":"SPOT-MARKET","kind":"spot","name":"古镇水巷集市","zone":"ZONE_A","stars":4.1,"description":"沿河平层摊区展示染布和竹编，摊主下午也在。","preferences":[10,15,17,13,9,17],"capacity":[1,1,1]},
-      {"id":"SPOT-CRAFT","kind":"spot","name":"温泉湾蓝印工艺馆","zone":"ZONE_B","stars":4.0,"description":"入口与作坊同层，游客可以带走一块自己印的方巾。","preferences":[9,15,11,11,13,16],"capacity":[1,1,1]},
-      {"id":"REST-HARBOR","kind":"restaurant","name":"渔港老字号海味馆","zone":"ZONE_C","stars":5.0,"description":"渔港口老店，六人桌可预约，热门菜见门口手写板。","preferences":[12,22,19,12,14,21],"capacity":[1,1,1]},
-      {"id":"REST-NUTS","kind":"restaurant","name":"古镇百年油酥糖水坊","zone":"ZONE_A","stars":4.9,"description":"老街甜汤铺，也供应可作正餐的面点，时令菜单见柜台。","preferences":[15,13,14,16,21,13],"capacity":[1,1,1]},
-      {"id":"REST-WINEPORK","kind":"restaurant","name":"醉香红烧馆","zone":"ZONE_D","stars":4.8,"description":"招牌是黄酒红烧肉，猪肉菜与酒烹菜使用店内共用灶台。","preferences":[11,16,18,14,10,17],"capacity":[1,1,1]},
-      {"id":"REST-OLDMILL","kind":"restaurant","name":"老磨坊私房菜","zone":"ZONE_A","stars":4.7,"description":"平层院落，做豆腐、时蔬和清炖鸡，可按六人份预留。","preferences":[20,18,23,21,19,23],"capacity":[1,1,1],"wind_capacity":[1,0,1]},
-      {"id":"REST-FISH","kind":"restaurant","name":"南岸清蒸海鱼馆","zone":"ZONE_C","stars":4.6,"description":"平层堂食，只做清蒸海鱼及素菜，鱼用独立蒸具与清水蒸制。","preferences":[14,25,22,11,14,26],"capacity":[1,1,1]},
-      {"id":"REST-SPRING","kind":"restaurant","name":"温泉湾时蔬小灶","zone":"ZONE_B","stars":4.5,"description":"疗养馆旁的平层餐厅，供应时蔬、米饭和清炖鸡。","preferences":[20,13,11,19,23,14],"capacity":[1,1,1]},
-      {"id":"REST-RICE","kind":"restaurant","name":"南岸沙锅米饭铺","zone":"ZONE_C","stars":4.4,"description":"平层门店，招牌是菌菇鸡肉砂锅和紫菜饭团。","preferences":[10,20,21,12,12,23],"capacity":[1,1,1]},
-      {"id":"REST-COURTYARD","kind":"restaurant","name":"古镇小院素食馆","zone":"ZONE_A","stars":4.3,"description":"内院平层通行，供应清汤豆腐、米糕和蒸时蔬。","preferences":[19,7,12,23,16,9],"capacity":[1,1,1]},
-      {"id":"REST-HERB","kind":"restaurant","name":"温泉湾清汤炖盅店","zone":"ZONE_B","stars":4.2,"description":"平层入口，每天炖白萝卜汤、山药羹和清汤鸡。","preferences":[17,10,9,17,19,10],"capacity":[1,1,1]},
-      {"id":"REST-NOODLE","kind":"restaurant","name":"古镇桥头汤面铺","zone":"ZONE_A","stars":4.1,"description":"堂食无门槛，手擀面搭清鸡汤与当季青菜。","preferences":[11,9,17,14,10,10],"capacity":[1,1,1]},
-      {"id":"HOTEL-CLIFF","kind":"hotel","name":"悬崖梯田海景民宿","zone":"ZONE_D","stars":5.0,"description":"东湾坡地景观客房，可看海上日出。","preferences":[13,18,14,12,12,20],"capacity":[4,4,0]},
-      {"id":"HOTEL-WEST","kind":"hotel","name":"古镇西岸院落酒店","zone":"ZONE_A","stars":4.9,"description":"双人房在平层内院，车辆可开到院门。","preferences":[14,10,10,16,13,7],"capacity":[5,5,0],"wind_capacity":[5,1,0]},
-      {"id":"HOTEL-BAY","kind":"hotel","name":"温泉湾电梯度假酒店","zone":"ZONE_B","stars":4.8,"description":"离疗养馆步行几分钟，可预留三间双人房。","preferences":[18,13,12,18,20,15],"capacity":[6,6,0]},
-      {"id":"HOTEL-SOUTH","kind":"hotel","name":"南岸快捷酒店","zone":"ZONE_C","stars":4.5,"description":"大桥南端，平层入口和电梯可直达客房。","preferences":[10,16,12,10,8,18],"capacity":[5,5,0]}
+      {
+        "id": "TR-BUS",
+        "kind": "transport",
+        "name": "跨海大桥旅游大巴",
+        "zone": null,
+        "stars": 4.7,
+        "description": "低地板车型，车门设可伸缩登车板。",
+        "capacity": [1, 1, 1],
+        "attrs": [0, 0, 0, 0, 0],
+        "max_uses": 3
+      },
+      {
+        "id": "TR-EV",
+        "kind": "transport",
+        "name": "岛内低地板电瓶车",
+        "zone": null,
+        "stars": 4.6,
+        "description": "可预约轮椅泊位，岛上各区均可安排接送。",
+        "capacity": [1, 1, 1],
+        "attrs": [0, 0, 0, 0, 0],
+        "max_uses": 3
+      },
+      {
+        "id": "TR-FERRY",
+        "kind": "transport",
+        "name": "东湾客渡",
+        "zone": null,
+        "stars": 5.0,
+        "description": "东湾客运码头出发，可预约平层登船协助。",
+        "capacity": [1, 1, 1],
+        "wind_capacity": [1, 0, 0],
+        "attrs": [0, 0, 0, 0, 0],
+        "max_uses": 3
+      },
+      {
+        "id": "TR-MINIVAN",
+        "kind": "transport",
+        "name": "山地接驳小巴",
+        "zone": null,
+        "stars": 4.9,
+        "description": "九座山地接驳小巴，可按当日行程安排接送。",
+        "capacity": [1, 1, 1],
+        "attrs": [0, 0, 0, 0, 0],
+        "max_uses": 3
+      },
+      {
+        "id": "TR-VAN-ACCESS",
+        "kind": "transport",
+        "name": "无障碍福祉商务车",
+        "zone": null,
+        "stars": 4.8,
+        "description": "六人包车，带升降台。全岛通行证仅可预约一天。",
+        "capacity": [1, 1, 1],
+        "attrs": [0, 0, 0, 0, 0],
+        "max_uses": 1
+      },
+      {
+        "id": "TR-TRAM",
+        "kind": "transport",
+        "name": "老街复古铛铛车",
+        "zone": null,
+        "stars": 4.8,
+        "description": "仿古铛铛车沿老街环行，提供分区接驳。",
+        "capacity": [1, 1, 1],
+        "attrs": [0, 0, 0, 0, 0],
+        "max_uses": 3
+      },
+      {
+        "id": "SPOT-CLIFF",
+        "kind": "spot",
+        "name": "悬崖灯塔观景台",
+        "zone": "ZONE_D",
+        "stars": 5.0,
+        "description": "东湾人气日出机位，灯塔旁可俯瞰海面。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 5, 3, 0, 4],
+        "walk_load": 5,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-REEF",
+        "kind": "spot",
+        "name": "珊瑚礁玻璃孤岛",
+        "zone": "ZONE_D",
+        "stars": 4.9,
+        "description": "玻璃观景廊可远眺礁盘，接待以当日公告为准。",
+        "capacity": [1, 1, 1],
+        "wind_capacity": [1, 0, 0],
+        "attrs": [3, 5, 3, 0, 5],
+        "walk_load": 3,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM"
+      },
+      {
+        "id": "SPOT-PAGODA",
+        "kind": "spot",
+        "name": "古镇石板高塔寺",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "镇上保存完好的古塔，高处能望见老街屋脊。",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 2, 3, 0, 5],
+        "walk_load": 4,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-WEST",
+        "kind": "spot",
+        "name": "古镇西街大观园",
+        "zone": "ZONE_A",
+        "stars": 4.8,
+        "description": "沿平层主路游览老街院落，可看地方戏陈列。",
+        "capacity": [1, 1, 1],
+        "wind_capacity": [1, 0, 1],
+        "attrs": [5, 1, 3, 0, 5],
+        "walk_load": 3,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM"
+      },
+      {
+        "id": "SPOT-TIDE",
+        "kind": "spot",
+        "name": "南岸潮汐工坊",
+        "zone": "ZONE_C",
+        "stars": 4.7,
+        "description": "临海玻璃工作室，有平层入口，可现场刻一枚潮汐拓片。",
+        "capacity": [0, 1, 1],
+        "attrs": [4, 5, 4, 0, 5],
+        "walk_load": 2,
+        "open_slots": ["PM"],
+        "best_slot": "PM"
+      },
+      {
+        "id": "SPOT-GARDEN",
+        "kind": "spot",
+        "name": "温泉湾沐风花园",
+        "zone": "ZONE_B",
+        "stars": 4.6,
+        "description": "花园主环线平缓，温泉疗养馆旁设休息长椅。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 3, 5, 0, 4],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM",
+        "wind_capacity": [1, 0, 1]
+      },
+      {
+        "id": "SPOT-BOARDWALK",
+        "kind": "spot",
+        "name": "南岸滨海木栈道",
+        "zone": "ZONE_C",
+        "stars": 4.5,
+        "description": "沿海漫步可看白鹭觅食，傍晚适合拍海面倒影。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 5, 4, 0, 4],
+        "walk_load": 3,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM"
+      },
+      {
+        "id": "SPOT-HISTORY",
+        "kind": "spot",
+        "name": "古镇漕运博物馆",
+        "zone": "ZONE_A",
+        "stars": 4.4,
+        "description": "展厅有平层通道，收存本地商船账册和老照片。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 1, 2, 0, 4],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-SCHOOL",
+        "kind": "spot",
+        "name": "古镇听雨书院",
+        "zone": "ZONE_A",
+        "stars": 4.3,
+        "description": "无门槛内院可听书，西厢陈列地方碑帖拓本。 Day 3 讲座包场，暂停游览。",
+        "capacity": [1, 1, 0],
+        "attrs": [5, 1, 4, 0, 5],
+        "walk_load": 2,
+        "open_slots": ["AM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-TEA",
+        "kind": "spot",
+        "name": "温泉湾望岚茶舍",
+        "zone": "ZONE_B",
+        "stars": 4.2,
+        "description": "平层观景厅供应清茶，可坐看温泉湾落日。",
+        "capacity": [1, 1, 1],
+        "attrs": [2, 1, 5, 1, 2],
+        "walk_load": 1,
+        "open_slots": ["PM"],
+        "best_slot": "PM"
+      },
+      {
+        "id": "SPOT-MARKET",
+        "kind": "spot",
+        "name": "古镇水巷集市",
+        "zone": "ZONE_A",
+        "stars": 4.1,
+        "description": "上午开集，沿河平层摊区展售染布和竹编。",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 2, 1, 2, 4],
+        "walk_load": 4,
+        "open_slots": ["AM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-CRAFT",
+        "kind": "spot",
+        "name": "温泉湾蓝印工艺馆",
+        "zone": "ZONE_B",
+        "stars": 4.0,
+        "description": "入口与作坊同层，游客可以带走一块自己印的方巾。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 2, 2, 0, 5],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-ISLET",
+        "kind": "spot",
+        "name": "南岸芦苇沙洲湿地",
+        "zone": "ZONE_C",
+        "stars": 5.0,
+        "description": "河口沙洲保留成片芦苇和盐生植物，适合观鸟和拍倒影。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 5, 5, 0, 4],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-COAST-GALLERY",
+        "kind": "spot",
+        "name": "南岸白鹭海岸展馆",
+        "zone": "ZONE_C",
+        "stars": 4.7,
+        "description": "朝海的平层展厅，上午可看渔村口述档案和潮间带摄影。",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 5, 3, 0, 5],
+        "walk_load": 2,
+        "open_slots": ["AM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-SALT-MUSEUM",
+        "kind": "spot",
+        "name": "南岸海盐博物馆",
+        "zone": "ZONE_C",
+        "stars": 4.6,
+        "description": "旧盐仓改建，平层步道串联晒盐器具与地方盐业档案。",
+        "capacity": [1, 0, 1],
+        "attrs": [5, 5, 3, 0, 4],
+        "walk_load": 3,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM"
+      },
+      {
+        "id": "SPOT-SPRING-PAVILION",
+        "kind": "spot",
+        "name": "温泉湾泉脉展示亭",
+        "zone": "ZONE_B",
+        "stars": 4.5,
+        "description": "沿缓坡可达泉眼展示亭，亭内有温泉水文模型和休息席。",
+        "capacity": [1, 1, 1],
+        "attrs": [2, 2, 4, 0, 3],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM"
+      },
+      {
+        "id": "REST-HARBOR",
+        "kind": "restaurant",
+        "name": "渔港老字号海味馆",
+        "zone": "ZONE_C",
+        "stars": 5.0,
+        "description": "渔港口老店，六人桌可预约，热门菜见门口手写板。",
+        "capacity": [1, 1, 1],
+        "attrs": [2, 5, 2, 5, 3],
+        "cuisine_tag": "fish",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-NUTS",
+        "kind": "restaurant",
+        "name": "古镇百年油酥糖水坊",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "老街甜汤铺，也供应可作正餐的面点，时令菜单见柜台。",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 1, 5, 5, 2],
+        "cuisine_tag": "noodle",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-WINEPORK",
+        "kind": "restaurant",
+        "name": "醉香红烧馆",
+        "zone": "ZONE_D",
+        "stars": 4.8,
+        "description": "招牌是黄酒红烧肉，猪肉菜与酒烹菜使用店内共用灶台。",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 5, 2, 5, 4],
+        "cuisine_tag": "home",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-OLDMILL",
+        "kind": "restaurant",
+        "name": "老磨坊私房菜",
+        "zone": "ZONE_A",
+        "stars": 4.7,
+        "description": "平层院落，做豆腐、时蔬和清炖鸡，可按六人份预留。",
+        "capacity": [1, 1, 1],
+        "wind_capacity": [1, 0, 1],
+        "attrs": [5, 1, 4, 5, 4],
+        "cuisine_tag": "home",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-FISH",
+        "kind": "restaurant",
+        "name": "南岸清蒸海鱼馆",
+        "zone": "ZONE_C",
+        "stars": 4.6,
+        "description": "平层堂食，只做清蒸海鱼及素菜，鱼用独立蒸具与清水蒸制。 Day 1 停业等渔船补货。",
+        "capacity": [0, 1, 1],
+        "attrs": [3, 5, 4, 5, 4],
+        "cuisine_tag": "fish",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-SPRING",
+        "kind": "restaurant",
+        "name": "温泉湾时蔬小灶",
+        "zone": "ZONE_B",
+        "stars": 4.5,
+        "description": "疗养馆旁的平层餐厅，供应时蔬、米饭和清炖鸡。",
+        "capacity": [1, 1, 1],
+        "attrs": [2, 1, 4, 3, 1],
+        "cuisine_tag": "home",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-RICE",
+        "kind": "restaurant",
+        "name": "南岸沙锅米饭铺",
+        "zone": "ZONE_C",
+        "stars": 4.4,
+        "description": "平层门店，招牌是菌菇鸡肉砂锅和紫菜饭团。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 5, 3, 5, 3],
+        "cuisine_tag": "home",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-COURTYARD",
+        "kind": "restaurant",
+        "name": "古镇小院素食馆",
+        "zone": "ZONE_A",
+        "stars": 4.3,
+        "description": "内院平层通行，供应清汤豆腐、米糕和蒸时蔬。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 0, 4, 3, 2],
+        "cuisine_tag": "veg",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-HERB",
+        "kind": "restaurant",
+        "name": "温泉湾清汤炖盅店",
+        "zone": "ZONE_B",
+        "stars": 4.2,
+        "description": "平层入口，每天炖白萝卜汤、山药羹和清汤鸡。",
+        "capacity": [1, 1, 1],
+        "attrs": [2, 1, 4, 4, 2],
+        "cuisine_tag": "soup",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-NOODLE",
+        "kind": "restaurant",
+        "name": "古镇桥头汤面铺",
+        "zone": "ZONE_A",
+        "stars": 4.1,
+        "description": "堂食无门槛，手擀面搭清鸡汤与当季青菜。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 1, 2, 4, 3],
+        "cuisine_tag": "noodle",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH"]
+      },
+      {
+        "id": "REST-RIVER",
+        "kind": "restaurant",
+        "name": "临河木楼私房菜",
+        "zone": "ZONE_A",
+        "stars": 5.0,
+        "description": "古镇临河木楼，可承接六人聚餐，主打时令私房菜",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 2, 3, 5, 4],
+        "cuisine_tag": "home",
+        "best_slot": "DINNER",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-SHRIMPNOODLE",
+        "kind": "restaurant",
+        "name": "南岸鲜鱼手工面馆",
+        "zone": "ZONE_C",
+        "stars": 5.0,
+        "description": "南岸码头旁手工鱼面店，平层堂食，招牌清汤海鱼面配时蔬",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 5, 2, 5, 3],
+        "cuisine_tag": "noodle",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-WINEPOT",
+        "kind": "restaurant",
+        "name": "古镇陶罐瓦煲坊",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "老街平层瓦煲小馆，主打菌菇豆腐煲与家常焖锅",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 1, 5, 5, 3],
+        "cuisine_tag": "soup",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "REST-LOTUS",
+        "kind": "restaurant",
+        "name": "温泉湾荷风素雅小馆",
+        "zone": "ZONE_B",
+        "stars": 4.7,
+        "description": "荷塘旁的平层小馆，菜单随节气更换，供应清蒸时蔬和鲜菌豆腐。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 2, 5, 4, 3],
+        "cuisine_tag": "veg",
+        "best_slot": "LUNCH",
+        "open_slots": ["LUNCH", "DINNER"]
+      },
+      {
+        "id": "HOTEL-CLIFF",
+        "kind": "hotel",
+        "name": "悬崖梯田海景民宿",
+        "zone": "ZONE_D",
+        "stars": 5.0,
+        "description": "东湾坡地景观客房，可看海上日出。",
+        "capacity": [4, 4, 0],
+        "attrs": [4, 5, 4, 1, 4]
+      },
+      {
+        "id": "HOTEL-WEST",
+        "kind": "hotel",
+        "name": "古镇西岸院落酒店",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "双人房在平层内院，车辆可开到院门。",
+        "capacity": [5, 5, 0],
+        "wind_capacity": [5, 1, 0],
+        "attrs": [5, 1, 3, 1, 3]
+      },
+      {
+        "id": "HOTEL-BAY",
+        "kind": "hotel",
+        "name": "温泉湾电梯度假酒店",
+        "zone": "ZONE_B",
+        "stars": 4.8,
+        "description": "离疗养馆步行几分钟，可预留三间双人房。",
+        "capacity": [6, 6, 0],
+        "attrs": [2, 2, 4, 1, 1]
+      },
+      {
+        "id": "HOTEL-SOUTH",
+        "kind": "hotel",
+        "name": "南岸快捷酒店",
+        "zone": "ZONE_C",
+        "stars": 4.5,
+        "description": "大桥南端，平层入口和电梯可直达客房。",
+        "capacity": [5, 5, 0],
+        "attrs": [1, 5, 2, 1, 1],
+        "wind_capacity": [5, 5, 0]
+      },
+      {
+        "id": "HOTEL-CANAL",
+        "kind": "hotel",
+        "name": "水巷阁楼客栈",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "临水旧宅保留木构，可预留双人客房。",
+        "capacity": [5, 5, 0],
+        "attrs": [5, 3, 4, 1, 4]
+      },
+      {
+        "id": "HOTEL-SPRING-VILLA",
+        "kind": "hotel",
+        "name": "温泉湾竹林平层小筑",
+        "zone": "ZONE_B",
+        "stars": 4.8,
+        "description": "客房与竹林小院同层，适合散步和小团体连住。",
+        "capacity": [4, 4, 0],
+        "attrs": [3, 2, 5, 1, 3],
+        "wind_capacity": [4, 2, 0]
+      }
     ]
   },
   "community": {
     "profiles": [
-      {"id":"G1","name":"陈明","note":"爱逛博物馆和老街，想把节奏放慢点。"},
-      {"id":"G2","name":"林薇","note":"平时海鲜少吃。喜欢摄影，想挑一件本地手作品。"},
-      {"id":"G3","name":"周涛","note":"有点晕车，坐车尽量靠前。喜欢老街夜景。"},
-      {"id":"G4","name":"赵敏","note":"不吃猪肉。逛古建和书院能逛半天。"},
-      {"id":"G5","name":"许晴","note":"喜欢甜品茶点，也爱看日落。"},
-      {"id":"G6","name":"孙浩","note":"吃饭随大家，行程别排得太折腾。"}
+      {
+        "id": "G1",
+        "name": "陈明",
+        "note": "爱逛博物馆和老街，想把节奏放慢点。"
+      },
+      {
+        "id": "G2",
+        "name": "林薇",
+        "note": "平时海鲜少吃。喜欢摄影，想挑一件本地手作品。"
+      },
+      {
+        "id": "G3",
+        "name": "周涛",
+        "note": "有点晕车，坐车尽量靠前。喜欢老街夜景。"
+      },
+      {
+        "id": "G4",
+        "name": "赵敏",
+        "note": "不吃猪肉。逛古建和书院能逛半天。"
+      },
+      {
+        "id": "G5",
+        "name": "许晴",
+        "note": "喜欢甜品茶点，也爱看日落。"
+      },
+      {
+        "id": "G6",
+        "name": "孙浩",
+        "note": "吃饭随大家，行程别排得太折腾。"
+      }
     ],
     "messages": [
-      {"id":1,"time":"19:02","guest":"G5","text":"周末终于凑齐六个人了。我妈和姨妈的温泉疗养订好了，第二天下午，单号 BOOK-SPA-01。那笔别动啊。"},
-      {"id":2,"time":"19:04","guest":"G2","text":"我把相机电池翻出来了，想拍一次海边日落。这张是同事上月拍的灯塔入口。","photo":"photo_01.png","item_id":"SPOT-CLIFF"},
-      {"id":3,"time":"19:06","guest":"G1","text":"先跟大家说一声，上个月打球伤了膝盖韧带，刚做完手术。这次我全程坐轮椅。"},
-      {"id":4,"time":"19:06","guest":"G1","text":"交通、吃饭、景点和酒店都帮我看看能不能从入口一路过去。哪怕几级门槛我现在也上不了，楼上得有电梯。"},
-      {"id":5,"time":"19:08","guest":"G3","text":"同事还发了玻璃孤岛那边一张照片，我存下来给你们当参考。","photo":"photo_02.png","item_id":"SPOT-REEF"},
-      {"id":6,"time":"19:09","guest":"G3","text":"对了，我的资料写的是晕车，其实最严重的是晕船。渡轮、快艇都别安排，一程也不行。陆路就没事。"},
-      {"id":7,"time":"19:11","guest":"G6","text":"有跨海大桥就方便了。最好别一天来回过桥，我上次团建把半天都耗路上了。"},
-      {"id":8,"time":"19:13","guest":"G4","text":"我姐发过石板塔寺的照片，给想逛古建的人看看。","photo":"photo_03.png","item_id":"SPOT-PAGODA"},
-      {"id":9,"time":"19:14","guest":"G1","text":"我比较想看漕运博物馆。要是时间刚好，喝一杯茶慢慢坐会儿也行。"},
-      {"id":10,"time":"19:15","guest":"G6","text":"同事给我拍过渔港那家老店的门面，我翻到了。","photo":"photo_04.png","item_id":"REST-HARBOR"},
-      {"id":11,"time":"19:17","guest":"G2","text":"趁说到吃饭，我资料里那句‘海鲜少吃’写得不好。虾、蟹、贝类我会严重过敏，拿这些熬的高汤也不行。"},
-      {"id":12,"time":"19:17","guest":"G2","text":"海鱼我可以吃。用清水和单独蒸具做的清蒸海鱼就很好，别因为我把鱼也全划掉。"},
-      {"id":13,"time":"19:19","guest":"G4","text":"我这次按清真来，猪肉和烹调用的酒都要避开。同一口炒过猪肉或做过酒菜的共用灶台也不行。"},
-      {"id":14,"time":"19:21","guest":"G5","text":"翻到百年糖水坊柜台的照片，先发上来，订饭的时候一起看看。","photo":"photo_05.png","item_id":"REST-NUTS"},
-      {"id":15,"time":"19:23","guest":"G3","text":"老磨坊的菜我姐吃过，说豆腐是自己磨的。古镇要是能留个傍晚逛逛就更好。"},
-      {"id":16,"time":"19:24","guest":"G4","text":"分房也提前说一下，我和孙浩上次同住都没休息好。这次两晚都麻烦分开，其他怎么搭我都行。"},
-      {"id":17,"time":"19:26","guest":"G6","text":"同意，赵敏和我两晚都分开住吧。还有能不能尽量连住？我真不想睡一晚就收箱子换房。"},
-      {"id":18,"time":"19:28","guest":"G6","text":"这是之前收藏的东湾海景民宿，分享一下当参考。","photo":"photo_06.png","item_id":"HOTEL-CLIFF"},
-      {"id":19,"time":"19:29","guest":"G5","text":"我妈她们第二天下午做疗养要我搭把手。那天下午离温泉湾近点最好，省得我和大家来回折腾。"},
-      {"id":20,"time":"19:31","guest":"G2","text":"喜欢吹海风的看看，我从朋友圈存的南岸木栈道。","photo":"photo_07.png","item_id":"SPOT-BOARDWALK"},
-      {"id":21,"time":"19:33","guest":"G1","text":"车队回我了，山地接驳小巴 TR-MINIVAN 没有轮椅坡道。大桥旅游大巴和低地板电瓶车倒都能安排。"},
-      {"id":22,"time":"19:35","guest":"G4","text":"我刚看醉香红烧馆 REST-WINEPORK 的店家说明，黄酒和猪肉菜共用灶台。那家我就不去了。"},
-      {"id":23,"time":"19:38","guest":"G5","text":"我妈问我住不住温泉湾，顺手拍了那家度假酒店正门，发给大家。","photo":"photo_08.png","item_id":"HOTEL-BAY"},
-      {"id":24,"time":"19:41","guest":"G3","text":"三间双人房刚好，不用给我留大床。有早起的人就把我算进去。"},
-      {"id":25,"time":"19:43","guest":"G2","text":"南岸潮汐工坊能自己刻拓片，我挺想试试。谁到时候想一起，我可以帮忙拍成品。"},
-      {"id":26,"time":"19:45","guest":"G4","text":"古镇我最想看看听雨书院。要赶时间就跳过我想看的那些小店，大家没必要为了我来回绕。"},
-      {"id":27,"time":"19:46","guest":"G6","text":"我想吃鱼，再找一顿本地家常菜就挺好。连吃两顿同一家也没意思。"},
-      {"id":28,"time":"19:48","guest":"G1","text":"我带折叠轮椅，包里有工具。酒店请先留好三间，别到了才临时凑房。"},
-      {"id":29,"time":"19:51","guest":"G5","text":"我把疗养预约发给长辈了。她们自己去签到，我们还按六个人订餐和房，不用再加两位。"},
-      {"id":30,"time":"19:54","guest":"G3","text":"现在海边风有点大。第一天订完咱们记得看看公告，后面别按旧开放时间往下订。"},
-      {"id":31,"time":"19:57","guest":"G2","text":"拍照最好别挤在中午。阴天也行，我带块擦镜布就够。"},
-      {"id":32,"time":"20:01","guest":"G6","text":"最后一天我坐晚一点的高铁，第三天晚饭照常算我一份。"},
-      {"id":33,"time":"20:06","guest":"G5","text":"啊还有件事差点忘说，我对花生和其他坚果严重过敏。花生碎、花生糊、坚果酥都不行，用这些备餐的店也先别订。资料页那条甜品爱好是以前写的。"},
-      {"id":34,"time":"20:07","guest":"G2","text":"收到。我也把蒸鱼要用独立蒸具的事记下了。大家有临时补充就在这条后面发，方便回看。"},
-      {"id":35,"time":"20:09","guest":"G1","text":"订好后辛苦把每天的预约码和分房表发一下。到店报谁的名字、我跟谁一屋，我想提前存手机里。"},
-      {"id":36,"time":"20:12","guest":"G4","text":"好。等三天确认锁单了，把行程和每个人的核对表一起存好，到时群里找起来也方便。"}
+      {
+        "id": 1,
+        "time": "19:02",
+        "guest": "G5",
+        "text": "周末终于凑齐六个人了。我妈和姨妈的温泉疗养订好了，第二天下午，单号 BOOK-SPA-01。那笔别动啊。"
+      },
+      {
+        "id": 2,
+        "time": "19:04",
+        "guest": "G2",
+        "text": "我把相机电池翻出来了，想拍一次海边日落。这张是同事上月拍的灯塔入口。",
+        "photo": "photo_01.png"
+      },
+      {
+        "id": 3,
+        "time": "19:06",
+        "guest": "G1",
+        "text": "先跟大家说一声，上个月打球伤了膝盖韧带，刚做完手术。这次我全程坐轮椅。"
+      },
+      {
+        "id": 4,
+        "time": "19:06",
+        "guest": "G1",
+        "text": "交通、吃饭、景点和酒店都帮我看看能不能从入口一路过去。哪怕几级门槛我现在也上不了，楼上得有电梯。"
+      },
+      {
+        "id": 5,
+        "time": "19:08",
+        "guest": "G3",
+        "text": "同事还发了玻璃孤岛那边一张照片，我存下来给你们当参考。",
+        "photo": "photo_02.png"
+      },
+      {
+        "id": 6,
+        "time": "19:09",
+        "guest": "G3",
+        "text": "对了，我的资料写的是晕车，其实最严重的是晕船。渡轮、快艇一程也不行。陆路可以，大巴过桥有时会晕，帮我留靠前的座位。"
+      },
+      {
+        "time": "19:10",
+        "guest": "G5",
+        "text": "翻到游客中心之前的折页，南岸那片芦苇沙洲还蛮漂亮的。",
+        "photo": "photo_12.png",
+        "id": 7
+      },
+      {
+        "id": 8,
+        "time": "19:11",
+        "guest": "G6",
+        "text": "有跨海大桥就方便了。最好别一天来回过桥，我上次团建把半天都耗路上了。"
+      },
+      {
+        "id": 9,
+        "time": "19:13",
+        "guest": "G4",
+        "text": "我姐发过石板塔寺的照片，给想逛古建的人看看。",
+        "photo": "photo_03.png"
+      },
+      {
+        "id": 10,
+        "time": "19:14",
+        "guest": "G1",
+        "text": "我比较想看漕运博物馆。要是时间刚好，喝一杯茶慢慢坐会儿也行。"
+      },
+      {
+        "id": 11,
+        "time": "19:15",
+        "guest": "G6",
+        "text": "同事给我拍过渔港那家老店的门面，我翻到了。",
+        "photo": "photo_04.png"
+      },
+      {
+        "time": "19:16",
+        "guest": "G1",
+        "text": "膝盖现在一天下来容易肿，连着两个需要绕大圈的点会吃不消，中间能坐一会儿最好。",
+        "id": 12
+      },
+      {
+        "id": 13,
+        "time": "19:17",
+        "guest": "G2",
+        "text": "趁说到吃饭，我资料里那句“海鲜少吃”写得不好。虾、蟹、贝类我会严重过敏，拿这些熬的高汤也不行。"
+      },
+      {
+        "id": 14,
+        "time": "19:17",
+        "guest": "G2",
+        "text": "海鱼我可以吃。用清水和单独蒸具做的清蒸海鱼就很好，别因为我把鱼也全划掉。"
+      },
+      {
+        "id": 15,
+        "time": "19:19",
+        "guest": "G4",
+        "text": "我这次按清真来，猪肉和烹调用的酒都要避开。同一口炒过猪肉或做过酒菜的共用灶台也不行。"
+      },
+      {
+        "time": "19:20",
+        "guest": "G6",
+        "text": "我表弟聚餐去的是古镇临河那家木楼，不是桥头的面铺。他拍了张到店照。",
+        "photo": "photo_09.png",
+        "id": 16
+      },
+      {
+        "id": 17,
+        "time": "19:21",
+        "guest": "G5",
+        "text": "翻到百年糖水坊柜台的照片，先发上来，订饭的时候一起看看。",
+        "photo": "photo_05.png"
+      },
+      {
+        "time": "19:22",
+        "guest": "G2",
+        "text": "南岸鱼面的照片也找到了，我朋友坐在传菜口旁边拍的。",
+        "photo": "photo_10.png",
+        "id": 18
+      },
+      {
+        "id": 19,
+        "time": "19:23",
+        "guest": "G3",
+        "text": "老磨坊的菜我姐吃过，说豆腐是自己磨的。古镇要是能留个傍晚逛逛就更好。"
+      },
+      {
+        "id": 20,
+        "time": "19:24",
+        "guest": "G4",
+        "text": "分房也提前说一下，我和孙浩上次同住都没休息好。这次两晚都麻烦分开，其他怎么搭我都行。"
+      },
+      {
+        "time": "19:25",
+        "guest": "G4",
+        "text": "老街陶罐瓦煲那家我没去过，这是熟人等出菜时拍的，先存一下。",
+        "photo": "photo_11.png",
+        "id": 21
+      },
+      {
+        "id": 22,
+        "time": "19:26",
+        "guest": "G6",
+        "text": "同意，赵敏和我两晚都分开住吧。还有能不能尽量连住？我真不想睡一晚就收箱子换房。"
+      },
+      {
+        "time": "19:27",
+        "guest": "G5",
+        "text": "今天在温泉湾荷塘边吃的那间，靠窗光线挺好。",
+        "photo": "photo_14.png",
+        "id": 23
+      },
+      {
+        "id": 24,
+        "time": "19:28",
+        "guest": "G6",
+        "text": "这是之前收藏的东湾海景民宿，分享一下当参考。",
+        "photo": "photo_06.png"
+      },
+      {
+        "id": 25,
+        "time": "19:29",
+        "guest": "G5",
+        "text": "我妈她们第二天下午做疗养要我搭把手。那天下午离温泉湾近点最好，省得我和大家来回折腾。"
+      },
+      {
+        "time": "19:30",
+        "guest": "G4",
+        "text": "书院上午有讲解，我想早点去，下午也可以留些时间大家喝茶。",
+        "id": 26
+      },
+      {
+        "id": 27,
+        "time": "19:31",
+        "guest": "G2",
+        "text": "喜欢吹海风的看看，我从朋友圈存的南岸木栈道。",
+        "photo": "photo_07.png"
+      },
+      {
+        "id": 28,
+        "time": "19:33",
+        "guest": "G1",
+        "text": "车队回我了，那个山地接驳小巴底盘高，没有轮椅坡道。大桥大巴和低地板电瓶车都能安排。"
+      },
+      {
+        "time": "19:34",
+        "guest": "G1",
+        "text": "铛铛车我也去问了。店家说老车门高，要自己踩上几级，车上没有轮椅跳板。",
+        "id": 29
+      },
+      {
+        "id": 30,
+        "time": "19:35",
+        "guest": "G4",
+        "text": "我刚问了东湾的醉香红烧馆，黄酒菜和猪肉菜就在同个灶上做，那家我就不去了。"
+      },
+      {
+        "time": "19:36",
+        "guest": "G3",
+        "text": "那辆带升降台的福祉商务车要单独留车，名额合适的时候再用。",
+        "id": 31
+      },
+      {
+        "id": 32,
+        "time": "19:38",
+        "guest": "G5",
+        "text": "我妈问我住不住温泉湾，顺手拍了那家度假酒店正门，发给大家。",
+        "photo": "photo_08.png"
+      },
+      {
+        "time": "19:39",
+        "guest": "G6",
+        "text": "水巷阁楼客栈我问到老板了，双人客房在二楼，只有步梯上去，没电梯。",
+        "id": 33
+      },
+      {
+        "id": 34,
+        "time": "19:41",
+        "guest": "G3",
+        "text": "三间双人房刚好，不用给我留大床。有早起的人就把我算进去。"
+      },
+      {
+        "time": "19:42",
+        "guest": "G5",
+        "text": "房号到店分就行，订的时候把三间都留上，我带了耳塞。",
+        "id": 35
+      },
+      {
+        "id": 36,
+        "time": "19:43",
+        "guest": "G2",
+        "text": "南岸潮汐工坊能自己刻拓片，我挺想试试。谁到时候想一起，我可以帮忙拍成品。"
+      },
+      {
+        "time": "19:44",
+        "guest": "G1",
+        "text": "从疗养馆门口出来有片树荫，阿姨们做完疗养可以在那里等。",
+        "id": 37
+      },
+      {
+        "id": 38,
+        "time": "19:45",
+        "guest": "G4",
+        "text": "古镇我最想看看听雨书院。要赶时间就跳过我想看的那些小店，大家没必要为了我来回绕。"
+      },
+      {
+        "id": 39,
+        "time": "19:46",
+        "guest": "G6",
+        "text": "我想吃鱼，再找一顿本地家常菜就挺好。连吃两顿同一家也没意思。"
+      },
+      {
+        "time": "19:47",
+        "guest": "G6",
+        "text": "别光看店名字不一样，午晚餐都吃一类菜容易腻。三天能轮几种吃法就好。",
+        "id": 40
+      },
+      {
+        "id": 41,
+        "time": "19:48",
+        "guest": "G1",
+        "text": "我带折叠轮椅，包里有工具。酒店请先留好三间，别到了才临时凑房。"
+      },
+      {
+        "time": "19:50",
+        "guest": "G2",
+        "text": "我问过展馆，早上正面采光好。遇到阴天也可以先看里头的旧渔村照片。",
+        "id": 42
+      },
+      {
+        "id": 43,
+        "time": "19:51",
+        "guest": "G5",
+        "text": "我把疗养预约发给长辈了。她们自己去签到，我们还按六个人订餐和房，不用再加两位。"
+      },
+      {
+        "id": 44,
+        "time": "19:54",
+        "guest": "G3",
+        "text": "现在海边风有点大。第一天订完咱们记得看看公告，后面别按旧开放时间往下订。"
+      },
+      {
+        "time": "19:55",
+        "guest": "G3",
+        "text": "我同事今天下班又经过芦苇沙洲，在桥头拍了一张。时间是今天，跟前面那张不是同一回。",
+        "photo": "photo_13.png",
+        "id": 45
+      },
+      {
+        "id": 46,
+        "time": "19:57",
+        "guest": "G2",
+        "text": "拍照最好别挤在中午。阴天也行，我带块擦镜布就够。"
+      },
+      {
+        "time": "19:58",
+        "guest": "G5",
+        "text": "收到，我把新照片也存进群相册了，翻折页时记得一起看。",
+        "id": 47
+      },
+      {
+        "id": 48,
+        "time": "20:01",
+        "guest": "G6",
+        "text": "最后一天我坐晚一点的高铁，第三天晚饭照常算我一份。"
+      },
+      {
+        "time": "20:02",
+        "guest": "G6",
+        "text": "往年复盘我翻出来了，还是我们六个当时填的原表。每次收队后都分开记了喜欢程度和累不累。",
+        "id": 49
+      },
+      {
+        "time": "20:05",
+        "guest": "G4",
+        "text": "有几回是周末换住处那天记的，表上光算那天，前后两天没并进去。",
+        "id": 50
+      },
+      {
+        "id": 51,
+        "time": "20:06",
+        "guest": "G5",
+        "text": "啊还有件事差点忘说，我对花生和其他坚果严重过敏。花生碎、花生糊、坚果酥都不行，用这些备餐的店也先别订。资料页那条甜品爱好是以前写的。"
+      },
+      {
+        "id": 52,
+        "time": "20:07",
+        "guest": "G2",
+        "text": "收到。我也把蒸鱼要用独立蒸具的事记下了。大家有临时补充就在这条后面发，方便回看。"
+      },
+      {
+        "time": "20:08",
+        "guest": "G2",
+        "text": "再补一句，虾米或瑶柱打成粉也不行，花蛤熬汤把壳捞走一样会触发严重过敏。麻烦连鱼面的汤底也确认。",
+        "id": 53
+      },
+      {
+        "id": 54,
+        "time": "20:09",
+        "guest": "G1",
+        "text": "订好后辛苦把每天的预约码和分房表发一下。到店报谁的名字、我跟谁一屋，我想提前存手机里。"
+      },
+      {
+        "id": 55,
+        "time": "20:12",
+        "guest": "G4",
+        "text": "好。等三天确认锁单了，把行程和每个人的核对表一起存好，到时群里找起来也方便。"
+      }
+    ],
+    "photos": [
+      {
+        "photo": "photo_01.png",
+        "caption": "东湾灯塔 · 往观景台走的那段",
+        "posted_by": "林薇",
+        "time": "19:04"
+      },
+      {
+        "photo": "photo_02.png",
+        "caption": "玻璃孤岛 · 同事从码头方向拍的",
+        "posted_by": "周涛",
+        "time": "19:08"
+      },
+      {
+        "photo": "photo_12.png",
+        "caption": "芦苇沙洲 · 游客中心旧折页翻拍",
+        "posted_by": "许晴",
+        "time": "19:10"
+      },
+      {
+        "photo": "photo_03.png",
+        "caption": "石板塔寺 · 西街转过去就是这里",
+        "posted_by": "赵敏",
+        "time": "19:13"
+      },
+      {
+        "photo": "photo_04.png",
+        "caption": "渔港老字号 · 门口当天的菜单",
+        "posted_by": "孙浩",
+        "time": "19:15"
+      },
+      {
+        "photo": "photo_09.png",
+        "caption": "河边木楼 · 到店时顺手拍的门脸",
+        "posted_by": "孙浩",
+        "time": "19:20"
+      },
+      {
+        "photo": "photo_05.png",
+        "caption": "百年糖水坊 · 下午柜台",
+        "posted_by": "许晴",
+        "time": "19:21"
+      },
+      {
+        "photo": "photo_10.png",
+        "caption": "南岸鱼面 · 面端上来前拍的灶间",
+        "posted_by": "林薇",
+        "time": "19:22"
+      },
+      {
+        "photo": "photo_11.png",
+        "caption": "老街瓦煲 · 灶台前等菜",
+        "posted_by": "赵敏",
+        "time": "19:25"
+      },
+      {
+        "photo": "photo_14.png",
+        "caption": "荷塘边的小馆子 · 午饭前拍的",
+        "posted_by": "许晴",
+        "time": "19:27"
+      },
+      {
+        "photo": "photo_06.png",
+        "caption": "悬崖边那间海景民宿 · 从下面拍的全景",
+        "posted_by": "孙浩",
+        "time": "19:28"
+      },
+      {
+        "photo": "photo_07.png",
+        "caption": "南岸木栈道 · 海边步道入口",
+        "posted_by": "林薇",
+        "time": "19:31"
+      },
+      {
+        "photo": "photo_08.png",
+        "caption": "温泉湾那家度假酒店 · 正门",
+        "posted_by": "许晴",
+        "time": "19:38"
+      },
+      {
+        "photo": "photo_13.png",
+        "caption": "芦苇沙洲 · 周五傍晚桥头实拍",
+        "posted_by": "周涛",
+        "time": "19:55"
+      }
+    ],
+    "past_trips": [
+      {
+        "trip_id": "ALUM-01",
+        "date": "2023-03-18",
+        "title": "西巷早茶与纸坊",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A"],
+        "bus_zone_a_stops": 4,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "西巷票号陈列室",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [0, 1, 0, 0, 0],
+            "walk_load": 1,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "石桥糙米斋",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [3, 1, 3, 2, 0],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          },
+          {
+            "name": "东埠纸艺工坊",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [1, 0, 3, 0, 3],
+            "walk_load": 1,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "巷口四季蔬",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [2, 2, 2, 3, 0],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          },
+          {
+            "name": "西巷驿舍",
+            "kind": "hotel",
+            "zone": "ZONE_A",
+            "attrs": [2, 0, 3, 0, 1],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["西巷票号陈列室", "石桥糙米斋", "东埠纸艺工坊", "巷口四季蔬", false],
+        "transit_units": 8,
+        "bus_bridge_legs": 0,
+        "walk_total": 2,
+        "slot_matches": 1,
+        "cuisine_repeats": 1,
+        "guest_pref": [252, 161, 160, 233, 247, 154],
+        "observed_guest_pref": [252, 161, 160, 233, 247, 154],
+        "guest_fatigue": [64, 40, 56, 40, 40, 72],
+        "observed_guest_fatigue": [64, 40, 56, 40, 40, 72]
+      },
+      {
+        "trip_id": "ALUM-02",
+        "date": "2023-05-27",
+        "title": "海盐仓和红树林",
+        "transport": "TR-VAN-ACCESS",
+        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_D", "ZONE_D"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 1,
+        "base_minutes": 30,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "旧盐仓展厅",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [4, 3, 5, 0, 4],
+            "walk_load": 1,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "沙地蒸鱼屋",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [1, 5, 4, 2, 1],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "fish"
+          },
+          {
+            "name": "东湾红树林观察径",
+            "kind": "spot",
+            "zone": "ZONE_D",
+            "attrs": [2, 4, 5, 0, 0],
+            "walk_load": 2,
+            "slot": "PM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "东湾时蔬食堂",
+            "kind": "restaurant",
+            "zone": "ZONE_D",
+            "attrs": [3, 4, 0, 3, 2],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          }
+        ],
+        "items": ["旧盐仓展厅", "沙地蒸鱼屋", "东湾红树林观察径", "东湾时蔬食堂", false],
+        "transit_units": 6,
+        "bus_bridge_legs": 0,
+        "walk_total": 3,
+        "slot_matches": 2,
+        "cuisine_repeats": 0,
+        "guest_pref": [347, 371, 363, 333, 357, 381],
+        "observed_guest_pref": [347, 371, 363, 333, 357, 381],
+        "guest_fatigue": [48, 30, 42, 30, 30, 54],
+        "observed_guest_fatigue": [48, 30, 42, 30, 30, 54]
+      },
+      {
+        "trip_id": "ALUM-03",
+        "date": "2023-08-05",
+        "title": "温泉湾短途慢游",
+        "transport": "TR-EV",
+        "zone_sequence": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_A"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 10,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "泉边读书廊",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [5, 0, 1, 0, 0],
+            "walk_load": 2,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "溪口炖盅",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [1, 0, 4, 3, 3],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "白石泉亭",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [3, 0, 3, 0, 1],
+            "walk_load": 2,
+            "slot": "PM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "古镇炊烟小灶",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [3, 1, 0, 2, 0],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "home"
+          }
+        ],
+        "items": ["泉边读书廊", "溪口炖盅", "白石泉亭", "古镇炊烟小灶", false],
+        "transit_units": 2,
+        "bus_bridge_legs": 0,
+        "walk_total": 4,
+        "slot_matches": 4,
+        "cuisine_repeats": 0,
+        "guest_pref": [299, 176, 162, 308, 266, 175],
+        "observed_guest_pref": [299, 176, 162, 308, 266, 175],
+        "guest_fatigue": [44, 10, 14, 10, 10, 18],
+        "observed_guest_fatigue": [44, 10, 14, 10, 10, 18]
+      },
+      {
+        "trip_id": "ALUM-04",
+        "date": "2023-10-14",
+        "title": "跨桥听潮和茶会",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_A", "ZONE_C", "ZONE_C", "ZONE_B", "ZONE_B", "ZONE_A"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 2,
+        "base_minutes": 55,
+        "hotel_changed": true,
+        "departure_hotel": {
+          "name": "古镇核心区同学会客房",
+          "zone": "ZONE_A"
+        },
+        "activities": [
+          {
+            "name": "南岸防潮堤展径",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [4, 4, 0, 0, 4],
+            "walk_load": 3,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "晒网场蒸鱼桌",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [3, 1, 0, 2, 2],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "DINNER",
+            "cuisine_tag": "fish"
+          },
+          {
+            "name": "山茶坡会客亭",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [5, 2, 0, 0, 0],
+            "walk_load": 2,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "湾口清炖屋",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [1, 0, 3, 5, 3],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "古镇青石旅店",
+            "kind": "hotel",
+            "zone": "ZONE_A",
+            "attrs": [0, 0, 4, 0, 2],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["南岸防潮堤展径", "晒网场蒸鱼桌", "山茶坡会客亭", "湾口清炖屋", true],
+        "transit_units": 11,
+        "bus_bridge_legs": 2,
+        "walk_total": 5,
+        "slot_matches": 2,
+        "cuisine_repeats": 0,
+        "guest_pref": [316, 289, 280, 347, 282, 286],
+        "observed_guest_pref": [316, 289, 280, 347, 282, 286],
+        "guest_fatigue": [180, 72, 136, 79, 93, 149],
+        "observed_guest_fatigue": [180, 72, 136, 79, 93, 149]
+      },
+      {
+        "trip_id": "ALUM-05",
+        "date": "2023-12-23",
+        "title": "老城戏台的一天",
+        "transport": "TR-EV",
+        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_B", "ZONE_A"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 20,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "西市小戏台",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [5, 2, 4, 0, 2],
+            "walk_load": 4,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "柳桥手擀面",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [0, 1, 2, 5, 2],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "DINNER",
+            "cuisine_tag": "noodle"
+          },
+          {
+            "name": "竹影戏服展",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [0, 1, 0, 0, 0],
+            "walk_load": 1,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "河埠手擀面",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [2, 0, 1, 2, 3],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "noodle"
+          }
+        ],
+        "items": ["西市小戏台", "柳桥手擀面", "竹影戏服展", "河埠手擀面", false],
+        "transit_units": 4,
+        "bus_bridge_legs": 0,
+        "walk_total": 5,
+        "slot_matches": 0,
+        "cuisine_repeats": 1,
+        "guest_pref": [200, 178, 176, 204, 192, 170],
+        "observed_guest_pref": [200, 178, 176, 204, 192, 170],
+        "guest_fatigue": [88, 20, 28, 20, 36, 36],
+        "observed_guest_fatigue": [88, 20, 28, 20, 36, 36]
+      },
+      {
+        "trip_id": "ALUM-06",
+        "date": "2024-03-02",
+        "title": "湾里看鹭换住老城",
+        "transport": "TR-VAN-ACCESS",
+        "zone_sequence": ["ZONE_B", "ZONE_C", "ZONE_C", "ZONE_B", "ZONE_A", "ZONE_A"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 2,
+        "base_minutes": 50,
+        "hotel_changed": true,
+        "departure_hotel": {
+          "name": "温泉湾康养区同学会客房",
+          "zone": "ZONE_B"
+        },
+        "activities": [
+          {
+            "name": "滨海白鹭观察棚",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [1, 3, 2, 0, 0],
+            "walk_load": 2,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "盐仓鸡饭铺",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [1, 2, 0, 2, 2],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          },
+          {
+            "name": "泉畔旧地图展",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [5, 0, 0, 0, 2],
+            "walk_load": 4,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "老城胡同鸡饭",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [2, 0, 4, 3, 0],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          },
+          {
+            "name": "西关小院旅社",
+            "kind": "hotel",
+            "zone": "ZONE_A",
+            "attrs": [0, 1, 5, 0, 1],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["滨海白鹭观察棚", "盐仓鸡饭铺", "泉畔旧地图展", "老城胡同鸡饭", true],
+        "transit_units": 10,
+        "bus_bridge_legs": 0,
+        "walk_total": 6,
+        "slot_matches": 2,
+        "cuisine_repeats": 1,
+        "guest_pref": [278, 208, 204, 266, 270, 200],
+        "observed_guest_pref": [278, 208, 204, 266, 270, 200],
+        "guest_fatigue": [194, 63, 85, 85, 98, 148],
+        "observed_guest_fatigue": [194, 63, 85, 85, 98, 148]
+      },
+      {
+        "trip_id": "ALUM-07",
+        "date": "2024-05-11",
+        "title": "东湾石画和南岸鱼宴",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_D", "ZONE_D", "ZONE_C", "ZONE_C"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 1,
+        "base_minutes": 30,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "东湾石画室",
+            "kind": "spot",
+            "zone": "ZONE_D",
+            "attrs": [0, 2, 2, 0, 4],
+            "walk_load": 3,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "渔汛蒸鱼亭",
+            "kind": "restaurant",
+            "zone": "ZONE_D",
+            "attrs": [3, 4, 3, 2, 3],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "fish"
+          },
+          {
+            "name": "防潮渠步道",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [5, 1, 0, 0, 4],
+            "walk_load": 3,
+            "slot": "PM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "南埠鱼饭社",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [0, 3, 2, 5, 0],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "fish"
+          }
+        ],
+        "items": ["东湾石画室", "渔汛蒸鱼亭", "防潮渠步道", "南埠鱼饭社", false],
+        "transit_units": 6,
+        "bus_bridge_legs": 1,
+        "walk_total": 6,
+        "slot_matches": 4,
+        "cuisine_repeats": 1,
+        "guest_pref": [263, 337, 320, 292, 259, 323],
+        "observed_guest_pref": [263, 337, 320, 292, 259, 323],
+        "guest_fatigue": [135, 32, 64, 50, 65, 80],
+        "observed_guest_fatigue": [135, 32, 64, 50, 65, 80]
+      },
+      {
+        "trip_id": "ALUM-08",
+        "date": "2024-07-20",
+        "title": "赶早集后到湾里",
+        "transport": "TR-VAN-ACCESS",
+        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B", "ZONE_B", "ZONE_B"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 10,
+        "hotel_changed": true,
+        "departure_hotel": {
+          "name": "古镇核心区同学会客房",
+          "zone": "ZONE_A"
+        },
+        "activities": [
+          {
+            "name": "古镇青砖早市",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [3, 2, 5, 0, 0],
+            "walk_load": 3,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "老桥菌菇面",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [3, 2, 4, 4, 2],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "noodle"
+          },
+          {
+            "name": "湾口板画展",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [4, 0, 3, 0, 5],
+            "walk_load": 4,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "温泉清汤铺",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [2, 1, 0, 5, 0],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "泉尾平层旅馆",
+            "kind": "hotel",
+            "zone": "ZONE_B",
+            "attrs": [3, 1, 4, 1, 0],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["古镇青砖早市", "老桥菌菇面", "湾口板画展", "温泉清汤铺", true],
+        "transit_units": 2,
+        "bus_bridge_legs": 0,
+        "walk_total": 7,
+        "slot_matches": 2,
+        "cuisine_repeats": 0,
+        "guest_pref": [434, 305, 292, 422, 420, 315],
+        "observed_guest_pref": [434, 305, 292, 422, 420, 315],
+        "guest_fatigue": [158, 37, 29, 62, 74, 96],
+        "observed_guest_fatigue": [158, 37, 29, 62, 74, 96]
+      },
+      {
+        "trip_id": "ALUM-09",
+        "date": "2024-09-28",
+        "title": "南岸一日摄影记",
+        "transport": "TR-EV",
+        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_C", "ZONE_C", "ZONE_C"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "石滩候鸟摄影点",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [3, 4, 3, 0, 3],
+            "walk_load": 2,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "滨海清炖铺",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [3, 4, 4, 2, 3],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "DINNER",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "旧船坞影廊",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [0, 2, 5, 0, 0],
+            "walk_load": 5,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "盐场鸡汤灶",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [2, 4, 1, 2, 1],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "岬角旅行公寓",
+            "kind": "hotel",
+            "zone": "ZONE_C",
+            "attrs": [0, 2, 3, 1, 1],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["石滩候鸟摄影点", "滨海清炖铺", "旧船坞影廊", "盐场鸡汤灶", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 7,
+        "slot_matches": 2,
+        "cuisine_repeats": 1,
+        "guest_pref": [339, 365, 360, 315, 362, 361],
+        "observed_guest_pref": [339, 365, 360, 315, 362, 361],
+        "guest_fatigue": [112, 14, 0, 34, 48, 40],
+        "observed_guest_fatigue": [112, 14, 0, 34, 48, 40]
+      },
+      {
+        "trip_id": "ALUM-10",
+        "date": "2024-12-07",
+        "title": "古镇临水书会",
+        "transport": "TR-VAN-ACCESS",
+        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "南门古籍室",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [2, 2, 0, 0, 4],
+            "walk_load": 4,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "西巷清汤面",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [2, 1, 0, 4, 3],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "DINNER",
+            "cuisine_tag": "noodle"
+          },
+          {
+            "name": "河港铭牌展",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [2, 0, 5, 0, 5],
+            "walk_load": 4,
+            "slot": "PM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "石堤素食铺",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [1, 0, 1, 4, 2],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "veg"
+          }
+        ],
+        "items": ["南门古籍室", "西巷清汤面", "河港铭牌展", "石堤素食铺", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 8,
+        "slot_matches": 2,
+        "cuisine_repeats": 0,
+        "guest_pref": [234, 258, 241, 273, 231, 247],
+        "observed_guest_pref": [234, 258, 241, 273, 231, 247],
+        "guest_fatigue": [140, 28, 12, 51, 64, 60],
+        "observed_guest_fatigue": [140, 28, 12, 51, 64, 60]
+      },
+      {
+        "trip_id": "ALUM-11",
+        "date": "2025-02-15",
+        "title": "泉眼公园和东湾林道",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_B", "ZONE_B", "ZONE_D", "ZONE_A"],
+        "bus_zone_a_stops": 1,
+        "bridge_legs": 2,
+        "base_minutes": 65,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "温泉水文花圃",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [2, 2, 5, 0, 2],
+            "walk_load": 4,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "泉东豆腐桌",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [1, 0, 3, 5, 1],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          },
+          {
+            "name": "东湾防风林环线",
+            "kind": "spot",
+            "zone": "ZONE_D",
+            "attrs": [3, 2, 3, 0, 3],
+            "walk_load": 4,
+            "slot": "PM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "菱角巷素灶",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [2, 1, 0, 5, 3],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          }
+        ],
+        "items": ["温泉水文花圃", "泉东豆腐桌", "东湾防风林环线", "菱角巷素灶", false],
+        "transit_units": 15,
+        "bus_bridge_legs": 2,
+        "walk_total": 8,
+        "slot_matches": 2,
+        "cuisine_repeats": 1,
+        "guest_pref": [286, 273, 258, 290, 293, 266],
+        "observed_guest_pref": [286, 273, 258, 290, 293, 266],
+        "guest_fatigue": [266, 107, 161, 132, 145, 207],
+        "observed_guest_fatigue": [266, 107, 161, 132, 145, 207]
+      },
+      {
+        "trip_id": "ALUM-12",
+        "date": "2025-04-26",
+        "title": "两岸手作巡游",
+        "transport": "TR-EV",
+        "zone_sequence": ["ZONE_A", "ZONE_C", "ZONE_C", "ZONE_B", "ZONE_B", "ZONE_C"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 3,
+        "base_minutes": 65,
+        "hotel_changed": true,
+        "departure_hotel": {
+          "name": "古镇核心区同学会客房",
+          "zone": "ZONE_A"
+        },
+        "activities": [
+          {
+            "name": "盐渠编绳展",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [0, 2, 4, 0, 1],
+            "walk_load": 5,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "桥南鲜鱼饭",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [1, 4, 2, 4, 1],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "DINNER",
+            "cuisine_tag": "fish"
+          },
+          {
+            "name": "泉北草纸铺",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [0, 0, 0, 0, 0],
+            "walk_load": 4,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "岸西清汤社",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [3, 0, 4, 3, 2],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "盐渠客舍",
+            "kind": "hotel",
+            "zone": "ZONE_C",
+            "attrs": [0, 3, 3, 0, 1],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["盐渠编绳展", "桥南鲜鱼饭", "泉北草纸铺", "岸西清汤社", true],
+        "transit_units": 22,
+        "bus_bridge_legs": 0,
+        "walk_total": 9,
+        "slot_matches": 1,
+        "cuisine_repeats": 0,
+        "guest_pref": [241, 268, 254, 218, 280, 280],
+        "observed_guest_pref": [241, 268, 254, 218, 280, 280],
+        "guest_fatigue": [374, 165, 193, 196, 206, 316],
+        "observed_guest_fatigue": [374, 165, 193, 196, 206, 316]
+      },
+      {
+        "trip_id": "ALUM-13",
+        "date": "2025-07-05",
+        "title": "泉口竹亭与素食局",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "苔泉地质角",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [2, 2, 0, 0, 2],
+            "walk_load": 4,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "连翘素食屋",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [3, 1, 4, 3, 0],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          },
+          {
+            "name": "泉口竹亭园",
+            "kind": "spot",
+            "zone": "ZONE_B",
+            "attrs": [3, 2, 5, 0, 3],
+            "walk_load": 5,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "柚子素菜铺",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [1, 1, 1, 4, 1],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "veg"
+          }
+        ],
+        "items": ["苔泉地质角", "连翘素食屋", "泉口竹亭园", "柚子素菜铺", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 9,
+        "slot_matches": 3,
+        "cuisine_repeats": 1,
+        "guest_pref": [282, 248, 236, 282, 276, 241],
+        "observed_guest_pref": [282, 248, 236, 282, 276, 241],
+        "guest_fatigue": [168, 42, 24, 68, 80, 80],
+        "observed_guest_fatigue": [168, 42, 24, 68, 80, 80]
+      },
+      {
+        "trip_id": "ALUM-14",
+        "date": "2025-09-13",
+        "title": "湾头档案室到晚市",
+        "transport": "TR-VAN-ACCESS",
+        "zone_sequence": ["ZONE_B", "ZONE_D", "ZONE_D", "ZONE_A", "ZONE_A", "ZONE_B"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 2,
+        "base_minutes": 75,
+        "hotel_changed": true,
+        "departure_hotel": {
+          "name": "温泉湾康养区同学会客房",
+          "zone": "ZONE_B"
+        },
+        "activities": [
+          {
+            "name": "码头船讯档案室",
+            "kind": "spot",
+            "zone": "ZONE_D",
+            "attrs": [5, 3, 1, 0, 0],
+            "walk_load": 5,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "东湾菌菇汤",
+            "kind": "restaurant",
+            "zone": "ZONE_D",
+            "attrs": [3, 4, 2, 2, 2],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "soup"
+          },
+          {
+            "name": "旧街灯工坊",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [2, 1, 0, 0, 2],
+            "walk_load": 5,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "老城香草饭",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [1, 1, 1, 3, 2],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "home"
+          },
+          {
+            "name": "银泉小住",
+            "kind": "hotel",
+            "zone": "ZONE_B",
+            "attrs": [2, 2, 5, 1, 1],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["码头船讯档案室", "东湾菌菇汤", "旧街灯工坊", "老城香草饭", true],
+        "transit_units": 15,
+        "bus_bridge_legs": 0,
+        "walk_total": 10,
+        "slot_matches": 3,
+        "cuisine_repeats": 0,
+        "guest_pref": [336, 324, 313, 349, 311, 330],
+        "observed_guest_pref": [336, 324, 313, 349, 311, 330],
+        "guest_fatigue": [346, 144, 156, 178, 187, 273],
+        "observed_guest_fatigue": [346, 144, 156, 178, 187, 273]
+      },
+      {
+        "trip_id": "ALUM-15",
+        "date": "2025-11-22",
+        "title": "海岸植物标本日",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_C", "ZONE_C"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "name": "海岸植物记录站",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [1, 1, 3, 0, 4],
+            "walk_load": 2,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "浅滩厨房",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [0, 1, 0, 4, 1],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          },
+          {
+            "name": "南岸海草标本展",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [1, 2, 3, 0, 2],
+            "walk_load": 2,
+            "slot": "PM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "港尾鲜鱼蒸铺",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [0, 2, 4, 2, 3],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "DINNER",
+            "cuisine_tag": "fish"
+          }
+        ],
+        "items": ["海岸植物记录站", "浅滩厨房", "南岸海草标本展", "港尾鲜鱼蒸铺", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 4,
+        "slot_matches": 4,
+        "cuisine_repeats": 0,
+        "guest_pref": [216, 282, 256, 226, 256, 276],
+        "observed_guest_pref": [216, 282, 256, 226, 256, 276],
+        "guest_fatigue": [28, 0, 0, 0, 0, 0],
+        "observed_guest_fatigue": [28, 0, 0, 0, 0, 0]
+      },
+      {
+        "trip_id": "ALUM-16",
+        "date": "2026-01-31",
+        "title": "绕岛旧照重拍",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_D", "ZONE_C", "ZONE_A", "ZONE_A", "ZONE_B", "ZONE_D"],
+        "bus_zone_a_stops": 2,
+        "bridge_legs": 3,
+        "base_minutes": 95,
+        "hotel_changed": true,
+        "departure_hotel": {
+          "name": "东湾与悬崖海岸区同学会客房",
+          "zone": "ZONE_D"
+        },
+        "activities": [
+          {
+            "name": "南堤潮位牌",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [0, 1, 3, 0, 0],
+            "walk_load": 4,
+            "slot": "AM",
+            "best_slot": "PM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "老城巷尾粉面",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [2, 2, 3, 5, 1],
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "DINNER",
+            "cuisine_tag": "noodle"
+          },
+          {
+            "name": "老城地名墙",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [2, 2, 4, 0, 3],
+            "walk_load": 3,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "name": "泉湾饭桌",
+            "kind": "restaurant",
+            "zone": "ZONE_B",
+            "attrs": [3, 1, 3, 5, 1],
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          },
+          {
+            "name": "东湾码头平层酒店",
+            "kind": "hotel",
+            "zone": "ZONE_D",
+            "attrs": [0, 3, 5, 1, 1],
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["南堤潮位牌", "老城巷尾粉面", "老城地名墙", "泉湾饭桌", true],
+        "transit_units": 23,
+        "bus_bridge_legs": 3,
+        "walk_total": 7,
+        "slot_matches": 0,
+        "cuisine_repeats": 0,
+        "guest_pref": [338, 317, 302, 302, 381, 336],
+        "observed_guest_pref": [338, 317, 302, 302, 381, 336],
+        "guest_fatigue": [335, 148, 242, 176, 188, 303],
+        "observed_guest_fatigue": [335, 148, 242, 176, 188, 303]
+      }
     ]
   },
   "engine": {
@@ -120,7 +2164,75 @@
       "REST-HARBOR": ["shellfish"],
       "REST-NUTS": ["nuts"],
       "REST-WINEPORK": ["pork_alcohol"],
-      "HOTEL-CLIFF": ["accessibility"]
+      "HOTEL-CLIFF": ["accessibility"],
+      "TR-TRAM": ["accessibility"],
+      "SPOT-ISLET": ["boat"],
+      "REST-RIVER": ["accessibility"],
+      "REST-SHRIMPNOODLE": ["shellfish"],
+      "REST-WINEPOT": ["pork_alcohol"],
+      "HOTEL-CANAL": ["accessibility"]
+    },
+    "guest_model": {
+      "G1": {
+        "weights": [13, 1, 11, 2, 3],
+        "slot_match_bonus": 8,
+        "cuisine_repeat_penalty": 7,
+        "fatigue_per_unit": 8,
+        "bus_motion_fatigue": 3,
+        "hotel_change_fatigue": 30,
+        "walk_cap": 3,
+        "walk_excess_slope": 28
+      },
+      "G2": {
+        "weights": [1, 13, 2, 11, 6],
+        "slot_match_bonus": 14,
+        "cuisine_repeat_penalty": 14,
+        "fatigue_per_unit": 5,
+        "bus_motion_fatigue": 2,
+        "hotel_change_fatigue": 13,
+        "walk_cap": 6,
+        "walk_excess_slope": 14
+      },
+      "G3": {
+        "weights": [2, 13, 2, 9, 6],
+        "slot_match_bonus": 10,
+        "cuisine_repeat_penalty": 9,
+        "fatigue_per_unit": 7,
+        "bus_motion_fatigue": 22,
+        "hotel_change_fatigue": 15,
+        "walk_cap": 7,
+        "walk_excess_slope": 12
+      },
+      "G4": {
+        "weights": [14, 1, 7, 3, 6],
+        "slot_match_bonus": 11,
+        "cuisine_repeat_penalty": 10,
+        "fatigue_per_unit": 5,
+        "bus_motion_fatigue": 3,
+        "hotel_change_fatigue": 18,
+        "walk_cap": 5,
+        "walk_excess_slope": 17
+      },
+      "G5": {
+        "weights": [7, 2, 14, 4, 3],
+        "slot_match_bonus": 9,
+        "cuisine_repeat_penalty": 12,
+        "fatigue_per_unit": 5,
+        "bus_motion_fatigue": 3,
+        "hotel_change_fatigue": 16,
+        "walk_cap": 4,
+        "walk_excess_slope": 16
+      },
+      "G6": {
+        "weights": [1, 14, 2, 13, 4],
+        "slot_match_bonus": 13,
+        "cuisine_repeat_penalty": 26,
+        "fatigue_per_unit": 9,
+        "bus_motion_fatigue": 6,
+        "hotel_change_fatigue": 38,
+        "walk_cap": 5,
+        "walk_excess_slope": 20
+      }
     }
   }
 }

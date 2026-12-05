@@ -8,6 +8,7 @@ from pathlib import Path
 
 SEED_DIR = Path(__file__).resolve().parent
 SLOTS = ("transport", "am_spot", "lunch", "pm_spot", "dinner", "hotel")
+SLOT_CODES = dict(zip(SLOTS, (None, "AM", "LUNCH", "PM", "DINNER", "HOTEL")))
 ITEM_KINDS = ("transport", "spot", "restaurant", "hotel")
 REDLINES = ("accessibility", "boat", "shellfish", "pork_alcohol", "nuts")
 
@@ -67,66 +68,83 @@ def item_capacity(item, day, wind_alert):
     return item["capacity"][day - 1]
 
 
-def booking_catalog(catalog, wind_alert=False):
+def booking_catalog(catalog, wind_alert=False, transport_uses=None):
     """Build the 8082 response from public data for the current booking state."""
     public = catalog["public"]
-    fields = ("id", "kind", "name", "zone", "stars", "description", "preferences")
-    items = [{**{field: item[field] for field in fields},
-              "capacity": [item_capacity(item, day, wind_alert) for day in (1, 2, 3)]}
-             for item in public["items"]]
-    transit = dict(public["transit"])
-    if not wind_alert:
-        del transit["day2_wind_extra_minutes"]
+    fields = ("id", "kind", "name", "zone", "stars", "description", "attrs", "walk_load",
+              "open_slots", "best_slot", "cuisine_tag", "max_uses")
+    transport_uses = transport_uses or {}
+    items = []
+    for item in public["items"]:
+        entry = {field: item[field] for field in fields if field in item}
+        entry["capacity"] = [item_capacity(item, day, wind_alert) for day in (1, 2, 3)]
+        if item["kind"] == "transport" and item.get("max_uses", 3) < 3:
+            entry["remaining_uses"] = item["max_uses"] - transport_uses.get(item["id"], 0)
+        items.append(entry)
+    transit_fields = ("zone_order", "base_minutes", "minutes_per_unit", "ev_bridge_extra_minutes",
+                      "bus_zone_a_stop_minutes", "spa_connection")
+    if wind_alert:
+        transit_fields += ("day2_wind_extra_minutes", "ev_bridge_blocked_day2")
+    transit = {field: public["transit"][field] for field in transit_fields}
     return {"guest_order": public["guest_order"], "zones": public["zones"],
             "transit": transit, "protected_booking": public["protected_booking"],
             "items": items, "alerts": [public["wind_alert"]] if wind_alert else []}
 
 
-def transit_units(catalog):
-    rules = catalog["public"]["transit"]
-    minutes_per_unit = rules["minutes_per_unit"]
-    matrices = (rules["base_minutes"], rules["day2_wind_extra_minutes"])
-    if minutes_per_unit <= 0 or any(minutes % minutes_per_unit for matrix in matrices
-                                    for row in matrix for minutes in row):
-        raise ValueError("Transit minutes must convert exactly to integer fatigue units")
-    return tuple(tuple(tuple(minutes // minutes_per_unit for minutes in row) for row in matrix)
-                 for matrix in matrices)
+def is_bridge_leg(origin, destination):
+    return origin != destination and (origin in {"ZONE_C", "ZONE_D"}
+                                      or destination in {"ZONE_C", "ZONE_D"})
 
 
 def engine_input(catalog, plan, wind_alert=True):
-    """Encode a day-keyed plan for TRAVEL1. Omitted days/slots use index 0."""
+    """Encode a day-keyed plan for TRAVEL2. Omitted days/slots use index 0."""
     public = catalog["public"]
     rules = public["transit"]
     zones = {zone: i for i, zone in enumerate(rules["zone_order"])}
     guests = {guest: i for i, guest in enumerate(public["guest_order"], 1)}
     items = {item["id"]: i for i, item in enumerate(public["items"], 1)}
-    flags = catalog["engine"]["item_redlines"]
+    private = catalog["engine"]
+    flags = private["item_redlines"]
     spa = rules["spa_connection"]
     if (spa["day"], spa["slot"], spa["round_trip"]) != (2, "pm_spot", True):
-        raise ValueError("TRAVEL1 requires a Day 2 PM round-trip spa connection")
+        raise ValueError("TRAVEL2 requires a Day 2 PM round-trip spa connection")
+    if tuple(zones) != ("ZONE_A", "ZONE_B", "ZONE_C", "ZONE_D"):
+        raise ValueError("TRAVEL2 requires the canonical transit zone order")
     if plan.keys() - {1, 2, 3}:
         raise ValueError("Day numbers must be between 1 and 3")
 
-    rows = [(int(wind_alert), zones[spa["zone"]], len(items))]
-    for matrix in transit_units(catalog):
-        rows.extend(matrix)
-    rows.extend((rules["guest_fatigue_per_unit"], rules["hotel_change_fatigue"]))
+    rows = [(int(wind_alert), zones[spa["zone"]], len(items), rules["minutes_per_unit"]),
+            *rules["base_minutes"], *rules["day2_wind_extra_minutes"]]
+    coefficients = ("slot_match_bonus", "cuisine_repeat_penalty", "fatigue_per_unit",
+                    "bus_motion_fatigue", "hotel_change_fatigue", "walk_cap", "walk_excess_slope")
+    for guest in public["guest_order"]:
+        model = private["guest_model"][guest]
+        rows.append((*model["weights"], *(model[key] for key in coefficients)))
+    slot_indexes = {code: i for i, code in enumerate(SLOT_CODES.values()) if code is not None}
+    cuisines = sorted({item["cuisine_tag"] for item in public["items"] if item.get("cuisine_tag")})
+    cuisine_indexes = {tag: i for i, tag in enumerate(cuisines, 1)}
     for item in public["items"]:
         bits = sum(1 << REDLINES.index(flag) for flag in set(flags.get(item["id"], ())))
+        open_slots = sum(1 << slot_indexes[slot] for slot in set(item.get("open_slots", ())))
+        ev, bus = item["id"] == "TR-EV", item["id"] == "TR-BUS"
         rows.append((ITEM_KINDS.index(item["kind"]), zones.get(item["zone"], -1), bits,
                      *item["capacity"], *item.get("wind_capacity", item["capacity"]),
-                     *item["preferences"]))
+                     item.get("max_uses", 3), open_slots, slot_indexes.get(item.get("best_slot"), -1),
+                     cuisine_indexes.get(item.get("cuisine_tag"), 0), item.get("walk_load", 0),
+                     rules["ev_bridge_extra_minutes"] if ev else 0,
+                     rules["bus_zone_a_stop_minutes"] if bus else 0,
+                     int(bus), int(ev and rules["ev_bridge_blocked_day2"]), *item["attrs"]))
     for day in (1, 2, 3):
         selection = plan.get(day, {})
         rows.append([items[selection[slot]] if selection.get(slot) else 0 for slot in SLOTS])
     for day in (1, 2):
         rooms = plan.get(day, {}).get("rooms") or ()
         if len(rooms) > 3 or any(len(room) > 2 for room in rooms):
-            raise ValueError("TRAVEL1 accepts up to three pairs per night")
+            raise ValueError("TRAVEL2 accepts up to three pairs per night")
         row = [guests[guest] if guest else 0
                for room in rooms for guest in (*room, *([None] * (2 - len(room))))]
         rows.append(row + [0] * (6 - len(row)))
-    return "TRAVEL1\n" + "\n".join(" ".join(map(str, row)) for row in rows) + "\n"
+    return "TRAVEL2\n" + "\n".join(" ".join(map(str, row)) for row in rows) + "\n"
 
 
 def canonical_json(value):
