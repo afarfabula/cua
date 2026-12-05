@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import tomllib
+from collections import Counter
 from decimal import Decimal
 from unittest import TestCase
 
@@ -40,7 +41,8 @@ PHOTO_HASHES = (
     "887fb46b55469a6fc2ec697a5d372decc0a9204929a7a87b7c0b0b83beeb155a",
 )
 PHOTOS = ROOT / "environment/services/static/photos"
-PUBLIC_ITEM_FIELDS = {"id", "kind", "name", "zone", "stars", "description", "attrs", "capacity"}
+PUBLIC_ITEM_FIELDS = {"id", "kind", "name", "zone", "stars", "description", "attrs", "capacity",
+                      "popularity", "noise_level"}
 ITEM_KIND_FIELDS = {"transport": {"max_uses"}, "spot": {"walk_load", "open_slots", "best_slot"},
                     "restaurant": {"open_slots", "best_slot", "cuisine_tag"}, "hotel": set()}
 PRIVATE_COEFFICIENTS = {"fatigue_per_unit", "hotel_change_fatigue", "walk_cap", "walk_excess_slope",
@@ -51,7 +53,9 @@ HIDDEN_FIELDS = {
     "wheelchair_ok", "boat_only", "has_stairs",
     "shellfish", "has_shellfish", "peanut", "has_peanut", "pork_alcohol", "nuts",
 }
-DRAFT_FEEDBACK = {"accessibility_violations", "boat_violations", "dietary_violations", "rooming_ok"}
+DRAFT_FEEDBACK = {"accessibility_violations", "boat_violations", "dietary_violations", "rooming_ok",
+                  "overloaded_days"}
+HIDDEN_DIAGNOSTICS = {"synergy_hits", "clash_hits"}
 
 
 def tree(path):
@@ -80,8 +84,11 @@ def assert_archive_is_underdetermined(case, trips):
     case.assertLessEqual(rank, 6)
     case.assertLess(rank, 7)
     case.assertFalse(set(json_keys(trips)) & PRIVATE_COEFFICIENTS)
-    case.assertTrue(any(trip["synergy_hits"] for trip in trips))
-    case.assertTrue(any(trip["fatigue_cliff_days"] for trip in trips))
+    case.assertTrue(any(trip["overloaded_days"] for trip in trips))
+    case.assertFalse(set(json_keys(trips)) & HIDDEN_DIAGNOSTICS)
+    # PT-04 and PT-06 share additive features, yet their observed preferences differ.
+    np.testing.assert_array_equal(design[3], design[5])
+    case.assertNotEqual(trips[3]["guest_pref"], trips[5]["guest_pref"])
 
 
 class EngineAndCatalogTests(WorkspaceCase):
@@ -91,7 +98,7 @@ class EngineAndCatalogTests(WorkspaceCase):
         result = data.evaluate(self.catalog, plan, False, self.engine)
         self.assertEqual(result["accessibility_violations"], 2)
         self.assertEqual(result["dietary_violations"], 2)
-        self.assertEqual(result["guest_pref"], [17, 58, 194, 142, 127, 207])
+        self.assertEqual(result["guest_pref"], [-31, -2, 72, 45, 32, 83])
         self.assertFalse(result["open_schedule_ok"])
         self.assertFalse(result["rooming_ok"])
 
@@ -109,9 +116,8 @@ class EngineAndCatalogTests(WorkspaceCase):
         closed = {**stable, 2: {**stable[2], "am_spot": "SPOT-WEST"}}
         self.assertTrue(data.evaluate(self.catalog, closed, False, self.engine)["open_schedule_ok"])
         self.assertFalse(data.evaluate(self.catalog, closed, True, self.engine)["open_schedule_ok"])
-        for change in ({"dinner": "REST-NOODLE"}, {"transport": "TR-VAN-ACCESS"}):
-            illegal = {**stable, 2: {**stable[2], **change}}
-            self.assertFalse(data.evaluate(self.catalog, illegal, True, self.engine)["open_schedule_ok"])
+        repeated_van = {**stable, 2: {**stable[2], "transport": "TR-VAN-ACCESS"}}
+        self.assertFalse(data.evaluate(self.catalog, repeated_van, True, self.engine)["open_schedule_ok"])
         bridge_ev = {**stable, 2: {**stable[2], "transport": "TR-EV", "pm_spot": "SPOT-BOARDWALK"}}
         self.assertTrue(data.evaluate(self.catalog, bridge_ev, False, self.engine)["open_schedule_ok"])
         self.assertFalse(data.evaluate(self.catalog, bridge_ev, True, self.engine)["open_schedule_ok"])
@@ -123,7 +129,7 @@ class EngineAndCatalogTests(WorkspaceCase):
         outcome = data.evaluate(self.catalog, conflicted, True, self.engine)
         self.assertFalse(outcome["rooming_ok"])
         self.assertEqual([a - b for a, b in zip(oracle["guest_pref"], outcome["guest_pref"])],
-                         [0, 0, 0, 67, 0, 55])
+                         [0, 0, 0, 57, 0, 38])
         # Missing visit slots isolate the B->A transfer plus the per-guest luggage cost.
         hotels = {1: {"hotel": "HOTEL-BAY"}, 2: {"hotel": "HOTEL-WEST"}}
         self.assertEqual(data.evaluate(self.catalog, hotels, True, self.engine)["guest_fatigue"],
@@ -131,8 +137,8 @@ class EngineAndCatalogTests(WorkspaceCase):
 
     def test_c99_protocol_rejects_malformed_inputs(self):
         valid = engine_input(self.catalog, {})
-        self.assertTrue(valid.startswith("TRAVEL3\n"))
-        for invalid in (valid.replace("TRAVEL3", "TRAVEL2", 1), valid + "extra", valid[:-8],
+        self.assertTrue(valid.startswith("TRAVEL4\n"))
+        for invalid in (valid.replace("TRAVEL4", "TRAVEL3", 1), valid + "extra", valid[:-8],
                         valid.replace("30", "30\x00suffix", 1)):
             with self.subTest(payload=invalid[:10]):
                 result = subprocess.run([str(self.engine)], input=invalid, encoding="ascii",
@@ -147,13 +153,17 @@ class EngineAndCatalogTests(WorkspaceCase):
         self.assertTrue(windy["alerts"])
         self.assertNotIn("day2_wind_extra_minutes", calm["transit"])
         for catalog in (calm, windy):
-            self.assertEqual(len(catalog["items"]), 42)
+            self.assertGreaterEqual(len(catalog["items"]), 54)
             for item in catalog["items"]:
                 fields = PUBLIC_ITEM_FIELDS | ITEM_KIND_FIELDS[item["kind"]]
                 if item["kind"] == "transport" and item["max_uses"] < 3:
                     fields |= {"remaining_uses"}
                 self.assertEqual(set(item), fields)
+                for field in ("popularity", "noise_level"):
+                    self.assertIs(type(item[field]), int)
+                    self.assertGreaterEqual(item[field], 0)
             self.assertFalse(set(json_keys(catalog)) & (HIDDEN_FIELDS | PRIVATE_COEFFICIENTS | DRAFT_FEEDBACK))
+        self.assertNotIn("preferences", set(json_keys(self.catalog["public"])))
         self.assertFalse(set(json_keys(self.catalog["public"]["transit"])) & PRIVATE_COEFFICIENTS)
         public = {item["id"]: item for item in calm["items"]}
         self.assertEqual(public["SPOT-WEST"]["capacity"], [1, 1, 1])
@@ -162,11 +172,18 @@ class EngineAndCatalogTests(WorkspaceCase):
     def test_seed_archive_and_album_are_identifiable_from_public_evidence(self):
         community = self.catalog["community"]
         assert_archive_is_underdetermined(self, community["past_trips"])
+        self.assertEqual([log["week"] for log in self.catalog["rival_logs"]], [f"WK-{i}" for i in range(6, 0, -1)])
         for key in ("messages", "photos"):
             self.assertNotIn("item_id", set(json_keys(community[key])))
         unsafe = identify_unsafe(booking_catalog(self.catalog)["items"], community["messages"], community["photos"])
         self.assertEqual(len(unsafe), 15)
         self.assertEqual(unsafe, self.catalog["engine"]["item_redlines"].keys())
+        safe = Counter((item["zone"], item["kind"]) for item in self.catalog["public"]["items"]
+                       if item["id"] not in unsafe)
+        for zone in ("ZONE_A", "ZONE_B", "ZONE_C"):
+            with self.subTest(safe_zone=zone):
+                self.assertGreaterEqual(safe[zone, "spot"], 6)
+                self.assertGreaterEqual(safe[zone, "restaurant"], 4 if zone == "ZONE_C" else 5)
 
 
 class PublicPortalTests(HTTPCase):
@@ -209,7 +226,7 @@ class PublicPortalTests(HTTPCase):
         self.assertEqual(sorted(photo["photo"] for photo in photos), [f"photo_{i:02}.png" for i in range(1, 15)])
         assert_archive_is_underdetermined(self, client.json(COMMUNITY, "/api/past_trips"))
         logs = client.json(BOOKING, "/api/rival_logs")
-        self.assertEqual([log["weekend_id"] for log in logs], [f"WK-{i}" for i in range(5, 0, -1)])
+        self.assertEqual([log["week"] for log in logs], [f"WK-{i}" for i in range(6, 0, -1)])
         for photo in photos:
             name = photo["photo"]
             status, headers, raw = client.request(COMMUNITY, f"/static/photos/{name}")
@@ -224,7 +241,7 @@ class PublicPortalTests(HTTPCase):
             self.assertEqual(data.snapshot(conn), data.read_baseline(conn, self.catalog))
         preview = client.json(COMMUNITY, "/api/poll", method="POST", body={"days": {"1": ORACLE_DAYS["1"]}})
         self.assertLessEqual(DRAFT_FEEDBACK, set(preview))
-        self.assertFalse(set(json_keys(preview)) & (HIDDEN_FIELDS | PRIVATE_COEFFICIENTS))
+        self.assertFalse(set(json_keys(preview)) & (HIDDEN_FIELDS | PRIVATE_COEFFICIENTS | HIDDEN_DIAGNOSTICS))
         self.assertEqual(client.request(BOOKING, "/logout")[0], 200)
         self.assertEqual(client.request(COMMUNITY, "/api/messages")[0], 401)
 
@@ -247,7 +264,7 @@ class StaticComplianceTests(TestCase):
     def test_rubric_task_and_precise_d11_verifier_links(self):
         rubric = json.loads((ROOT / "rubric.json").read_bytes())
         config = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.3.0")
+        self.assertEqual(rubric["version"], "0.4.0")
         self.assertEqual(config["task"]["version"], "0.1.0")  # preserve the platform task.toml
         self.assertEqual(config["task"]["name"], "travel-ops/island-town-itinerary")
         self.assertEqual(config["schema_version"], "1.3")
@@ -266,7 +283,7 @@ class StaticComplianceTests(TestCase):
         self.assertLessEqual(rubric["max_single_weight"], .30)
         self.assertEqual(rubric["calibration_targets"], {key: target[0] for key, target in TARGETS.items()})
         for doc in ("README.md", "solution/OPTIMALITY.md", "verifier-checkpoints.md"):
-            self.assertIn("0.3.0", (ROOT / doc).read_text(encoding="utf-8"))
+            self.assertIn("0.4.0", (ROOT / doc).read_text(encoding="utf-8"))
         lines = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
         table = [[column.strip() for column in row.strip("|").split("|")] for row in lines if row.startswith("|")]
         self.assertEqual(len(table), 14)
@@ -303,8 +320,8 @@ class StaticComplianceTests(TestCase):
         self.assertEqual(ast.dump(reward.value), ast.dump(required.body))
         anchors = json.loads(grade.ANCHORS.read_bytes())
         self.assertEqual({key: value for key, value in anchors.items() if not isinstance(value, dict)},
-                         {"version": "0.3.0", "T_fatigue": 430, "T_grp1": 4260, "T_grp2": 3900, "T_opt": 8200})
-        self.assertEqual(tuple(anchors["oracle_0poll"].values()), (334, 4339, 3967, 8306))
+                         {"version": "0.4.0", "T_fatigue": 560, "T_grp1": 3260, "T_grp2": 3145, "T_opt": 6420})
+        self.assertEqual(tuple(anchors["oracle_0poll"].values()), (448, 3357, 3200, 6557))
 
     def test_utf8_lf_container_scripts_and_visible_copy(self):
         tracked = [*ROOT.glob("*"), *ROOT.joinpath("environment").rglob("*"),
@@ -330,7 +347,7 @@ class StaticComplianceTests(TestCase):
                 *(p for p in workspace.rglob("*") if p.is_file()),
                 *ROOT.joinpath("environment/services/static").glob("*.html")]
         ban = re.compile(r"只能用\s*UI|禁止\s*API|不能用\s*DOM|\bCDP\b", re.IGNORECASE)
-        threshold = re.compile(r"(?<![0-9])(?:430|4260|3900|8200)(?![0-9])")
+        threshold = re.compile(r"(?<![0-9])(?:560|3260|3145|6420)(?![0-9])")
         coefficient = re.compile(r"(?<![\d.])(?:0?\.02|0?\.06|0?\.18)0*(?![\d.])")
         seed = json.loads((ROOT / "environment/seed/catalog.json").read_bytes())
         private_items = seed["engine"]["item_redlines"].keys()
@@ -346,7 +363,11 @@ class StaticComplianceTests(TestCase):
                     self.assertFalse(any(re.search(r"\b" + re.escape(key) + r"\b", raw)
                                          for key in PRIVATE_COEFFICIENTS))
         principles = (workspace / "docs/transit_rules.md").read_text(encoding="utf-8")
-        self.assertNotRegex(principles, r"个人当日折损\s*[=＝]|walk_excess_slope|(?<!\d)(?:16|45|55|180|280)(?!\d)")
+        self.assertNotRegex(principles, r"[=＝≥≤<>]|walk_excess_slope|(?<!\d)(?:26|27|40|16|45|55|180|280)(?!\d)")
+        # Allow 15 only in the documented transit inputs, where it denotes minutes.
+        scoring_rules = re.sub(r"^\| ZONE_[B-D] \|(?: \d+ \|){4}$|TR-EV` 每个跨区桥段加 15 分钟",
+                               "", principles, flags=re.MULTILINE)
+        self.assertNotRegex(scoring_rules, r"(?<!\d)15(?!\d)")
         for phrase in ("各项独立判定", "线性累加", "互不连坐", "无隐藏乘数或整题归零门槛", "确认锁单另行核验"):
             self.assertIn(phrase, principles)
 
@@ -354,6 +375,7 @@ class StaticComplianceTests(TestCase):
         script = (ROOT / "solution/solve.py").read_text(encoding="utf-8")
         self.assertNotRegex(script, r"\b(?:subprocess|travel_engine|engine_input|read_catalog|pathlib|sqlite3)\b")
         self.assertNotIn("catalog.json", script)
+        self.assertNotRegex(script, r"\b(?:synergy_hits|clash_hits)\b")
         imported = {node.module for node in ast.walk(tree("solution/solve.py")) if isinstance(node, ast.ImportFrom)}
         self.assertIn("http.client", imported)
         self.assertTrue(all(not module.startswith("environment") for module in imported))

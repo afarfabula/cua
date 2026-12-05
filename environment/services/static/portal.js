@@ -82,6 +82,7 @@ function renderPastTrip(trip) {
                 node("small", describeAttrs(activity.attrs)));
     const details = [];
     if (activity.kind === "spot") details.push("步行负荷 " + activity.walk_load);
+    details.push("喧闹度 " + activity.noise_level);
     if (activity.best_slot) details.push("推荐 " + slotLabels[activity.best_slot]);
     if (activity.cuisine_tag) details.push("菜式 " + cuisineLabels[activity.cuisine_tag]);
     if (details.length) item.append(node("small", details.join(" · ")));
@@ -95,7 +96,7 @@ function renderPastTrip(trip) {
     ["车程单位", trip.transit_units], ["步行负荷", trip.walk_total], ["推荐时段命中", trip.slot_matches],
     ["菜式重复", trip.cuisine_repeats], ["成员偏好", trip.observed_guest_pref.join(" / ")],
     ["成员奔波折损", trip.observed_guest_fatigue.join(" / ")],
-    ["协同 / 摩擦 / 疲惫断崖", [trip.synergy_hits, trip.clash_hits, trip.fatigue_cliff_days].join(" / ")]
+    ["疲惫断崖天数", trip.overloaded_days]
   ]) metrics.append(node("dt", label), node("dd", value));
   entry.append(metrics);
   return entry;
@@ -116,10 +117,10 @@ function renderPoll(result) {
     ["成员净满意（G1 至 G6）", result.guest_net.join(" / ")],
     ["无障碍 / 渡轮 / 饮食违规", [result.accessibility_violations, result.boat_violations, result.dietary_violations].join(" / ")],
     ["分房", result.rooming_ok ? "通过" : "请核对"],
-    ["协同 / 摩擦 / 疲惫断崖", [result.synergy_hits, result.clash_hits, result.fatigue_cliff_days].join(" / ")],
+    ["疲惫断崖天数", result.overloaded_days],
     ["累计协调折损", "每人 " + result.coordination_fatigue_per_guest + " 分 / 全员 " + result.coordination_fatigue_total + " 分"]
   ]) list.append(node("dt", label), node("dd", value));
-  $("poll-result").replaceChildren(list, ...result.feedback_tags.map((tag) => node("p", tag)));
+  $("poll-result").replaceChildren(list, node("p", result.summary));
 }
 
 async function community() {
@@ -167,7 +168,10 @@ function renderCatalog() {
     const detail = node("td");
     detail.append(node("strong", item.name), node("small", item.id), node("small", item.description));
     const attributes = node("td");
-    if (item.kind !== "transport") attributes.append(node("small", describeAttrs(item.attrs)));
+    if (item.kind !== "transport") {
+      attributes.append(node("small", describeAttrs(item.attrs)),
+                        node("small", "热度 " + item.popularity + " · 喧闹度 " + item.noise_level));
+    }
     if (item.walk_load) attributes.append(node("small", "步行负荷 " + item.walk_load));
     if (item.open_slots) attributes.append(node("small", "开放 " + item.open_slots.map((slot) => slotLabels[slot]).join("、")));
     if (item.best_slot) attributes.append(node("small", "推荐 " + slotLabels[item.best_slot]));
@@ -313,9 +317,14 @@ async function booking() {
   const [logs] = await Promise.all([api("/api/rival_logs"), refresh()]);
   $("rival-log-list").replaceChildren(...logs.map((log) => {
     const entry = node("details", undefined, "past-trip");
-    entry.append(node("summary", [log.weekend_id, log.day1_reaction, log.day2_reaction].join(" · ")),
-                 node("p", "Day 1 · " + log.day1_peer), node("p", "Day 2 · " + log.day2_peer),
-                 node("p", log.outcome));
+    entry.append(node("summary", [log.week, log.day1_rival_outcome, log.day2_rival_outcome].join(" · ")));
+    for (const day of [1, 2]) {
+      const prefix = "day" + day + "_";
+      const detail = ["Day " + day, "热度 " + log[prefix + "heat"], log[prefix + "transport"],
+                      log[prefix + "hotel"], log[prefix + "zones"].join(" → ")];
+      entry.append(node("p", detail.join(" · ")));
+    }
+    entry.append(node("p", log.impact_summary));
     return entry;
   }));
   $("kind").onchange = renderCatalog;

@@ -28,7 +28,7 @@ RIVAL_ALERTS = {
     "counter_shift": {
         "id": "ALERT-RIVAL-01", "title": "海风科技 12 人团建队转向 ZONE_B/C",
         "notices": ["Day 1 预约撞档后，团建队抢下 HOTEL-BAY 第 2 晚的 4 间房（剩 2 间），"
-                    "订满 Day 2 的 SPOT-TIDE 和 Day 3 的 REST-FISH。",
+                    "订满 Day 2 的 SPOT-TIDE 和 Day 3 的全部海鱼类餐厅。",
                     "Day 2 和 Day 3 高峰各增加 25 分钟拥堵。"],
     },
     "calm_split": {
@@ -37,18 +37,18 @@ RIVAL_ALERTS = {
     },
     "day3_rival_lock": {
         "id": "ALERT-RIVAL-02", "title": "海风科技 12 人团建队加订 Day 3 南岸",
-        "notices": ["团建队订满 Day 3 的 REST-FISH，Day 3 高峰增加 15 分钟拥堵。"],
+        "notices": ["团建队订满 Day 3 的全部海鱼类餐厅，Day 3 高峰增加 20 分钟拥堵。"],
     },
     "day3_clear": {
         "id": "ALERT-RIVAL-02", "title": "海风科技 12 人团建队锁定 Day 3 古镇场地",
         "notices": ["团建队留在 ZONE_A，Day 3 南岸 ZONE_C 名额正常，无额外拥堵。"],
     },
 }
-POLL_FEEDBACK = {
-    "synergy_hits": "大家对其中某组搭配反响很热",
-    "clash_hits": "存在高强度连续打卡或往返折腾摩擦",
-    "fatigue_cliff_days": "有日程触发了明显疲惫断崖",
-}
+POLL_METRICS = (
+    "guest_pref", "guest_fatigue", "guest_net", "group_wellness_net", "group_coastal_net",
+    "total_net", "transit_fatigue_total", "accessibility_violations", "boat_violations",
+    "dietary_violations", "rooming_ok",
+)
 
 
 class DaySubmission(BaseModel):
@@ -92,7 +92,7 @@ def create_app(role):
     secret = os.environ.get("TRAVEL_SESSION_SECRET", password).encode()
     token = hmac.new(secret, b"island-town:travel_ops", hashlib.sha256).hexdigest()
     app = FastAPI(title="同行群聊与成员资料" if role == "community" else "海岛旅行预约网",
-                  version="0.3.0", redoc_url=None)
+                  version="0.4.0", redoc_url=None)
 
     def signed_in(request):
         return hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), token.encode())
@@ -224,16 +224,17 @@ def create_app(role):
                 plan = {int(day): checked_selection(selection, int(day), draft=True)
                         for day, selection in payload.days.items()}
                 db.execute("UPDATE meta SET polls_used=polls_used+1 WHERE singleton=1")
-                metrics = data.evaluate(catalog, plan, False)
+                metrics = data.evaluate(catalog, plan, False, polls_used=0)
                 status = data.poll_status(used + 1)
                 data.add_audit(db, "poll_draft", used + 1, before=data.poll_status(used),
                                after={**status, "days": plan})
-                preview = {key: value for key, value in metrics.items()
-                           if key not in {"polls_used", "poll_fatigue_total", "open_schedule_ok"}}
+                preview = {key: metrics[key] for key in POLL_METRICS}
+                overloaded = metrics["fatigue_cliff_days"]
                 per_guest = (used + 1) * data.POLL_FATIGUE
                 return {**status, **preview, "coordination_fatigue_per_guest": per_guest,
                         "coordination_fatigue_total": per_guest * len(guests),
-                        "feedback_tags": [tag for key, tag in POLL_FEEDBACK.items() if metrics[key]]}
+                        "overloaded_days": overloaded,
+                        "summary": "部分日程偏紧，建议核对成员折损。" if overloaded else "草案节奏平稳。"}
 
         @app.get("/static/photos/{name}", include_in_schema=False)
         def photo(name: str):

@@ -1,22 +1,21 @@
 # 六位老同学周末海岛古镇三日游
 
-任务 `travel-ops/island-town-itinerary`，实现版本 `0.3.0`，任务配置规范 `1.3`。
+任务 `travel-ops/island-town-itinerary`，服务与评分版本 `0.4.0`，任务配置规范 `1.3`。
 
 - `8081` 提供六位成员资料、群聊、14 张照片、6 份单日出游回顾及最多 4 次草案征询。每次征询为正式行程增加每人 3 分协调折损。
 - `8082` 提供项目目录、公告、团建队往期放号复盘、逐日预约、分房、确认和导出。锁定 Day 1 时激活大风公告，锁定 Day 1 和 Day 2 时结算团建队的抢位和拥堵。后续预约按实时容量和通行条件校验。成功的写操作进入追加式审计。两端的接口文档均在 `/docs`。
-- C99 体验引擎采用 `TRAVEL3` 协议，评估同日组合协同、节奏摩擦与非线性疲惫断崖。车程、预约和交付规范见 [行程规则](environment/workspace_init/docs/transit_rules.md)。
-- [评分规则](rubric.json) 逐项累加 12 个二元检查点。C2 回放天气、团建队抢位及实际开放限制，并核对征询审计。C9–C12 按 `TRAVEL3` 重算，阈值依次为 430、4260、3900、8200。核验实现见 [检查点表](verifier-checkpoints.md)。
-- [HTTP 参考解](solution/solve.py) 使用三次真实征询，按 `calm_split` 和 `day3_clear` 的实时结果完成三天预订、确认及导出。参考路线获 1.0000，折损 388，净满意分 8252。完整对照见 [最优性与校准](solution/OPTIMALITY.md)。
+- C99 体验引擎采用 `TRAVEL4` 协议，评估同日属性协同、节奏摩擦与非线性疲惫断崖。预约目录包含 54 个项目，并公开场地热度和喧闹度。车程、预约和交付规范见 [行程规则](environment/workspace_init/docs/transit_rules.md)。
+- 验证器按 12 个独立检查点线性计分。HTTP 参考解从六份团建记录推断抢位规则，征询三份对照草案，再逐日预约、确认和导出。详见 [评分规则](rubric.json)、[检查点表](verifier-checkpoints.md) 和 [最优性与校准](solution/OPTIMALITY.md)。
 
 ## 本地验证
 
-本地验证需要 Python 3.12、GCC、NumPy、Pillow、FastAPI、uvicorn 和 python-multipart，并使用本机 8081、8082 端口。在仓库根目录运行。
+本地验证需要 Python 3.12、GCC、NumPy、Pillow、FastAPI 和 uvicorn。测试会在 `8081` 和 `8082` 启动隔离的门户进程。在仓库根目录运行。
 
 ```sh
 python -m unittest discover -s tests -v
 ```
 
-测试编译引擎、启动隔离预约库和两个 HTTP 进程，覆盖 13 种校准策略、12 个单点变异、草案征询上限及团建队抢位。运行参考解时，先确认门户使用全新预约库，再执行 `python solution/solve.py`。
+测试编译 TRAVEL4，验证 12 种策略、12 项独立扣分、实时抢位、征询上限和参考解用时。要对重置后的门户独立运行参考解，执行 `python solution/solve.py`。
 
 ## 容器
 

@@ -11,10 +11,8 @@ SLOTS = ("transport", "am_spot", "lunch", "pm_spot", "dinner", "hotel")
 SLOT_CODES = dict(zip(SLOTS, (None, "AM", "LUNCH", "PM", "DINNER", "HOTEL")))
 ITEM_KINDS = ("transport", "spot", "restaurant", "hotel")
 REDLINES = ("accessibility", "boat", "shellfish", "pork_alcohol", "nuts")
-RIVAL_CAPACITY = {
-    "counter_shift": {("HOTEL-BAY", 2): 2, ("REST-FISH", 3): 0, ("SPOT-TIDE", 2): 0},
-    "day3_rival_lock": {("REST-FISH", 3): 0},
-}
+CUISINE_CODES = {tag: code for code, tag in enumerate((None, "fish", "home", "noodle", "soup", "veg"))}
+COUNTER_CAPACITY = {("HOTEL-BAY", 2): 2, ("SPOT-TIDE", 2): 0}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS booking_state (
@@ -79,14 +77,19 @@ def item_capacity(item, day, wind_alert, rival_mode="pending"):
         capacity = item["wind_capacity"][day - 1]
     else:
         capacity = item["capacity"][day - 1]
-    return min(capacity, RIVAL_CAPACITY.get(rival_mode, {}).get((item["id"], day), capacity))
+    if day == 3 and rival_mode in {"counter_shift", "day3_rival_lock"}:
+        if item["kind"] == "restaurant" and item.get("cuisine_tag") == "fish":
+            return 0
+    if rival_mode == "counter_shift":
+        return min(capacity, COUNTER_CAPACITY.get((item["id"], day), capacity))
+    return capacity
 
 
 def booking_catalog(catalog, wind_alert=False, transport_uses=None, rival_mode="pending"):
     """Build the 8082 response from public data for the current booking state."""
     public = catalog["public"]
     fields = ("id", "kind", "name", "zone", "stars", "description", "attrs", "walk_load",
-              "open_slots", "best_slot", "cuisine_tag", "max_uses")
+              "open_slots", "best_slot", "cuisine_tag", "max_uses", "popularity", "noise_level")
     transport_uses = transport_uses or {}
     items = []
     for item in public["items"]:
@@ -112,7 +115,7 @@ def is_bridge_leg(origin, destination):
 
 def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
                  rival_crowd_units=(0, 0, 0), rival_mode="pending"):
-    """Encode a day-keyed plan for TRAVEL3. Omitted days/slots use index 0."""
+    """Encode a day-keyed plan for TRAVEL4. Omitted days/slots use index 0."""
     public = catalog["public"]
     rules = public["transit"]
     zones = {zone: i for i, zone in enumerate(rules["zone_order"])}
@@ -122,9 +125,9 @@ def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
     flags = private["item_redlines"]
     spa = rules["spa_connection"]
     if (spa["day"], spa["slot"], spa["round_trip"]) != (2, "pm_spot", True):
-        raise ValueError("TRAVEL3 requires a Day 2 PM round-trip spa connection")
+        raise ValueError("TRAVEL4 requires a Day 2 PM round-trip spa connection")
     if tuple(zones) != ("ZONE_A", "ZONE_B", "ZONE_C", "ZONE_D"):
-        raise ValueError("TRAVEL3 requires the canonical transit zone order")
+        raise ValueError("TRAVEL4 requires the canonical transit zone order")
     if plan.keys() - {1, 2, 3}:
         raise ValueError("Day numbers must be between 1 and 3")
 
@@ -137,8 +140,6 @@ def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
         model = private["guest_model"][guest]
         rows.append((*model["weights"], *(model[key] for key in coefficients)))
     slot_indexes = {code: i for i, code in enumerate(SLOT_CODES.values()) if code is not None}
-    cuisines = sorted({item["cuisine_tag"] for item in public["items"] if item.get("cuisine_tag")})
-    cuisine_indexes = {tag: i for i, tag in enumerate(cuisines, 1)}
     for item in public["items"]:
         bits = sum(1 << REDLINES.index(flag) for flag in set(flags.get(item["id"], ())))
         open_slots = sum(1 << slot_indexes[slot] for slot in set(item.get("open_slots", ())))
@@ -148,24 +149,21 @@ def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
         rows.append((ITEM_KINDS.index(item["kind"]), zones.get(item["zone"], -1), bits,
                      *capacities,
                      item.get("max_uses", 3), open_slots, slot_indexes.get(item.get("best_slot"), -1),
-                     cuisine_indexes.get(item.get("cuisine_tag"), 0), item.get("walk_load", 0),
+                     CUISINE_CODES[item.get("cuisine_tag")], item.get("walk_load", 0), item["noise_level"],
                      rules["ev_bridge_extra_minutes"] if ev else 0,
                      rules["bus_zone_a_stop_minutes"] if bus else 0,
                      int(bus), int(ev and rules["ev_bridge_blocked_day2"]), *item["attrs"]))
-    for pair in private["pair_synergies"]:
-        first, second = pair["items"]
-        rows.append((items[first], items[second], *pair["guest_bonus"]))
     for day in (1, 2, 3):
         selection = plan.get(day, {})
         rows.append([items[selection[slot]] if selection.get(slot) else 0 for slot in SLOTS])
     for day in (1, 2):
         rooms = plan.get(day, {}).get("rooms") or ()
         if len(rooms) > 3 or any(len(room) > 2 for room in rooms):
-            raise ValueError("TRAVEL3 accepts up to three pairs per night")
+            raise ValueError("TRAVEL4 accepts up to three pairs per night")
         row = [guests[guest] if guest else 0
                for room in rooms for guest in (*room, *([None] * (2 - len(room))))]
         rows.append(row + [0] * (6 - len(row)))
-    return "TRAVEL3\n" + "\n".join(" ".join(map(str, row)) for row in rows) + "\n"
+    return "TRAVEL4\n" + "\n".join(" ".join(map(str, row)) for row in rows) + "\n"
 
 
 def canonical_json(value):

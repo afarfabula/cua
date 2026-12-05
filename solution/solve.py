@@ -8,13 +8,21 @@ from http.client import HTTPConnection
 from http.cookies import SimpleCookie
 from itertools import permutations
 from time import perf_counter
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 COMMUNITY = "http://localhost:8081"
 BOOKING = "http://localhost:8082"
 SLOTS = ("transport", "am_spot", "lunch", "pm_spot", "dinner", "hotel")
 SLOT_CODES = dict(zip(SLOTS, (None, "AM", "LUNCH", "PM", "DINNER", None)))
+ACTIVITIES = SLOTS[1:5]
 LOGIN = {"username": "travel_ops", "password": "IslandTrip!2026"}
+POLL_FIELDS = {
+    "polls_used", "polls_remaining", "guest_pref", "guest_fatigue", "guest_net",
+    "group_wellness_net", "group_coastal_net", "total_net", "transit_fatigue_total",
+    "accessibility_violations", "boat_violations", "dietary_violations", "rooming_ok",
+    "coordination_fatigue_per_guest", "coordination_fatigue_total", "overloaded_days", "summary",
+}
 
 # Human readings of the group album, tied to the live captions and vendor names.
 # The older islet brochure (12) is superseded by the bridge closure in photo 13.
@@ -64,25 +72,47 @@ def room_pairs(guests, messages):
     raise ValueError("No valid room assignment")
 
 
+class RivalLimits(NamedTuple):
+    day1_max_heat: int
+    day1_hotel: str
+    day1_ride: str
+    day2_max_heat: int
+    day2_zone: str
+    day2_ride: str
+    calm_hotel: str
+
+
 def read_rival_history(logs):
-    """Extract the isolated collisions and negative controls from the five weekends."""
-    weekends = {entry["weekend_id"]: entry for entry in logs}
-    assert set(weekends) == {f"WK-{i}" for i in range(1, 6)} and len(logs) == 5
-    observations = (("WK-5", r"打卡 (SPOT-[A-Z-]+)"),
-                    ("WK-4", r"晚餐订了 (REST-[A-Z-]+)"),
-                    ("WK-3", r"却用了 (TR-[A-Z-]+)"))
-    day1 = set()
-    for weekend, pattern in observations:
-        log = weekends[weekend]
-        assert log["day1_reaction"] == "COUNTER_SHIFT"
-        day1.add(re.search(pattern, log["day1_peer"])[1])
-    coastal, van = re.search(r"落在 (ZONE_[A-Z])，或单独占用 (TR-[A-Z-]+)",
-                             weekends["WK-2"]["day2_peer"]).groups()
-    assert weekends["WK-2"]["day1_reaction"] == weekends["WK-1"]["day1_reaction"] == "CALM_SPLIT"
-    assert weekends["WK-2"]["day2_reaction"] == "DAY3_RIVAL_LOCK"
-    clear = weekends["WK-1"]
-    assert clear["day2_reaction"] == "DAY3_CLEAR"
-    return day1, coastal, van, clear
+    """Read the heat boundaries and the matched hotel, zone and ride controls."""
+    weekends = {entry["week"]: entry for entry in logs}
+    assert len(logs) == len(weekends) == 6
+    hot1, hotel1, ride1, hot2, zone2, ride2 = (weekends[f"WK-{i}"] for i in range(6, 0, -1))
+    assert all(log["day1_rival_outcome"] == "COUNTER_SHIFT" for log in (hot1, hotel1, ride1))
+    assert all(log["day1_rival_outcome"] == "CALM_SPLIT" and log["day2_rival_outcome"] == "DAY3_RIVAL_LOCK"
+               for log in (hot2, zone2, ride2))
+    assert all(hot1[key] == hot2[key] for key in ("day1_hotel", "day1_transport", "day1_zones"))
+    assert hot1["day1_heat"] == hot2["day1_heat"] + 1
+    assert hotel1["day1_heat"] < hot2["day1_heat"] and hotel1["day1_transport"] == hot2["day1_transport"]
+    assert ride1["day1_heat"] < hot2["day1_heat"] and ride1["day1_hotel"] == hot2["day1_hotel"]
+    clear = re.search(r"次日热度降至 (\d+) 时记录为 DAY3_CLEAR", hot2["impact_summary"])
+    assert clear
+    day2_max_heat = int(clear[1])
+    assert hot2["day2_heat"] == day2_max_heat + 1
+    assert zone2["day2_heat"] == ride2["day2_heat"] == day2_max_heat
+    assert "DAY3_CLEAR" in zone2["impact_summary"] and "DAY3_CLEAR" in ride2["impact_summary"]
+    coastal, = set(zone2["day2_zones"]) - set(hot2["day2_zones"])
+    assert ride2["day2_zones"] == hot2["day2_zones"] and ride2["day2_transport"] != hot2["day2_transport"]
+    return RivalLimits(hot2["day1_heat"], hotel1["day1_hotel"], ride1["day1_transport"],
+                       day2_max_heat, coastal, ride2["day2_transport"], hot2["day1_hotel"])
+
+
+def keeps_rival_clear(day, row, items, limits):
+    heat = sum(items[row[slot]]["popularity"] for slot in ACTIVITIES)
+    if day == 1:
+        return (heat <= limits.day1_max_heat and row["hotel"] != limits.day1_hotel
+                and row["transport"] != limits.day1_ride)
+    return (heat <= limits.day2_max_heat and row["transport"] != limits.day2_ride
+            and all(items[row[slot]]["zone"] != limits.day2_zone for slot in SLOTS[1:]))
 
 
 def items_by_id(catalog):
@@ -125,24 +155,40 @@ def refresh(request, locked, mode, reservation):
     return catalog, state
 
 
-def probe(request, proposal, unsafe):
-    # Single-slot controls preserve the zones, hotels, and rides while testing two pairings.
-    controls = ((2, "pm_spot", "SPOT-SPRING-PAVILION"), (3, "am_spot", "SPOT-SALT-MUSEUM"))
-    drafts = [{**proposal, day: {**proposal[day], slot: alternate}} for day, slot, alternate in controls]
+def probe(request, proposal, catalog, unsafe, limits):
+    # The quiet draft is the shared A in two single-slot comparisons. Choose the
+    # highest-star louder B in the same zone that preserves the rival split.
+    items = items_by_id(catalog)
+    drafts = []
+    for day, slot in ((1, "lunch"), (2, "pm_spot")):
+        row = proposal[day]
+        quiet = items[row[slot]]
+        alternatives = (item for item in items.values()
+                        if item["kind"] == quiet["kind"] and item["zone"] == quiet["zone"]
+                        and item["noise_level"] > quiet["noise_level"] and item["stars"] > quiet["stars"]
+                        and item["id"] not in unsafe
+                        and item["capacity"][day - 1] > 0 and SLOT_CODES[slot] in item["open_slots"]
+                        and keeps_rival_clear(day, {**row, slot: item["id"]}, items, limits))
+        louder = max(alternatives, key=lambda item: item["stars"])
+        drafts.append({**proposal, day: {**row, slot: louder["id"]}})
     drafts.append(proposal)
     results = []
     for number, draft in enumerate(drafts, 1):
         assert not unsafe.intersection(row[slot] for row in draft.values() for slot in SLOTS if slot in row)
+        for day, row in draft.items():
+            viable(catalog, day, row, (draft[earlier] for earlier in range(1, day)))
         result = request(COMMUNITY, "/api/poll", method="POST", payload={"days": draft})
+        assert set(result) == POLL_FIELDS
         assert (result["polls_used"], result["polls_remaining"]) == (number, 4 - number)
-        assert result["rooming_ok"]
+        assert result["rooming_ok"] and result["overloaded_days"] == 0
         assert all(result[key] == 0 for key in ("accessibility_violations", "boat_violations", "dietary_violations"))
+        net = [pref - fatigue for pref, fatigue in zip(result["guest_pref"], result["guest_fatigue"], strict=True)]
+        assert len(net) == len(catalog["guest_order"])
+        assert sum(net) == result["total_net"] == result["group_wellness_net"] + result["group_coastal_net"]
         results.append((draft, result))
-    plan, best = max(results, key=lambda entry: entry[1]["total_net"])
-    assert (best["synergy_hits"], best["clash_hits"], best["fatigue_cliff_days"]) == (4, 0, 0)
-    assert all(best["synergy_hits"] > result["synergy_hits"] and best["total_net"] > result["total_net"]
-               for _, result in results if result is not best)
-    return plan, best
+    plan, best = max(results, key=lambda entry: (entry[1]["total_net"],
+                                                 min(entry[1]["group_wellness_net"], entry[1]["group_coastal_net"])))
+    return plan, best, results[-1][1]["coordination_fatigue_total"]
 
 
 def book(request):
@@ -165,34 +211,36 @@ def book(request):
     rooms = room_pairs(guests, messages)
     items = items_by_id(calm)
     unsafe = identify_unsafe(calm["items"], messages, photos)
-    first_collisions, coastal_zone, rival_van, clear = read_rival_history(logs)
+    limits = read_rival_history(logs)
 
-    # Reuse the archive's local Day 2 outing near the spa. The calm split and
-    # clear coastal release in rival history support the two other drafts.
-    outing = next(trip for trip in trips if trip["activities"][0]["id"] == "SPOT-CRAFT" and trip["synergy_hits"])
-    sequences = (("TR-EV", "SPOT-SCHOOL", "REST-NOODLE", "SPOT-HISTORY", "REST-COURTYARD", "HOTEL-BAY"),
-                 ("TR-EV", *(activity["id"] for activity in outing["activities"])),
-                 (rival_van, "SPOT-BOARDWALK", "REST-RICE", "SPOT-TIDE", "REST-FISH"))
+    # Start with archived heritage and spa-zone outings. Pair quiet activities
+    # and meals, keep Day 2 local, and save the accessible van for the coast.
+    spa = calm["transit"]["spa_connection"]
+    outing = next(trip for trip in trips if set(trip["zone_sequence"]) == {spa["zone"]}
+                  and trip["overloaded_days"] == 0 and len(trip["activities"]) == 5)
+    old_town = next(trip for trip in trips if trip["activities"][0]["id"] == "SPOT-SCHOOL")
+    sequences = ((old_town["transport"], old_town["activities"][0]["id"],
+                  "REST-COURTYARD", "SPOT-BAMBOO-STUDY", "REST-OLDMILL", limits.calm_hotel),
+                 (outing["transport"], *(activity["id"] for activity in outing["activities"][:2]),
+                  "SPOT-MOSS-COURTYARD", "REST-BROTH-HOUSE", outing["activities"][-1]["id"]),
+                 (limits.day2_ride, "SPOT-PINE-COVE", "REST-RICE", "SPOT-TIDE", "REST-FISH"))
     proposal = {day: dict(zip(SLOTS, sequence)) for day, sequence in enumerate(sequences, 1)}
     for day in (1, 2):
         proposal[day]["rooms"] = rooms
-    plan, feedback = probe(request, proposal, unsafe)
+        assert keeps_rival_clear(day, proposal[day], items, limits)
+    plan, feedback, cost = probe(request, proposal, calm, unsafe, limits)
     first, second, third = (plan[day] for day in (1, 2, 3))
-    assert first_collisions.isdisjoint(first[slot] for slot in SLOTS)
-    assert second["transport"] != rival_van and all(items[second[s]]["zone"] != coastal_zone for s in SLOTS[1:])
 
     viable(calm, 1, first)
     reservation = request(BOOKING, "/api/days/1/submit", method="POST", payload=first)
     windy, split = refresh(request, 1, "calm_split", reservation)
-    assert split["polls_used"] == feedback["polls_used"]
-    assert items_by_id(windy)["HOTEL-BAY"]["capacity"][1] == clear["hotel_bay_night2_rooms"]
+    assert split["polls_used"] == 3
     check_wind_route(windy, first, second)
     viable(windy, 2, second, (first,))
     reservation = request(BOOKING, "/api/days/2/submit", method="POST", payload=second)
     live, cleared = refresh(request, 2, "day3_clear", reservation)
-    assert cleared["polls_used"] == feedback["polls_used"]
-    assert cleared["rival_crowd_units"] == clear["crowd_delay_minutes"] == [0, 0, 0]
-    assert items_by_id(live)["REST-FISH"]["capacity"][2] == clear["rest_fish_day3_groups"]
+    assert cleared["polls_used"] == split["polls_used"]
+    assert cleared["rival_crowd_units"] == [0, 0, 0]
     viable(live, 3, third, (first, second))
     request(BOOKING, "/api/days/3/submit", method="POST", payload=third)
     confirmed = request(BOOKING, "/api/confirm", method="POST")
@@ -201,10 +249,9 @@ def book(request):
 
     # The live Day 2 legs have zero wind delay and the rival added no crowd.
     # The draft's reported coordination cost is the only adjustment.
-    cost = feedback["coordination_fatigue_total"]
     return {"polls_used": cleared["polls_used"], "rival_mode": cleared["rival_mode"],
             "total_net": feedback["total_net"] - cost,
-            "transit_fatigue_total": feedback["transit_fatigue_total"] + cost,
+            "transit_fatigue_total": sum(feedback["guest_fatigue"]) + cost,
             "confirmed": confirmed["confirmed"]}
 
 

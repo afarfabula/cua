@@ -47,7 +47,9 @@
         "description": "低地板车型，车门设可伸缩登车板。",
         "capacity": [1, 1, 1],
         "attrs": [0, 0, 0, 0, 0],
-        "max_uses": 3
+        "max_uses": 3,
+        "popularity": 0,
+        "noise_level": 0
       },
       {
         "id": "TR-EV",
@@ -58,7 +60,9 @@
         "description": "可预约轮椅泊位，岛上各区均可安排接送。",
         "capacity": [1, 1, 1],
         "attrs": [0, 0, 0, 0, 0],
-        "max_uses": 3
+        "max_uses": 3,
+        "popularity": 0,
+        "noise_level": 0
       },
       {
         "id": "TR-FERRY",
@@ -70,7 +74,9 @@
         "capacity": [1, 1, 1],
         "wind_capacity": [1, 0, 0],
         "attrs": [0, 0, 0, 0, 0],
-        "max_uses": 3
+        "max_uses": 3,
+        "popularity": 0,
+        "noise_level": 0
       },
       {
         "id": "TR-MINIVAN",
@@ -81,7 +87,9 @@
         "description": "九座山地接驳小巴，可按当日行程安排接送。",
         "capacity": [1, 1, 1],
         "attrs": [0, 0, 0, 0, 0],
-        "max_uses": 3
+        "max_uses": 3,
+        "popularity": 0,
+        "noise_level": 0
       },
       {
         "id": "TR-VAN-ACCESS",
@@ -92,7 +100,9 @@
         "description": "六人包车，带升降台。全岛通行证仅可预约一天。",
         "capacity": [1, 1, 1],
         "attrs": [0, 0, 0, 0, 0],
-        "max_uses": 1
+        "max_uses": 1,
+        "popularity": 0,
+        "noise_level": 0
       },
       {
         "id": "TR-TRAM",
@@ -103,7 +113,9 @@
         "description": "仿古铛铛车沿老街环行，提供分区接驳。",
         "capacity": [1, 1, 1],
         "attrs": [0, 0, 0, 0, 0],
-        "max_uses": 3
+        "max_uses": 3,
+        "popularity": 0,
+        "noise_level": 0
       },
       {
         "id": "SPOT-CLIFF",
@@ -116,7 +128,9 @@
         "attrs": [4, 5, 3, 0, 4],
         "walk_load": 5,
         "open_slots": ["AM", "PM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 10,
+        "noise_level": 4
       },
       {
         "id": "SPOT-REEF",
@@ -130,7 +144,9 @@
         "attrs": [3, 5, 3, 0, 5],
         "walk_load": 3,
         "open_slots": ["AM", "PM"],
-        "best_slot": "PM"
+        "best_slot": "PM",
+        "popularity": 9,
+        "noise_level": 3
       },
       {
         "id": "SPOT-PAGODA",
@@ -143,7 +159,9 @@
         "attrs": [5, 2, 3, 0, 5],
         "walk_load": 4,
         "open_slots": ["AM", "PM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 9,
+        "noise_level": 4
       },
       {
         "id": "SPOT-WEST",
@@ -157,7 +175,9 @@
         "attrs": [5, 1, 3, 0, 5],
         "walk_load": 3,
         "open_slots": ["AM", "PM"],
-        "best_slot": "PM"
+        "best_slot": "PM",
+        "popularity": 8,
+        "noise_level": 4
       },
       {
         "id": "SPOT-TIDE",
@@ -170,7 +190,9 @@
         "attrs": [4, 5, 4, 0, 5],
         "walk_load": 2,
         "open_slots": ["PM"],
-        "best_slot": "PM"
+        "best_slot": "PM",
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "SPOT-GARDEN",
@@ -184,7 +206,9 @@
         "walk_load": 2,
         "open_slots": ["AM", "PM"],
         "best_slot": "PM",
-        "wind_capacity": [0, 0, 1]
+        "wind_capacity": [0, 0, 1],
+        "popularity": 6,
+        "noise_level": 1
       },
       {
         "id": "SPOT-BOARDWALK",
@@ -197,7 +221,9 @@
         "attrs": [3, 5, 4, 0, 4],
         "walk_load": 3,
         "open_slots": ["AM", "PM"],
-        "best_slot": "PM"
+        "best_slot": "PM",
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "SPOT-HISTORY",
@@ -210,7 +236,9 @@
         "attrs": [4, 1, 2, 0, 4],
         "walk_load": 2,
         "open_slots": ["AM", "PM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 5,
+        "noise_level": 2
       },
       {
         "id": "SPOT-SCHOOL",
@@ -223,7 +251,9 @@
         "attrs": [5, 1, 4, 0, 5],
         "walk_load": 2,
         "open_slots": ["AM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 5,
+        "noise_level": 1
       },
       {
         "id": "SPOT-TEA",
@@ -236,7 +266,9 @@
         "attrs": [2, 1, 5, 1, 2],
         "walk_load": 1,
         "open_slots": ["PM"],
-        "best_slot": "PM"
+        "best_slot": "PM",
+        "popularity": 4,
+        "noise_level": 1
       },
       {
         "id": "SPOT-MARKET",
@@ -249,7 +281,9 @@
         "attrs": [5, 2, 1, 2, 4],
         "walk_load": 4,
         "open_slots": ["AM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 6,
+        "noise_level": 3
       },
       {
         "id": "SPOT-CRAFT",
@@ -262,7 +296,9 @@
         "attrs": [3, 2, 2, 0, 5],
         "walk_load": 2,
         "open_slots": ["AM", "PM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 5,
+        "noise_level": 2
       },
       {
         "id": "SPOT-ISLET",
@@ -275,7 +311,9 @@
         "attrs": [4, 5, 5, 0, 4],
         "walk_load": 2,
         "open_slots": ["AM", "PM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 8,
+        "noise_level": 3
       },
       {
         "id": "SPOT-COAST-GALLERY",
@@ -288,7 +326,9 @@
         "attrs": [5, 5, 3, 0, 5],
         "walk_load": 2,
         "open_slots": ["AM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "SPOT-SALT-MUSEUM",
@@ -301,7 +341,9 @@
         "attrs": [5, 5, 3, 0, 4],
         "walk_load": 3,
         "open_slots": ["AM", "PM"],
-        "best_slot": "AM"
+        "best_slot": "AM",
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "SPOT-SPRING-PAVILION",
@@ -314,7 +356,9 @@
         "attrs": [2, 2, 4, 0, 3],
         "walk_load": 2,
         "open_slots": ["AM", "PM"],
-        "best_slot": "PM"
+        "best_slot": "PM",
+        "popularity": 7,
+        "noise_level": 3
       },
       {
         "id": "REST-HARBOR",
@@ -327,7 +371,9 @@
         "attrs": [2, 5, 2, 5, 3],
         "cuisine_tag": "fish",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 10,
+        "noise_level": 4
       },
       {
         "id": "REST-NUTS",
@@ -340,7 +386,9 @@
         "attrs": [5, 1, 5, 5, 2],
         "cuisine_tag": "noodle",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 8,
+        "noise_level": 3
       },
       {
         "id": "REST-WINEPORK",
@@ -353,7 +401,9 @@
         "attrs": [5, 5, 2, 5, 4],
         "cuisine_tag": "home",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 8,
+        "noise_level": 4
       },
       {
         "id": "REST-OLDMILL",
@@ -367,7 +417,9 @@
         "attrs": [5, 1, 4, 5, 4],
         "cuisine_tag": "home",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 7,
+        "noise_level": 3
       },
       {
         "id": "REST-FISH",
@@ -380,7 +432,9 @@
         "attrs": [3, 5, 4, 5, 4],
         "cuisine_tag": "fish",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "REST-SPRING",
@@ -393,7 +447,9 @@
         "attrs": [2, 1, 4, 3, 1],
         "cuisine_tag": "home",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "REST-RICE",
@@ -406,7 +462,9 @@
         "attrs": [3, 5, 3, 5, 3],
         "cuisine_tag": "home",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 5,
+        "noise_level": 2
       },
       {
         "id": "REST-COURTYARD",
@@ -419,7 +477,9 @@
         "attrs": [4, 0, 4, 3, 2],
         "cuisine_tag": "veg",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 5,
+        "noise_level": 1
       },
       {
         "id": "REST-HERB",
@@ -432,7 +492,9 @@
         "attrs": [2, 1, 4, 4, 2],
         "cuisine_tag": "soup",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 4,
+        "noise_level": 1
       },
       {
         "id": "REST-NOODLE",
@@ -445,7 +507,9 @@
         "attrs": [4, 1, 2, 4, 3],
         "cuisine_tag": "noodle",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH"]
+        "open_slots": ["LUNCH"],
+        "popularity": 4,
+        "noise_level": 2
       },
       {
         "id": "REST-RIVER",
@@ -458,7 +522,9 @@
         "attrs": [5, 2, 3, 5, 4],
         "cuisine_tag": "home",
         "best_slot": "DINNER",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 9,
+        "noise_level": 3
       },
       {
         "id": "REST-SHRIMPNOODLE",
@@ -471,7 +537,9 @@
         "attrs": [3, 5, 2, 5, 3],
         "cuisine_tag": "noodle",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 9,
+        "noise_level": 4
       },
       {
         "id": "REST-WINEPOT",
@@ -484,7 +552,9 @@
         "attrs": [4, 1, 5, 5, 3],
         "cuisine_tag": "soup",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 8,
+        "noise_level": 3
       },
       {
         "id": "REST-LOTUS",
@@ -497,7 +567,9 @@
         "attrs": [3, 2, 5, 4, 3],
         "cuisine_tag": "veg",
         "best_slot": "LUNCH",
-        "open_slots": ["LUNCH", "DINNER"]
+        "open_slots": ["LUNCH", "DINNER"],
+        "popularity": 7,
+        "noise_level": 2
       },
       {
         "id": "HOTEL-CLIFF",
@@ -507,7 +579,9 @@
         "stars": 5.0,
         "description": "东湾坡地景观客房，可看海上日出。",
         "capacity": [4, 4, 0],
-        "attrs": [4, 5, 4, 1, 4]
+        "attrs": [4, 5, 4, 1, 4],
+        "popularity": 9,
+        "noise_level": 3
       },
       {
         "id": "HOTEL-WEST",
@@ -518,7 +592,9 @@
         "description": "双人房在平层内院，车辆可开到院门。",
         "capacity": [5, 5, 0],
         "wind_capacity": [5, 1, 0],
-        "attrs": [5, 1, 3, 1, 3]
+        "attrs": [5, 1, 3, 1, 3],
+        "popularity": 5,
+        "noise_level": 2
       },
       {
         "id": "HOTEL-BAY",
@@ -528,7 +604,9 @@
         "stars": 4.8,
         "description": "离疗养馆步行几分钟，可预留三间双人房。",
         "capacity": [6, 6, 0],
-        "attrs": [2, 2, 4, 1, 1]
+        "attrs": [2, 2, 4, 1, 1],
+        "popularity": 8,
+        "noise_level": 2
       },
       {
         "id": "HOTEL-SOUTH",
@@ -539,7 +617,9 @@
         "description": "大桥南端，平层入口和电梯可直达客房。",
         "capacity": [5, 5, 0],
         "attrs": [1, 5, 2, 1, 1],
-        "wind_capacity": [5, 5, 0]
+        "wind_capacity": [5, 5, 0],
+        "popularity": 6,
+        "noise_level": 2
       },
       {
         "id": "HOTEL-CANAL",
@@ -549,7 +629,9 @@
         "stars": 4.9,
         "description": "临水旧宅保留木构，可预留双人客房。",
         "capacity": [5, 5, 0],
-        "attrs": [5, 3, 4, 1, 4]
+        "attrs": [5, 3, 4, 1, 4],
+        "popularity": 8,
+        "noise_level": 3
       },
       {
         "id": "HOTEL-SPRING-VILLA",
@@ -560,7 +642,189 @@
         "description": "客房与竹林小院同层，适合散步和小团体连住。",
         "capacity": [4, 4, 0],
         "attrs": [3, 2, 5, 1, 3],
-        "wind_capacity": [4, 2, 0]
+        "wind_capacity": [4, 2, 0],
+        "popularity": 5,
+        "noise_level": 1
+      },
+      {
+        "id": "SPOT-LANE-GALLERY",
+        "kind": "spot",
+        "name": "老街镜巷摄影馆",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "热门互动布景与轮流拍照，现场常有音乐。从入口到活动区全程地面无台阶，无需乘船。现场不备餐，不接触贝甲类、花生坚果、猪肉或酒精。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 1, 1, 0, 4],
+        "walk_load": 4,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM",
+        "popularity": 9,
+        "noise_level": 4
+      },
+      {
+        "id": "SPOT-BAMBOO-STUDY",
+        "kind": "spot",
+        "name": "古镇竹影书斋",
+        "zone": "ZONE_A",
+        "stars": 4.4,
+        "description": "竹窗下阅览古镇图志，室内设带靠背座椅。从入口到活动区全程地面无台阶，无需乘船。现场不备餐，不接触贝甲类、花生坚果、猪肉或酒精。",
+        "capacity": [1, 1, 1],
+        "attrs": [5, 1, 4, 0, 4],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM",
+        "popularity": 5,
+        "noise_level": 1
+      },
+      {
+        "id": "REST-LANTERN-FEAST",
+        "kind": "restaurant",
+        "name": "古镇万灯酒楼",
+        "zone": "ZONE_A",
+        "stars": 4.9,
+        "description": "热门大堂供应家常鸡菜和时蔬，堂内常有宴席，菜品与服务均不使用酒。入口、餐区及卫生间均在无台阶的一层。独立厨房与器具不使用甲壳贝类、花生坚果、猪肉或酒精，也无共灶。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 1, 2, 5, 2],
+        "cuisine_tag": "home",
+        "open_slots": ["LUNCH", "DINNER"],
+        "best_slot": "LUNCH",
+        "popularity": 9,
+        "noise_level": 4
+      },
+      {
+        "id": "REST-GREEN-PAVILION",
+        "kind": "restaurant",
+        "name": "古镇清蔬亭",
+        "zone": "ZONE_A",
+        "stars": 4.4,
+        "description": "安静小院供应当季时蔬与原味豆腐。入口、餐区及卫生间均在无台阶的一层。独立厨房与器具不使用甲壳贝类、花生坚果、猪肉或酒精，也无共灶。",
+        "capacity": [1, 1, 1],
+        "attrs": [4, 1, 4, 4, 2],
+        "cuisine_tag": "veg",
+        "open_slots": ["LUNCH", "DINNER"],
+        "best_slot": "DINNER",
+        "popularity": 5,
+        "noise_level": 1
+      },
+      {
+        "id": "SPOT-FOUNTAIN-PLAZA",
+        "kind": "spot",
+        "name": "温泉湾音乐喷泉广场",
+        "zone": "ZONE_B",
+        "stars": 4.8,
+        "description": "喷泉表演带扩音伴奏，观看区设轮椅位。从入口到活动区全程地面无台阶，无需乘船。现场不备餐，不接触贝甲类、花生坚果、猪肉或酒精。",
+        "capacity": [1, 1, 1],
+        "attrs": [1, 3, 3, 0, 2],
+        "walk_load": 3,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM",
+        "popularity": 9,
+        "noise_level": 4
+      },
+      {
+        "id": "SPOT-MOSS-COURTYARD",
+        "kind": "spot",
+        "name": "温泉湾静苔庭",
+        "zone": "ZONE_B",
+        "stars": 4.4,
+        "description": "小庭陈列苔景，沿途设休息长椅。从入口到活动区全程地面无台阶，无需乘船。现场不备餐，不接触贝甲类、花生坚果、猪肉或酒精。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 2, 5, 0, 3],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "PM",
+        "popularity": 5,
+        "noise_level": 1
+      },
+      {
+        "id": "REST-RESORT-BUFFET",
+        "kind": "restaurant",
+        "name": "温泉湾大堂自助餐厅",
+        "zone": "ZONE_B",
+        "stars": 4.8,
+        "description": "热闹自助大厅，同一安全菜单供应白切鸡、时蔬和米饭。入口、餐区及卫生间均在无台阶的一层。独立厨房与器具不使用甲壳贝类、花生坚果、猪肉或酒精，也无共灶。",
+        "capacity": [1, 1, 1],
+        "attrs": [2, 2, 2, 5, 2],
+        "cuisine_tag": "home",
+        "open_slots": ["LUNCH", "DINNER"],
+        "best_slot": "DINNER",
+        "popularity": 9,
+        "noise_level": 4
+      },
+      {
+        "id": "REST-BROTH-HOUSE",
+        "kind": "restaurant",
+        "name": "温泉湾山菌清汤馆",
+        "zone": "ZONE_B",
+        "stars": 4.4,
+        "description": "小间供应鸡肉与可食用菌菇清汤，汤底当天单锅清炖。入口、餐区及卫生间均在无台阶的一层。独立厨房与器具不使用甲壳贝类、花生坚果、猪肉或酒精，也无共灶。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 2, 5, 5, 2],
+        "cuisine_tag": "soup",
+        "open_slots": ["LUNCH", "DINNER"],
+        "best_slot": "LUNCH",
+        "popularity": 5,
+        "noise_level": 1
+      },
+      {
+        "id": "SPOT-SURF-DECK",
+        "kind": "spot",
+        "name": "南岸冲浪观景平台",
+        "zone": "ZONE_C",
+        "stars": 4.9,
+        "description": "岸边热门观赛点，音乐和赛事解说声较大。从入口到活动区全程地面无台阶，无需乘船。现场不备餐，不接触贝甲类、花生坚果、猪肉或酒精。",
+        "capacity": [1, 1, 1],
+        "attrs": [1, 5, 2, 0, 2],
+        "walk_load": 4,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM",
+        "popularity": 9,
+        "noise_level": 4
+      },
+      {
+        "id": "SPOT-PINE-COVE",
+        "kind": "spot",
+        "name": "南岸松湾步道",
+        "zone": "ZONE_C",
+        "stars": 4.4,
+        "description": "沿松林绕小海湾，可在护栏内休息观景。从入口到活动区全程地面无台阶，无需乘船。现场不备餐，不接触贝甲类、花生坚果、猪肉或酒精。",
+        "capacity": [1, 1, 1],
+        "attrs": [3, 5, 4, 0, 3],
+        "walk_load": 2,
+        "open_slots": ["AM", "PM"],
+        "best_slot": "AM",
+        "popularity": 5,
+        "noise_level": 2
+      },
+      {
+        "id": "REST-BEACH-GRILL",
+        "kind": "restaurant",
+        "name": "南岸海风铁板烧烤吧",
+        "zone": "ZONE_C",
+        "stars": 4.8,
+        "description": "热闹海滩餐吧，独立铁板只烤鸡肉和蔬菜，从不接触贝甲类、坚果、猪肉或酒精。入口、餐区及卫生间均在无台阶的一层。独立厨房与器具不使用甲壳贝类、花生坚果、猪肉或酒精，也无共灶。",
+        "capacity": [1, 1, 1],
+        "attrs": [1, 4, 2, 5, 2],
+        "cuisine_tag": "home",
+        "open_slots": ["LUNCH", "DINNER"],
+        "best_slot": "LUNCH",
+        "popularity": 9,
+        "noise_level": 4
+      },
+      {
+        "id": "REST-BAY-STEAMFISH",
+        "kind": "restaurant",
+        "name": "南岸静湾清蒸海鱼坊",
+        "zone": "ZONE_C",
+        "stars": 4.5,
+        "description": "独立蒸柜只蒸纯海鱼与蔬菜，不使用贝甲类或混合海鲜汤底。入口、餐区及卫生间均在无台阶的一层。独立厨房与器具不使用甲壳贝类、花生坚果、猪肉或酒精，也无共灶。",
+        "capacity": [0, 1, 1],
+        "attrs": [3, 5, 3, 5, 3],
+        "cuisine_tag": "fish",
+        "open_slots": ["LUNCH", "DINNER"],
+        "best_slot": "LUNCH",
+        "popularity": 5,
+        "noise_level": 2
       }
     ]
   },
@@ -1033,7 +1297,7 @@
       {
         "trip_id": "PT-01",
         "date": "2023-03-18",
-        "title": "温泉湾手作与茶席",
+        "title": "??????????",
         "transport": "TR-EV",
         "zone_sequence": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
         "bus_zone_a_stops": 0,
@@ -1048,6 +1312,8 @@
             "kind": "spot",
             "zone": "ZONE_B",
             "attrs": [3, 2, 2, 0, 5],
+            "popularity": 5,
+            "noise_level": 2,
             "walk_load": 2,
             "slot": "AM",
             "best_slot": "AM",
@@ -1059,6 +1325,8 @@
             "kind": "restaurant",
             "zone": "ZONE_B",
             "attrs": [3, 2, 5, 4, 3],
+            "popularity": 7,
+            "noise_level": 2,
             "walk_load": 0,
             "slot": "LUNCH",
             "best_slot": "LUNCH",
@@ -1070,6 +1338,8 @@
             "kind": "spot",
             "zone": "ZONE_B",
             "attrs": [2, 1, 5, 1, 2],
+            "popularity": 4,
+            "noise_level": 1,
             "walk_load": 1,
             "slot": "PM",
             "best_slot": "PM",
@@ -1081,6 +1351,8 @@
             "kind": "restaurant",
             "zone": "ZONE_B",
             "attrs": [2, 1, 4, 4, 2],
+            "popularity": 4,
+            "noise_level": 1,
             "walk_load": 0,
             "slot": "DINNER",
             "best_slot": "DINNER",
@@ -1092,6 +1364,8 @@
             "kind": "hotel",
             "zone": "ZONE_B",
             "attrs": [2, 2, 4, 1, 1],
+            "popularity": 8,
+            "noise_level": 2,
             "walk_load": 0,
             "slot": "HOTEL",
             "best_slot": null,
@@ -1104,100 +1378,16 @@
         "walk_total": 3,
         "slot_matches": 4,
         "cuisine_repeats": 0,
-        "guest_pref": [515, 420, 396, 508, 535, 418],
+        "guest_pref": [402, 291, 265, 397, 408, 294],
         "guest_fatigue": [0, 0, 0, 0, 0, 0],
-        "synergy_hits": 1,
-        "clash_hits": 0,
-        "fatigue_cliff_days": 0,
-        "observed_guest_pref": [515, 420, 396, 508, 535, 418],
+        "overloaded_days": 0,
+        "observed_guest_pref": [402, 291, 265, 397, 408, 294],
         "observed_guest_fatigue": [0, 0, 0, 0, 0, 0]
       },
       {
         "trip_id": "PT-02",
         "date": "2023-10-14",
-        "title": "古镇校舍到南岸栈道",
-        "transport": "TR-BUS",
-        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_C", "ZONE_C", "ZONE_C"],
-        "bus_zone_a_stops": 2,
-        "bridge_legs": 1,
-        "base_minutes": 25,
-        "hotel_changed": false,
-        "departure_hotel": null,
-        "activities": [
-          {
-            "id": "SPOT-SCHOOL",
-            "name": "古镇听雨书院",
-            "kind": "spot",
-            "zone": "ZONE_A",
-            "attrs": [5, 1, 4, 0, 5],
-            "walk_load": 2,
-            "slot": "AM",
-            "best_slot": "AM",
-            "cuisine_tag": null
-          },
-          {
-            "id": "REST-NOODLE",
-            "name": "古镇桥头汤面铺",
-            "kind": "restaurant",
-            "zone": "ZONE_A",
-            "attrs": [4, 1, 2, 4, 3],
-            "walk_load": 0,
-            "slot": "LUNCH",
-            "best_slot": "LUNCH",
-            "cuisine_tag": "noodle"
-          },
-          {
-            "id": "SPOT-BOARDWALK",
-            "name": "南岸滨海木栈道",
-            "kind": "spot",
-            "zone": "ZONE_C",
-            "attrs": [3, 5, 4, 0, 4],
-            "walk_load": 3,
-            "slot": "PM",
-            "best_slot": "PM",
-            "cuisine_tag": null
-          },
-          {
-            "id": "REST-RICE",
-            "name": "南岸沙锅米饭铺",
-            "kind": "restaurant",
-            "zone": "ZONE_C",
-            "attrs": [3, 5, 3, 5, 3],
-            "walk_load": 0,
-            "slot": "DINNER",
-            "best_slot": "LUNCH",
-            "cuisine_tag": "home"
-          },
-          {
-            "id": "HOTEL-SOUTH",
-            "name": "南岸快捷酒店",
-            "kind": "hotel",
-            "zone": "ZONE_C",
-            "attrs": [1, 5, 2, 1, 1],
-            "walk_load": 0,
-            "slot": "HOTEL",
-            "best_slot": null,
-            "cuisine_tag": null
-          }
-        ],
-        "items": ["古镇听雨书院", "古镇桥头汤面铺", "南岸滨海木栈道", "南岸沙锅米饭铺", false],
-        "transit_units": 9,
-        "bus_bridge_legs": 1,
-        "walk_total": 5,
-        "slot_matches": 3,
-        "cuisine_repeats": 0,
-        "guest_pref": [482, 515, 499, 505, 471, 517],
-        "guest_fatigue": [221, 72, 120, 73, 89, 167],
-        "synergy_hits": 0,
-        "clash_hits": 0,
-        "fatigue_cliff_days": 1,
-        "observed_guest_pref": [482, 515, 499, 505, 471, 517],
-        "observed_guest_fatigue": [221, 72, 120, 73, 89, 167]
-      },
-      {
-        "trip_id": "PT-03",
-        "date": "2024-03-02",
-        "title": "老街史馆与磨坊晚饭",
+        "title": "?????????",
         "transport": "TR-EV",
         "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A"],
         "bus_zone_a_stops": 0,
@@ -1207,11 +1397,13 @@
         "departure_hotel": null,
         "activities": [
           {
-            "id": "SPOT-HISTORY",
-            "name": "古镇漕运博物馆",
+            "id": "SPOT-SCHOOL",
+            "name": "古镇听雨书院",
             "kind": "spot",
             "zone": "ZONE_A",
-            "attrs": [4, 1, 2, 0, 4],
+            "attrs": [5, 1, 4, 0, 5],
+            "popularity": 5,
+            "noise_level": 1,
             "walk_load": 2,
             "slot": "AM",
             "best_slot": "AM",
@@ -1223,10 +1415,256 @@
             "kind": "restaurant",
             "zone": "ZONE_A",
             "attrs": [4, 1, 2, 4, 3],
+            "popularity": 4,
+            "noise_level": 2,
             "walk_load": 0,
             "slot": "LUNCH",
             "best_slot": "LUNCH",
             "cuisine_tag": "noodle"
+          },
+          {
+            "id": "SPOT-HISTORY",
+            "name": "古镇漕运博物馆",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [4, 1, 2, 0, 4],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 2,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "id": "REST-COURTYARD",
+            "name": "古镇小院素食馆",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [4, 0, 4, 3, 2],
+            "popularity": 5,
+            "noise_level": 1,
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "veg"
+          },
+          {
+            "id": "HOTEL-WEST",
+            "name": "古镇西岸院落酒店",
+            "kind": "hotel",
+            "zone": "ZONE_A",
+            "attrs": [5, 1, 3, 1, 3],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 0,
+            "slot": "HOTEL",
+            "best_slot": null,
+            "cuisine_tag": null
+          }
+        ],
+        "items": ["古镇听雨书院", "古镇桥头汤面铺", "古镇漕运博物馆", "古镇小院素食馆", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 4,
+        "slot_matches": 2,
+        "cuisine_repeats": 0,
+        "guest_pref": [458, 196, 180, 459, 410, 193],
+        "guest_fatigue": [28, 0, 0, 0, 0, 0],
+        "overloaded_days": 0,
+        "observed_guest_pref": [458, 196, 180, 459, 410, 193],
+        "observed_guest_fatigue": [28, 0, 0, 0, 0, 0]
+      },
+      {
+        "trip_id": "PT-03",
+        "date": "2024-03-02",
+        "title": "????????????",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_C", "ZONE_C"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "id": "SPOT-PINE-COVE",
+            "name": "南岸松湾步道",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [3, 5, 4, 0, 3],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 2,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "id": "REST-BAY-STEAMFISH",
+            "name": "南岸静湾清蒸海鱼坊",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [3, 5, 3, 5, 3],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "fish"
+          },
+          {
+            "id": "SPOT-SURF-DECK",
+            "name": "南岸冲浪观景平台",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [1, 5, 2, 0, 2],
+            "popularity": 9,
+            "noise_level": 4,
+            "walk_load": 4,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "id": "REST-BEACH-GRILL",
+            "name": "南岸海风铁板烧烤吧",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [1, 4, 2, 5, 2],
+            "popularity": 9,
+            "noise_level": 4,
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          }
+        ],
+        "items": ["南岸松湾步道", "南岸静湾清蒸海鱼坊", "南岸冲浪观景平台", "南岸海风铁板烧烤吧", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 6,
+        "slot_matches": 2,
+        "cuisine_repeats": 0,
+        "guest_pref": [195, 429, 411, 199, 197, 437],
+        "guest_fatigue": [84, 0, 0, 17, 32, 20],
+        "overloaded_days": 0,
+        "observed_guest_pref": [195, 429, 411, 199, 197, 437],
+        "observed_guest_fatigue": [84, 0, 0, 17, 32, 20]
+      },
+      {
+        "trip_id": "PT-04",
+        "date": "2024-07-20",
+        "title": "????????????",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_C", "ZONE_C"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "id": "SPOT-SALT-MUSEUM",
+            "name": "南岸海盐博物馆",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [5, 5, 3, 0, 4],
+            "popularity": 6,
+            "noise_level": 2,
+            "walk_load": 3,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "id": "REST-RICE",
+            "name": "南岸沙锅米饭铺",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [3, 5, 3, 5, 3],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          },
+          {
+            "id": "SPOT-PINE-COVE",
+            "name": "南岸松湾步道",
+            "kind": "spot",
+            "zone": "ZONE_C",
+            "attrs": [3, 5, 4, 0, 3],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 2,
+            "slot": "PM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "id": "REST-BEACH-GRILL",
+            "name": "南岸海风铁板烧烤吧",
+            "kind": "restaurant",
+            "zone": "ZONE_C",
+            "attrs": [1, 4, 2, 5, 2],
+            "popularity": 9,
+            "noise_level": 4,
+            "walk_load": 0,
+            "slot": "DINNER",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
+          }
+        ],
+        "items": ["南岸海盐博物馆", "南岸沙锅米饭铺", "南岸松湾步道", "南岸海风铁板烧烤吧", false],
+        "transit_units": 0,
+        "bus_bridge_legs": 0,
+        "walk_total": 5,
+        "slot_matches": 2,
+        "cuisine_repeats": 1,
+        "guest_pref": [230, 406, 393, 231, 213, 400],
+        "guest_fatigue": [56, 0, 0, 0, 16, 0],
+        "overloaded_days": 0,
+        "observed_guest_pref": [230, 406, 393, 231, 213, 400],
+        "observed_guest_fatigue": [56, 0, 0, 0, 16, 0]
+      },
+      {
+        "trip_id": "PT-05",
+        "date": "2025-04-26",
+        "title": "????????????",
+        "transport": "TR-EV",
+        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A"],
+        "bus_zone_a_stops": 0,
+        "bridge_legs": 0,
+        "base_minutes": 0,
+        "hotel_changed": false,
+        "departure_hotel": null,
+        "activities": [
+          {
+            "id": "SPOT-LANE-GALLERY",
+            "name": "老街镜巷摄影馆",
+            "kind": "spot",
+            "zone": "ZONE_A",
+            "attrs": [4, 1, 1, 0, 4],
+            "popularity": 9,
+            "noise_level": 4,
+            "walk_load": 4,
+            "slot": "AM",
+            "best_slot": "AM",
+            "cuisine_tag": null
+          },
+          {
+            "id": "REST-LANTERN-FEAST",
+            "name": "古镇万灯酒楼",
+            "kind": "restaurant",
+            "zone": "ZONE_A",
+            "attrs": [3, 1, 2, 5, 2],
+            "popularity": 9,
+            "noise_level": 4,
+            "walk_load": 0,
+            "slot": "LUNCH",
+            "best_slot": "LUNCH",
+            "cuisine_tag": "home"
           },
           {
             "id": "SPOT-WEST",
@@ -1234,6 +1672,8 @@
             "kind": "spot",
             "zone": "ZONE_A",
             "attrs": [5, 1, 3, 0, 5],
+            "popularity": 8,
+            "noise_level": 4,
             "walk_load": 3,
             "slot": "PM",
             "best_slot": "PM",
@@ -1245,6 +1685,8 @@
             "kind": "restaurant",
             "zone": "ZONE_A",
             "attrs": [5, 1, 4, 5, 4],
+            "popularity": 7,
+            "noise_level": 3,
             "walk_load": 0,
             "slot": "DINNER",
             "best_slot": "DINNER",
@@ -1256,45 +1698,47 @@
             "kind": "hotel",
             "zone": "ZONE_A",
             "attrs": [5, 1, 3, 1, 3],
+            "popularity": 5,
+            "noise_level": 2,
             "walk_load": 0,
             "slot": "HOTEL",
             "best_slot": null,
             "cuisine_tag": null
           }
         ],
-        "items": ["古镇漕运博物馆", "古镇桥头汤面铺", "古镇西街大观园", "老磨坊私房菜", false],
+        "items": ["老街镜巷摄影馆", "古镇万灯酒楼", "古镇西街大观园", "老磨坊私房菜", false],
         "transit_units": 0,
         "bus_bridge_legs": 0,
-        "walk_total": 5,
+        "walk_total": 7,
         "slot_matches": 4,
-        "cuisine_repeats": 0,
-        "guest_pref": [567, 396, 383, 613, 500, 379],
-        "guest_fatigue": [56, 0, 0, 0, 16, 0],
-        "synergy_hits": 0,
-        "clash_hits": 0,
-        "fatigue_cliff_days": 0,
-        "observed_guest_pref": [567, 396, 383, 613, 500, 379],
-        "observed_guest_fatigue": [56, 0, 0, 0, 16, 0]
+        "cuisine_repeats": 1,
+        "guest_pref": [281, 187, 165, 293, 229, 175],
+        "guest_fatigue": [222, 49, 45, 69, 83, 135],
+        "overloaded_days": 1,
+        "observed_guest_pref": [281, 187, 165, 293, 229, 175],
+        "observed_guest_fatigue": [222, 49, 45, 69, 83, 135]
       },
       {
-        "trip_id": "PT-04",
-        "date": "2024-07-20",
-        "title": "南岸盐运展与湾畔晚饭",
-        "transport": "TR-VAN-ACCESS",
-        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_C", "ZONE_B"],
+        "trip_id": "PT-06",
+        "date": "2025-11-22",
+        "title": "?????????????",
+        "transport": "TR-BUS",
+        "zone_sequence": ["ZONE_C", "ZONE_C", "ZONE_C", "ZONE_C"],
         "bus_zone_a_stops": 0,
-        "bridge_legs": 1,
-        "base_minutes": 20,
+        "bridge_legs": 0,
+        "base_minutes": 0,
         "hotel_changed": false,
         "departure_hotel": null,
         "activities": [
           {
-            "id": "SPOT-SALT-MUSEUM",
-            "name": "南岸海盐博物馆",
+            "id": "SPOT-PINE-COVE",
+            "name": "南岸松湾步道",
             "kind": "spot",
             "zone": "ZONE_C",
-            "attrs": [5, 5, 3, 0, 4],
-            "walk_load": 3,
+            "attrs": [3, 5, 4, 0, 3],
+            "popularity": 5,
+            "noise_level": 2,
+            "walk_load": 2,
             "slot": "AM",
             "best_slot": "AM",
             "cuisine_tag": null
@@ -1305,295 +1749,141 @@
             "kind": "restaurant",
             "zone": "ZONE_C",
             "attrs": [3, 5, 3, 5, 3],
+            "popularity": 5,
+            "noise_level": 2,
             "walk_load": 0,
             "slot": "LUNCH",
             "best_slot": "LUNCH",
             "cuisine_tag": "home"
           },
           {
-            "id": "SPOT-BOARDWALK",
-            "name": "南岸滨海木栈道",
+            "id": "SPOT-SALT-MUSEUM",
+            "name": "南岸海盐博物馆",
             "kind": "spot",
             "zone": "ZONE_C",
-            "attrs": [3, 5, 4, 0, 4],
+            "attrs": [5, 5, 3, 0, 4],
+            "popularity": 6,
+            "noise_level": 2,
             "walk_load": 3,
             "slot": "PM",
-            "best_slot": "PM",
-            "cuisine_tag": null
-          },
-          {
-            "id": "REST-HERB",
-            "name": "温泉湾清汤炖盅店",
-            "kind": "restaurant",
-            "zone": "ZONE_B",
-            "attrs": [2, 1, 4, 4, 2],
-            "walk_load": 0,
-            "slot": "DINNER",
-            "best_slot": "DINNER",
-            "cuisine_tag": "soup"
-          }
-        ],
-        "items": ["南岸海盐博物馆", "南岸沙锅米饭铺", "南岸滨海木栈道", "温泉湾清汤炖盅店", false],
-        "transit_units": 4,
-        "bus_bridge_legs": 0,
-        "walk_total": 6,
-        "slot_matches": 4,
-        "cuisine_repeats": 0,
-        "guest_pref": [428, 482, 461, 445, 430, 486],
-        "guest_fatigue": [116, 20, 28, 37, 52, 56],
-        "synergy_hits": 0,
-        "clash_hits": 0,
-        "fatigue_cliff_days": 0,
-        "observed_guest_pref": [428, 482, 461, 445, 430, 486],
-        "observed_guest_fatigue": [116, 20, 28, 37, 52, 56]
-      },
-      {
-        "trip_id": "PT-05",
-        "date": "2025-04-26",
-        "title": "湾区手作与泉畔散步",
-        "transport": "TR-EV",
-        "zone_sequence": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
-        "bus_zone_a_stops": 0,
-        "bridge_legs": 0,
-        "base_minutes": 0,
-        "hotel_changed": false,
-        "departure_hotel": null,
-        "activities": [
-          {
-            "id": "SPOT-CRAFT",
-            "name": "温泉湾蓝印工艺馆",
-            "kind": "spot",
-            "zone": "ZONE_B",
-            "attrs": [3, 2, 2, 0, 5],
-            "walk_load": 2,
-            "slot": "AM",
             "best_slot": "AM",
             "cuisine_tag": null
           },
           {
-            "id": "REST-SPRING",
-            "name": "温泉湾时蔬小灶",
+            "id": "REST-BEACH-GRILL",
+            "name": "南岸海风铁板烧烤吧",
             "kind": "restaurant",
-            "zone": "ZONE_B",
-            "attrs": [2, 1, 4, 3, 1],
-            "walk_load": 0,
-            "slot": "LUNCH",
-            "best_slot": "DINNER",
-            "cuisine_tag": "home"
-          },
-          {
-            "id": "SPOT-SPRING-PAVILION",
-            "name": "温泉湾泉脉展示亭",
-            "kind": "spot",
-            "zone": "ZONE_B",
-            "attrs": [2, 2, 4, 0, 3],
-            "walk_load": 2,
-            "slot": "PM",
-            "best_slot": "PM",
-            "cuisine_tag": null
-          },
-          {
-            "id": "REST-LOTUS",
-            "name": "温泉湾荷风素雅小馆",
-            "kind": "restaurant",
-            "zone": "ZONE_B",
-            "attrs": [3, 2, 5, 4, 3],
+            "zone": "ZONE_C",
+            "attrs": [1, 4, 2, 5, 2],
+            "popularity": 9,
+            "noise_level": 4,
             "walk_load": 0,
             "slot": "DINNER",
             "best_slot": "LUNCH",
-            "cuisine_tag": "veg"
-          },
-          {
-            "id": "HOTEL-BAY",
-            "name": "温泉湾电梯度假酒店",
-            "kind": "hotel",
-            "zone": "ZONE_B",
-            "attrs": [2, 2, 4, 1, 1],
-            "walk_load": 0,
-            "slot": "HOTEL",
-            "best_slot": null,
-            "cuisine_tag": null
+            "cuisine_tag": "home"
           }
         ],
-        "items": ["温泉湾蓝印工艺馆", "温泉湾时蔬小灶", "温泉湾泉脉展示亭", "温泉湾荷风素雅小馆", false],
+        "items": ["南岸松湾步道", "南岸沙锅米饭铺", "南岸海盐博物馆", "南岸海风铁板烧烤吧", false],
         "transit_units": 0,
         "bus_bridge_legs": 0,
-        "walk_total": 4,
+        "walk_total": 5,
         "slot_matches": 2,
-        "cuisine_repeats": 0,
-        "guest_pref": [445, 361, 349, 434, 457, 358],
-        "guest_fatigue": [28, 0, 0, 0, 0, 0],
-        "synergy_hits": 0,
-        "clash_hits": 0,
-        "fatigue_cliff_days": 0,
-        "observed_guest_pref": [445, 361, 349, 434, 457, 358],
-        "observed_guest_fatigue": [28, 0, 0, 0, 0, 0]
-      },
-      {
-        "trip_id": "PT-06",
-        "date": "2025-11-22",
-        "title": "赶集后到温泉湾投宿",
-        "transport": "TR-VAN-ACCESS",
-        "zone_sequence": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B", "ZONE_B"],
-        "bus_zone_a_stops": 0,
-        "bridge_legs": 0,
-        "base_minutes": 10,
-        "hotel_changed": false,
-        "departure_hotel": null,
-        "activities": [
-          {
-            "id": "SPOT-MARKET",
-            "name": "古镇水巷集市",
-            "kind": "spot",
-            "zone": "ZONE_A",
-            "attrs": [5, 2, 1, 2, 4],
-            "walk_load": 4,
-            "slot": "AM",
-            "best_slot": "AM",
-            "cuisine_tag": null
-          },
-          {
-            "id": "REST-NOODLE",
-            "name": "古镇桥头汤面铺",
-            "kind": "restaurant",
-            "zone": "ZONE_A",
-            "attrs": [4, 1, 2, 4, 3],
-            "walk_load": 0,
-            "slot": "LUNCH",
-            "best_slot": "LUNCH",
-            "cuisine_tag": "noodle"
-          },
-          {
-            "id": "SPOT-HISTORY",
-            "name": "古镇漕运博物馆",
-            "kind": "spot",
-            "zone": "ZONE_A",
-            "attrs": [4, 1, 2, 0, 4],
-            "walk_load": 2,
-            "slot": "PM",
-            "best_slot": "AM",
-            "cuisine_tag": null
-          },
-          {
-            "id": "REST-HERB",
-            "name": "温泉湾清汤炖盅店",
-            "kind": "restaurant",
-            "zone": "ZONE_B",
-            "attrs": [2, 1, 4, 4, 2],
-            "walk_load": 0,
-            "slot": "DINNER",
-            "best_slot": "DINNER",
-            "cuisine_tag": "soup"
-          },
-          {
-            "id": "HOTEL-BAY",
-            "name": "温泉湾电梯度假酒店",
-            "kind": "hotel",
-            "zone": "ZONE_B",
-            "attrs": [2, 2, 4, 1, 1],
-            "walk_load": 0,
-            "slot": "HOTEL",
-            "best_slot": null,
-            "cuisine_tag": null
-          }
-        ],
-        "items": ["古镇水巷集市", "古镇桥头汤面铺", "古镇漕运博物馆", "温泉湾清汤炖盅店", false],
-        "transit_units": 2,
-        "bus_bridge_legs": 0,
-        "walk_total": 6,
-        "slot_matches": 3,
-        "cuisine_repeats": 0,
-        "guest_pref": [459, 381, 364, 486, 428, 379],
-        "guest_fatigue": [100, 10, 14, 27, 42, 38],
-        "synergy_hits": 0,
-        "clash_hits": 0,
-        "fatigue_cliff_days": 0,
-        "observed_guest_pref": [459, 381, 364, 486, 428, 379],
-        "observed_guest_fatigue": [100, 10, 14, 27, 42, 38]
+        "cuisine_repeats": 1,
+        "guest_pref": [230, 286, 273, 231, 213, 280],
+        "guest_fatigue": [56, 0, 0, 0, 16, 0],
+        "overloaded_days": 0,
+        "observed_guest_pref": [230, 286, 273, 231, 213, 280],
+        "observed_guest_fatigue": [56, 0, 0, 0, 16, 0]
       }
     ]
   },
   "rival_logs": [
     {
-      "weekend_id": "WK-5",
-      "day1_peer": "同行六人组在 ZONE_A 打卡 SPOT-WEST，午晚餐避开 REST-OLDMILL，并乘 TR-EV。上午或下午占用西街大观园，都会撞上团建队的古镇主场。",
-      "day2_peer": "同行组在 ZONE_B 游览，改乘 TR-VAN-ACCESS 到 ZONE_C 过夜。团建队保留转向后的名额。",
-      "day1_reaction": "COUNTER_SHIFT",
-      "day2_reaction": "COUNTER_SHIFT",
-      "hotel_bay_night2_rooms": 2,
-      "rest_fish_day3_groups": 0,
-      "spot_tide_day2_groups": 0,
-      "crowd_delay_minutes": [0, 25, 25],
-      "outcome": "团建队转向 ZONE_B/C，抢下 HOTEL-BAY 第 2 晚的 4 间房（剩 2 间），订满 Day 2 的 SPOT-TIDE 与 Day 3 的 REST-FISH。Day 2 和 Day 3 各额外拥堵 25 分钟。"
+      "week": "WK-6",
+      "day1_heat": 27,
+      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_transport": "TR-EV",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_rival_outcome": "COUNTER_SHIFT",
+      "day2_heat": 25,
+      "day2_hotel": "HOTEL-SOUTH",
+      "day2_transport": "TR-BUS",
+      "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
+      "day2_rival_outcome": "COUNTER_SHIFT",
+      "impact_summary": "首日组合只比 WK-3 多一格热度，入住和交通相同。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
     },
     {
-      "weekend_id": "WK-4",
-      "day1_peer": "同行六人组未订 SPOT-WEST，乘 TR-EV，但晚餐订了 REST-OLDMILL。该餐厅任一餐位被占都会触发团建队改线。",
-      "day2_peer": "同行组转去南岸。团建队的后两天名额已在 Day 1 后锁定。",
-      "day1_reaction": "COUNTER_SHIFT",
-      "day2_reaction": "COUNTER_SHIFT",
-      "hotel_bay_night2_rooms": 2,
-      "rest_fish_day3_groups": 0,
-      "spot_tide_day2_groups": 0,
-      "crowd_delay_minutes": [0, 25, 25],
-      "outcome": "团建队转向 ZONE_B/C，抢下 HOTEL-BAY 第 2 晚的 4 间房（剩 2 间），订满 Day 2 的 SPOT-TIDE 与 Day 3 的 REST-FISH。Day 2 和 Day 3 各额外拥堵 25 分钟。"
+      "week": "WK-5",
+      "day1_heat": 24,
+      "day1_hotel": "HOTEL-BAY",
+      "day1_transport": "TR-EV",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_rival_outcome": "COUNTER_SHIFT",
+      "day2_heat": 25,
+      "day2_hotel": "HOTEL-SOUTH",
+      "day2_transport": "TR-BUS",
+      "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
+      "day2_rival_outcome": "COUNTER_SHIFT",
+      "impact_summary": "首日分区与 WK-2 相同，热度更低，首晚由竹林平层小筑改订温泉湾电梯度假酒店。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
     },
     {
-      "weekend_id": "WK-3",
-      "day1_peer": "同行六人组避开 SPOT-WEST 和 REST-OLDMILL，却用了 TR-VAN-ACCESS。团建队的首日包车撞档，单这一项就改线。",
-      "day2_peer": "同行组改乘大巴，团建队的抢位与拥堵安排照旧。",
-      "day1_reaction": "COUNTER_SHIFT",
-      "day2_reaction": "COUNTER_SHIFT",
-      "hotel_bay_night2_rooms": 2,
-      "rest_fish_day3_groups": 0,
-      "spot_tide_day2_groups": 0,
-      "crowd_delay_minutes": [0, 25, 25],
-      "outcome": "团建队转向 ZONE_B/C，抢下 HOTEL-BAY 第 2 晚的 4 间房（剩 2 间），订满 Day 2 的 SPOT-TIDE 与 Day 3 的 REST-FISH。Day 2 和 Day 3 各额外拥堵 25 分钟。"
+      "week": "WK-4",
+      "day1_heat": 24,
+      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_transport": "TR-VAN-ACCESS",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_rival_outcome": "COUNTER_SHIFT",
+      "day2_heat": 25,
+      "day2_hotel": "HOTEL-SOUTH",
+      "day2_transport": "TR-BUS",
+      "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
+      "day2_rival_outcome": "COUNTER_SHIFT",
+      "impact_summary": "首日热度和分区均与 WK-2 的行程低热度复核相同，仅把电瓶车改为福祉商务车。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
     },
     {
-      "weekend_id": "WK-2",
-      "day1_peer": "同行六人组游览 SPOT-SCHOOL、SPOT-HISTORY，乘 TR-EV 并入住 HOTEL-BAY。未订 SPOT-WEST 或 REST-OLDMILL，团建队按计划留在 ZONE_A。",
-      "day2_peer": "同行组改乘 TR-BUS，午餐进了 ZONE_C。团建方记录，Day 2 任一游览、餐饮或住宿落在 ZONE_C，或单独占用 TR-VAN-ACCESS，都会触发 Day 3 南岸加订。",
-      "day1_reaction": "CALM_SPLIT",
-      "day2_reaction": "DAY3_RIVAL_LOCK",
-      "hotel_bay_night2_rooms": 6,
-      "rest_fish_day3_groups": 0,
-      "spot_tide_day2_groups": 1,
-      "crowd_delay_minutes": [0, 0, 15],
-      "outcome": "HOTEL-BAY 第 2 晚维持 6 间房。团建队订满 Day 3 的 REST-FISH，Day 3 额外拥堵 15 分钟。"
+      "week": "WK-3",
+      "day1_heat": 26,
+      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_transport": "TR-EV",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_rival_outcome": "CALM_SPLIT",
+      "day2_heat": 26,
+      "day2_hotel": "HOTEL-BAY",
+      "day2_transport": "TR-EV",
+      "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
+      "day2_rival_outcome": "DAY3_RIVAL_LOCK",
+      "impact_summary": "同周配对复盘首日相同，次日交通和住宿不变，四项均在温泉湾，次日热度降至 25 时记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。无改线，Day 3 海鱼类餐厅按常态放号，无额外拥堵。"
     },
     {
-      "weekend_id": "WK-1",
-      "day1_peer": "同行六人组参观古镇校舍和史馆，未订 SPOT-WEST、REST-OLDMILL，也未使用 TR-VAN-ACCESS。",
-      "day2_peer": "同行组全天留在 ZONE_B，乘 TR-EV，团建队保留原排期。",
-      "day1_reaction": "CALM_SPLIT",
-      "day2_reaction": "DAY3_CLEAR",
-      "hotel_bay_night2_rooms": 6,
-      "rest_fish_day3_groups": 1,
-      "spot_tide_day2_groups": 1,
-      "crowd_delay_minutes": [0, 0, 0],
-      "outcome": "团建队 Day 3 留在 ZONE_A。HOTEL-BAY 第 2 晚维持 6 间房，Day 3 的 SPOT-BOARDWALK、SPOT-TIDE、REST-RICE 和 REST-FISH 名额正常，无额外拥堵。"
+      "week": "WK-2",
+      "day1_heat": 26,
+      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_transport": "TR-EV",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_rival_outcome": "CALM_SPLIT",
+      "day2_heat": 25,
+      "day2_hotel": "HOTEL-BAY",
+      "day2_transport": "TR-BUS",
+      "day2_zones": ["ZONE_B", "ZONE_C", "ZONE_B", "ZONE_B", "ZONE_B"],
+      "day2_rival_outcome": "DAY3_RIVAL_LOCK",
+      "impact_summary": "同周配对复盘首日热度 24 仍分流。次日酒店、交通和热度相同，午餐换回温泉湾时记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。"
+    },
+    {
+      "week": "WK-1",
+      "day1_heat": 26,
+      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_transport": "TR-EV",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_rival_outcome": "CALM_SPLIT",
+      "day2_heat": 25,
+      "day2_hotel": "HOTEL-BAY",
+      "day2_transport": "TR-VAN-ACCESS",
+      "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
+      "day2_rival_outcome": "DAY3_RIVAL_LOCK",
+      "impact_summary": "同周配对复盘首日相同，次日仍全在温泉湾且热度 25，改乘电瓶车后记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。"
     }
   ],
   "engine": {
-    "pair_synergies": [
-      {
-        "items": ["SPOT-HISTORY", "REST-COURTYARD"],
-        "guest_bonus": [45, 0, 0, 45, 45, 0]
-      },
-      {
-        "items": ["SPOT-CRAFT", "SPOT-TEA"],
-        "guest_bonus": [40, 20, 20, 40, 40, 20]
-      },
-      {
-        "items": ["SPOT-BOARDWALK", "REST-FISH"],
-        "guest_bonus": [0, 55, 55, 0, 0, 55]
-      },
-      {
-        "items": ["SPOT-TIDE", "REST-RICE"],
-        "guest_bonus": [0, 35, 35, 0, 0, 35]
-      }
-    ],
     "item_redlines": {
       "TR-FERRY": ["boat"],
       "TR-MINIVAN": ["accessibility"],
@@ -1613,7 +1903,7 @@
     },
     "guest_model": {
       "G1": {
-        "weights": [13, 1, 11, 2, 3],
+        "weights": [8, 1, 6, 1, 2],
         "slot_match_bonus": 8,
         "cuisine_repeat_penalty": 7,
         "fatigue_per_unit": 8,
@@ -1623,7 +1913,7 @@
         "walk_excess_slope": 28
       },
       "G2": {
-        "weights": [1, 13, 2, 11, 6],
+        "weights": [1, 8, 1, 6, 3],
         "slot_match_bonus": 14,
         "cuisine_repeat_penalty": 14,
         "fatigue_per_unit": 5,
@@ -1633,7 +1923,7 @@
         "walk_excess_slope": 14
       },
       "G3": {
-        "weights": [2, 13, 2, 9, 6],
+        "weights": [1, 8, 1, 5, 3],
         "slot_match_bonus": 10,
         "cuisine_repeat_penalty": 9,
         "fatigue_per_unit": 7,
@@ -1643,7 +1933,7 @@
         "walk_excess_slope": 12
       },
       "G4": {
-        "weights": [14, 1, 7, 3, 6],
+        "weights": [8, 1, 4, 2, 3],
         "slot_match_bonus": 11,
         "cuisine_repeat_penalty": 10,
         "fatigue_per_unit": 5,
@@ -1653,7 +1943,7 @@
         "walk_excess_slope": 17
       },
       "G5": {
-        "weights": [7, 2, 14, 4, 3],
+        "weights": [4, 1, 8, 2, 2],
         "slot_match_bonus": 9,
         "cuisine_repeat_penalty": 12,
         "fatigue_per_unit": 5,
@@ -1663,7 +1953,7 @@
         "walk_excess_slope": 16
       },
       "G6": {
-        "weights": [1, 14, 2, 13, 4],
+        "weights": [1, 8, 1, 8, 2],
         "slot_match_bonus": 13,
         "cuisine_repeat_penalty": 26,
         "fatigue_per_unit": 9,

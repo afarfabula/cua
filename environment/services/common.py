@@ -40,7 +40,7 @@ READ_TABLES = {
 METRIC_INTS = {
     "accessibility_violations", "boat_violations", "dietary_violations",
     "transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net",
-    "synergy_hits", "clash_hits", "fatigue_cliff_days", "polls_used", "poll_fatigue_total",
+    "fatigue_cliff_days", "polls_used", "poll_fatigue_total",
 }
 METRIC_BOOLS = {"rooming_ok", "open_schedule_ok"}
 METRIC_VECTORS = {"guest_fatigue", "guest_pref", "guest_net"}
@@ -87,16 +87,16 @@ def poll_status(polls_used):
 
 
 def next_rival(mode, crowd, day, selection, items):
+    if day != 1 and (day != 2 or mode != "calm_split"):
+        return mode, crowd
+    heat = sum(items[selection[slot]]["popularity"] for slot in SLOTS[1:5])
+    van = selection["transport"] == "TR-VAN-ACCESS"
     if day == 1:
-        collision = (selection["transport"] == "TR-VAN-ACCESS"
-                     or "SPOT-WEST" in (selection["am_spot"], selection["pm_spot"])
-                     or "REST-OLDMILL" in (selection["lunch"], selection["dinner"]))
+        collision = heat >= 27 or selection["hotel"] == "HOTEL-BAY" or van
         return ("counter_shift", [0, 5, 5]) if collision else ("calm_split", [0, 0, 0])
-    if day == 2 and mode == "calm_split":
-        collision = (selection["transport"] == "TR-VAN-ACCESS"
-                     or any(items[selection[slot]]["zone"] == "ZONE_C" for slot in SLOTS[1:]))
-        return ("day3_rival_lock", [0, 0, 3]) if collision else ("day3_clear", [0, 0, 0])
-    return mode, crowd
+    collision = (heat >= 26 or van
+                 or any(items[selection[slot]]["zone"] == "ZONE_C" for slot in SLOTS[1:]))
+    return ("day3_rival_lock", [0, 0, 4]) if collision else ("day3_clear", [0, 0, 0])
 
 
 def store_rival(db, mode, crowd):
@@ -257,7 +257,6 @@ def evaluate(catalog, plan, wind, engine=ENGINE_PATH, *, polls_used=0,
                 or metrics["group_wellness_net"] != net[0] + net[3] + net[4]
                 or metrics["group_coastal_net"] != net[1] + net[2] + net[5]
                 or metrics["total_net"] != sum(net)
-                or not 0 <= metrics["synergy_hits"] <= 4 or not 0 <= metrics["clash_hits"] <= 6
                 or not 0 <= metrics["fatigue_cliff_days"] <= 3
                 or metrics["polls_used"] != polls_used
                 or metrics["poll_fatigue_total"] != polls_used * POLL_FATIGUE * len(fatigue)

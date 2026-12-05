@@ -123,7 +123,7 @@ class HTTPCase(WorkspaceCase):
 
 
 def populate_fixture(path, output, catalog, engine, selections, *, polls_used=0,
-                     rival_mode=None, rival_crowd_units=None, evidence_fault=None):
+                     evidence_fault=None, expected_rival=None, recorded_rival=None):
     """Record fixture bookings and regenerate derived evidence after a mutation."""
     items = data.catalog_items(catalog)
     mode, crowd = "pending", [0, 0, 0]
@@ -144,8 +144,9 @@ def populate_fixture(path, output, catalog, engine, selections, *, polls_used=0,
             if day == 1:
                 db.execute("UPDATE booking_state SET session_started=1, wind_alert=1 WHERE singleton=1")
             mode, crowd = data.next_rival(mode, crowd, day, selection, items)
-        data.store_rival(db, mode if rival_mode is None else rival_mode,
-                         crowd if rival_crowd_units is None else rival_crowd_units)
+        if expected_rival is not None:
+            assert (mode, crowd) == expected_rival, "Fixture diverged from the calibration replay"
+        data.store_rival(db, *(recorded_rival if recorded_rival is not None else (mode, crowd)))
         if evidence_fault == "protected_cancellation":
             before = catalog["public"]["protected_booking"]
             after = {**before, "status": "cancelled"}

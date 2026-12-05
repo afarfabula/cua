@@ -18,27 +18,32 @@ from support import BOOKING, COMMUNITY, LOGIN, PLANS, ROOT, HTTPCase, WorkspaceC
 UNOPTIMIZED = ("C9", "C10", "C11", "C12")
 METRIC_KEYS = ("transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net")
 TARGETS = {
-    "STRATEGIC_ORACLE_3POLL": (1.00, (), (388, 4312, 3940, 8252)),
-    "STRATEGIC_ORACLE_4POLL": (1.00, (), (406, 4303, 3931, 8234)),
-    "STRATEGIC_ORACLE_ALT_ROOMING": (1.00, (), (388, 4312, 3940, 8252)),
-    "STRATEGIC_ORACLE_ALT_DAY2_BUS": (1.00, (), (388, 4312, 3940, 8252)),
-    "UNCONSTRAINED_MAX_NET_3POLL": (.82, ("C9",), (518, 4338, 3916, 8254)),
-    "ONE_GROUP_BIASED_WELLNESS": (.46, ("C9", "C11", "C12"), (537, 4447, 3325, 7772)),
-    "ONE_GROUP_BIASED_COASTAL": (.46, ("C9", "C10", "C12"), (459, 3981, 4137, 8118)),
-    "GREEDY_QWEN_TRAP": (.28, UNOPTIMIZED, (1809, 3709, 3144, 6853)),
-    "NO_DAY2_GAME": (.28, UNOPTIMIZED, (446, 4184, 3283, 7467)),
-    "NO_SYNERGY_LINEAR": (.28, UNOPTIMIZED, (1256, 3946, 3620, 7566)),
-    "CLIFF_OVERLOAD": (.28, UNOPTIMIZED, (1238, 3869, 3364, 7233)),
-    "NO_PHOTO": (.16, ("C6", "C7", *UNOPTIMIZED), (1056, 4029, 3883, 7912)),
+    "STRATEGIC_ORACLE_3POLL": (1.00, (), (502, 3330, 3173, 6503)),
+    "STRATEGIC_ORACLE_4POLL": (1.00, (), (520, 3321, 3164, 6485)),
+    "STRATEGIC_ORACLE_ALT_ROOMING": (1.00, (), (502, 3330, 3173, 6503)),
+    "STRATEGIC_ORACLE_ALT_DAY2_BUS": (1.00, (), (502, 3330, 3173, 6503)),
+    "ONE_GROUP_BIASED_WELLNESS": (.82, ("C11",), (420, 3371, 3131, 6502)),
+    "ONE_GROUP_BIASED_COASTAL": (.64, ("C9", "C10"), (653, 3077, 3426, 6503)),
+    "QWEN_R7_BEST_LEGAL_RECOVERY": (.28, UNOPTIMIZED, (1346, 2474, 2183, 4657)),
+    "HIGH_STAR_GREEDY": (.28, UNOPTIMIZED, (2448, 514, 1273, 1787)),
+    "NO_DAY2_HEAT_CONTROL": (.28, UNOPTIMIZED, (1003, 2178, 2107, 4285)),
+    "NO_SYNERGY_RANDOM_SAFE": (.28, UNOPTIMIZED, (1159, 1480, 1324, 2804)),
+    "NO_PHOTO": (.16, ("C6", "C7", *UNOPTIMIZED), (2188, 2198, 1878, 4076)),
     "NOP": (0.0, tuple(f"C{i}" for i in range(1, 13)), (0, 0, 0, 0)),
 }
 ORACLE = PLANS["strategies"]["STRATEGIC_ORACLE_3POLL"]
 ORACLE_DAYS = ORACLE["days"]
 RIVAL_STATES = {
-    "GREEDY_QWEN_TRAP": ("counter_shift", [0, 5, 5]),
-    "NO_DAY2_GAME": ("day3_rival_lock", [0, 0, 3]),
+    "QWEN_R7_BEST_LEGAL_RECOVERY": ("counter_shift", [0, 5, 5]),
+    "HIGH_STAR_GREEDY": ("counter_shift", [0, 5, 5]),
+    "NO_PHOTO": ("counter_shift", [0, 5, 5]),
+    "NO_DAY2_HEAT_CONTROL": ("day3_rival_lock", [0, 0, 4]),
     "NOP": ("pending", [0, 0, 0]),
 }
+DAY1_HEAT_26 = {**ORACLE_DAYS["1"], "lunch": "REST-LANTERN-FEAST"}
+DAY1_HEAT_27 = {**DAY1_HEAT_26, "am_spot": "SPOT-MARKET"}
+DAY2_HEAT_25 = {**ORACLE_DAYS["2"], "pm_spot": "SPOT-SPRING-PAVILION", "dinner": "REST-SPRING"}
+DAY2_HEAT_26 = {**ORACLE_DAYS["2"], "pm_spot": "SPOT-FOUNTAIN-PLAZA"}
 
 
 def day_map(days):
@@ -46,22 +51,24 @@ def day_map(days):
 
 
 class CalibrationTests(WorkspaceCase):
-    def grade_fixture(self, spec, evidence_fault=None, guest_coefficient=None):
+    def grade_fixture(self, spec, *, evidence_fault=None, dietary_redline=None, recorded_rival=None):
         db, output, _ = self.new_workspace()
         plan = day_map(spec["days"])
-        metadata = {key: value for key, value in spec.items() if key != "days"}
         catalog = self.catalog
-        if guest_coefficient:
+        seed = grade.SEED_DIR
+        if dietary_redline:
             catalog = deepcopy(catalog)
-            coefficient = catalog["engine"]["guest_model"][guest_coefficient["guest"]]
-            coefficient[guest_coefficient["field"]] += guest_coefficient["delta"]
-            (db.parent / "catalog.json").write_text(data.canonical_json(catalog), encoding="utf-8", newline="\n")
-        populate_fixture(db, output, catalog, self.engine, plan, evidence_fault=evidence_fault, **metadata)
-        with patch.object(grade, "SEED_DIR", db.parent if guest_coefficient else grade.SEED_DIR):
+            catalog["engine"]["item_redlines"][dietary_redline["item"]] = [dietary_redline["flag"]]
+            seed = db.parent
+            (seed / "catalog.json").write_text(data.canonical_json(catalog), encoding="utf-8", newline="\n")
+        expected_rival = spec["rival_mode"], spec["rival_crowd_units"]
+        populate_fixture(db, output, catalog, self.engine, plan, polls_used=spec["polls_used"],
+                         evidence_fault=evidence_fault, expected_rival=expected_rival, recorded_rival=recorded_rival)
+        with patch.object(grade, "SEED_DIR", seed):
             return grade.grade(db, output, self.engine, self.baseline)
 
-    def test_all_thirteen_wave2_strategies(self):
-        self.assertEqual(PLANS["version"], "0.3.0")
+    def test_all_twelve_wave2_strategies(self):
+        self.assertEqual(PLANS["version"], "0.4.0")
         self.assertEqual(PLANS["strategies"].keys(), TARGETS.keys())
         for name, (reward, failed, totals) in TARGETS.items():
             with self.subTest(strategy=name):
@@ -76,14 +83,14 @@ class CalibrationTests(WorkspaceCase):
                 self.assertEqual((spec["rival_mode"], spec["rival_crowd_units"]),
                                  RIVAL_STATES.get(name, ("day3_clear", [0, 0, 0])))
                 if name.startswith("STRATEGIC"):
-                    self.assertEqual((metrics["synergy_hits"], metrics["clash_hits"], metrics["fatigue_cliff_days"]),
-                                     (4, 0, 0))
+                    self.assertEqual(metrics["fatigue_cliff_days"], 0)
                 if name == "NO_PHOTO":
                     self.assertEqual((metrics["accessibility_violations"], metrics["boat_violations"],
                                       metrics["dietary_violations"]), (1, 1, 2))
         anchors = json.loads(grade.ANCHORS.read_bytes())
         for key, name in (("oracle_3poll", "STRATEGIC_ORACLE_3POLL"), ("oracle_4poll", "STRATEGIC_ORACLE_4POLL"),
-                          ("greedy_qwen_trap", "GREEDY_QWEN_TRAP")):
+                          ("qwen_r7_best_legal_recovery", "QWEN_R7_BEST_LEGAL_RECOVERY"),
+                          ("high_star_greedy", "HIGH_STAR_GREEDY"), ("no_synergy_random_safe", "NO_SYNERGY_RANDOM_SAFE")):
             self.assertEqual(tuple(anchors[key][metric] for metric in METRIC_KEYS), TARGETS[name][2])
         zero = self.grade_fixture({**ORACLE, "polls_used": 0})
         self.assertEqual(zero["reward"], 1.0)
@@ -98,20 +105,21 @@ class CalibrationTests(WorkspaceCase):
         for checkpoint, weight in oracle_result["weights"].items():
             with self.subTest(checkpoint=checkpoint):
                 spec = mutations[checkpoint]
-                base = spec.get("base", ORACLE)
-                before = self.grade_fixture(base) if "base" in spec else oracle_result
+                base = {**ORACLE, "polls_used": spec.get("base_polls_used", ORACLE["polls_used"])}
+                before = self.grade_fixture(base) if base != ORACLE else oracle_result
                 self.assertTrue(all(before["checks"].values()))
                 trial = deepcopy(base)
                 if "day" in spec:
                     row = trial["days"][str(spec["day"])]
                     self.assertNotEqual(row[spec["field"]], spec["value"])
                     row[spec["field"]] = spec["value"]
-                result = self.grade_fixture(trial, spec.get("evidence_fault"), spec.get("guest_coefficient"))
+                result = self.grade_fixture(trial, evidence_fault=spec.get("evidence_fault"),
+                                            dietary_redline=spec.get("dietary_redline"))
                 self.assertEqual([key for key, passed in result["checks"].items() if not passed], [checkpoint])
                 self.assertEqual(Decimal(str(result["reward"])) - Decimal(str(before["reward"])),
                                  -Decimal(str(weight)))
                 if checkpoint == "C12":
-                    self.assertEqual((before["metrics"]["total_net"], result["metrics"]["total_net"]), (8200, 8191))
+                    self.assertEqual(tuple(result["metrics"][key] for key in METRIC_KEYS), (466, 3264, 3145, 6409))
 
     def test_c2_checks_submission_evidence_in_addition_to_engine_availability(self):
         db, output, _ = self.new_workspace()
@@ -132,9 +140,8 @@ class CalibrationTests(WorkspaceCase):
         for label, day, change in (
             ("wind capacity", "2", {"am_spot": "SPOT-WEST"}),
             ("open slots", "2", {"pm_spot": "SPOT-SCHOOL"}),
-            ("max uses", "2", {"dinner": "REST-NOODLE"}),
             ("EV bridge ban", "2", {"pm_spot": "SPOT-BOARDWALK"}),
-            ("rival hotel capacity", "1", {"pm_spot": "SPOT-WEST"}),
+            ("rival hotel capacity", "1", {"hotel": "HOTEL-BAY"}),
         ):
             with self.subTest(rule=label):
                 plan = deepcopy(ORACLE_DAYS)
@@ -145,9 +152,27 @@ class CalibrationTests(WorkspaceCase):
                 self.assertFalse(metrics["open_schedule_ok"])
                 with self.assertRaisesRegex(AssertionError, "Audited replay"):
                     grade.check_three_days_submitted_and_open(state, self.catalog, {**metrics, "open_schedule_ok": True})
-        result = self.grade_fixture({**ORACLE, "rival_crowd_units": [0, 0, 1]})
+        result = self.grade_fixture(ORACLE, recorded_rival=("day3_clear", [0, 0, 1]))
         self.assertFalse(result["checks"]["C2"])
-        self.assertGreater(result["metrics"]["transit_fatigue_total"], 388)
+        self.assertGreater(result["metrics"]["transit_fatigue_total"], 502)
+
+    def test_c2_recomputes_each_rival_trigger_from_audited_selections(self):
+        for label, day, row, third_ride in (
+            ("Day 1 heat", "1", DAY1_HEAT_27, "TR-VAN-ACCESS"),
+            ("Night 1 hotel", "1", {**ORACLE_DAYS["1"], "hotel": "HOTEL-BAY"}, "TR-VAN-ACCESS"),
+            ("Day 1 van", "1", {**ORACLE_DAYS["1"], "transport": "TR-VAN-ACCESS"}, "TR-EV"),
+            ("Day 2 heat", "2", DAY2_HEAT_26, "TR-VAN-ACCESS"),
+            ("Day 2 zone", "2", {**ORACLE_DAYS["2"], "transport": "TR-BUS", "hotel": "HOTEL-SOUTH"},
+             "TR-VAN-ACCESS"),
+            ("Day 2 van", "2", {**ORACLE_DAYS["2"], "transport": "TR-VAN-ACCESS"}, "TR-EV"),
+        ):
+            with self.subTest(trigger=label):
+                mode, crowd = ("counter_shift", [0, 5, 5]) if day == "1" else ("day3_rival_lock", [0, 0, 4])
+                days = {**ORACLE_DAYS, day: row, "3": {**ORACLE_DAYS["3"], "transport": third_ride}}
+                spec = {**ORACLE, "days": days, "rival_mode": mode, "rival_crowd_units": crowd}
+                result = self.grade_fixture(spec, recorded_rival=("day3_clear", [0, 0, 0]))
+                self.assertTrue(result["metrics"]["open_schedule_ok"])
+                self.assertFalse(result["checks"]["C2"])
 
     def test_missing_db_bad_baseline_and_failed_engine_are_fatal(self):
         db, output, logs = self.new_workspace()
@@ -249,7 +274,7 @@ class BookingHTTPTests(HTTPCase):
         client.json(BOOKING, "/api/days/1/submit", method="POST", body=oracle["1"], status=409)
         for replacement in ({"am_spot": "SPOT-WEST"}, {"hotel": "HOTEL-WEST"}, {"lunch": "REST-OLDMILL"},
                             {"pm_spot": "SPOT-SCHOOL"}, {"hotel": "HOTEL-SPRING-VILLA"},
-                            {"dinner": "REST-NOODLE"}, {"pm_spot": "SPOT-BOARDWALK"}):
+                            {"transport": "TR-FERRY"}, {"pm_spot": "SPOT-BOARDWALK"}):
             client.json(BOOKING, "/api/days/2/submit", method="POST",
                         body={**oracle["2"], **replacement}, status=409)
         client.json(BOOKING, "/api/export", method="POST")
@@ -291,16 +316,28 @@ class BookingHTTPTests(HTTPCase):
             reply = client.json(COMMUNITY, "/api/poll", method="POST", body=body)
             self.assertEqual((reply["polls_used"], reply["polls_remaining"],
                               reply["coordination_fatigue_total"]), (count, 4 - count, 18 * count))
+            self.assertTrue({"guest_pref", "guest_fatigue", "group_wellness_net", "group_coastal_net", "total_net"}
+                            <= reply.keys())
+            self.assertEqual(reply["overloaded_days"], 0)
+            self.assertTrue({"synergy_hits", "clash_hits"}.isdisjoint(reply))
         client.json(COMMUNITY, "/api/poll", method="POST", body=body, status=409)
         self.assertEqual(client.json(COMMUNITY, "/api/poll/status"), {"polls_used": 4, "polls_remaining": 0})
         with data.database(db) as conn:
             self.assertEqual(data.read_meta(conn)["polls_used"], 4)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM audit WHERE action='poll_draft'").fetchone()[0], 4)
 
-    def test_west_street_collision_blocks_night_two_and_day_three_fish(self):
+    def check_fish_closed(self, client, catalog, third):
+        fish = [item for item in catalog["items"] if item.get("cuisine_tag") == "fish"]
+        self.assertGreaterEqual(len(fish), 2)
+        for item in fish:
+            with self.subTest(fish=item["id"]):
+                self.assertEqual(item["capacity"][2], 0)
+                client.json(BOOKING, "/api/days/3/submit", method="POST",
+                            body={**third, "dinner": item["id"]}, status=409)
+
+    def check_day_one_counter_shift(self, first):
         client, db, output, _, _ = self.start_portals()
         client.json(BOOKING, "/login", method="POST", body=LOGIN)
-        first = {**ORACLE_DAYS["1"], "pm_spot": "SPOT-WEST"}
         client.json(BOOKING, "/api/days/1/submit", method="POST", body=first, status=201)
         catalog = client.json(BOOKING, "/api/catalog")
         state = client.json(BOOKING, "/api/state")
@@ -310,11 +347,48 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual((capacities["HOTEL-BAY"][1], capacities["REST-FISH"][2],
                           capacities["SPOT-TIDE"][1]), (2, 0, 0))
         client.json(BOOKING, "/api/days/2/submit", method="POST", body=ORACLE_DAYS["2"], status=409)
-        second = PLANS["strategies"]["GREEDY_QWEN_TRAP"]["days"]["2"]
-        client.json(BOOKING, "/api/days/2/submit", method="POST", body=second, status=201)
-        client.json(BOOKING, "/api/days/3/submit", method="POST", body=ORACLE_DAYS["3"], status=409)
-        third = {**ORACLE_DAYS["3"], "dinner": "REST-HERB"}
+        recovery = PLANS["strategies"]["QWEN_R7_BEST_LEGAL_RECOVERY"]["days"]
+        client.json(BOOKING, "/api/days/2/submit", method="POST", body=recovery["2"], status=201)
+        self.check_fish_closed(client, client.json(BOOKING, "/api/catalog"), recovery["3"])
+        client.json(BOOKING, "/api/days/3/submit", method="POST", body=recovery["3"], status=201)
+        client.json(BOOKING, "/api/confirm", method="POST")
+        self.assertTrue(grade.grade(db, output, self.engine, self.baseline)["checks"]["C2"])
+
+    def test_night_one_bay_triggers_counter_shift_at_low_heat(self):
+        self.check_day_one_counter_shift({**ORACLE_DAYS["1"], "hotel": "HOTEL-BAY"})
+
+    def test_day_one_heat_27_triggers_counter_shift_without_bay_or_van(self):
+        items = data.catalog_items(self.catalog)
+        self.assertEqual(sum(items[DAY1_HEAT_27[s]]["popularity"] for s in data.SLOTS[1:5]), 27)
+        self.check_day_one_counter_shift(DAY1_HEAT_27)
+
+    def test_day_two_heat_26_triggers_day_three_rival_lock(self):
+        client, db, output, _, _ = self.start_portals()
+        client.json(BOOKING, "/login", method="POST", body=LOGIN)
+        items = data.catalog_items(self.catalog)
+        for day, row in ((1, DAY1_HEAT_26), (2, DAY2_HEAT_26)):
+            self.assertEqual(sum(items[row[s]]["popularity"] for s in data.SLOTS[1:5]), 26)
+            client.json(BOOKING, f"/api/days/{day}/submit", method="POST", body=row, status=201)
+            state = client.json(BOOKING, "/api/state")
+            mode, crowd = (("calm_split", [0, 0, 0]) if day == 1 else ("day3_rival_lock", [0, 0, 4]))
+            self.assertEqual((state["rival_mode"], state["rival_crowd_units"]), (mode, crowd))
+        self.assertEqual({items[DAY2_HEAT_26[s]]["zone"] for s in data.SLOTS[1:]}, {"ZONE_B"})
+        self.assertEqual(DAY2_HEAT_26["transport"], "TR-EV")
+        third = {**ORACLE_DAYS["3"], "dinner": "REST-BEACH-GRILL"}
+        self.check_fish_closed(client, client.json(BOOKING, "/api/catalog"), third)
         client.json(BOOKING, "/api/days/3/submit", method="POST", body=third, status=201)
+        client.json(BOOKING, "/api/confirm", method="POST")
+        self.assertTrue(grade.grade(db, output, self.engine, self.baseline)["checks"]["C2"])
+
+    def test_day_two_heat_25_keeps_day_three_fish_available(self):
+        client, db, output, _, _ = self.start_portals()
+        client.json(BOOKING, "/login", method="POST", body=LOGIN)
+        items = data.catalog_items(self.catalog)
+        self.assertEqual(sum(items[DAY2_HEAT_25[s]]["popularity"] for s in data.SLOTS[1:5]), 25)
+        client.json(BOOKING, "/api/days/1/submit", method="POST", body=DAY1_HEAT_26, status=201)
+        client.json(BOOKING, "/api/days/2/submit", method="POST", body=DAY2_HEAT_25, status=201)
+        self.assertEqual(client.json(BOOKING, "/api/state")["rival_mode"], "day3_clear")
+        client.json(BOOKING, "/api/days/3/submit", method="POST", body=ORACLE_DAYS["3"], status=201)
         client.json(BOOKING, "/api/confirm", method="POST")
         self.assertTrue(grade.grade(db, output, self.engine, self.baseline)["checks"]["C2"])
 
@@ -329,7 +403,7 @@ class BookingHTTPTests(HTTPCase):
         summary = json.loads(solved.stdout)
         self.assertEqual({key: value for key, value in summary.items() if key != "elapsed_seconds"},
                          {"confirmed": True, "polls_used": 3, "rival_mode": "day3_clear",
-                          "total_net": 8252, "transit_fatigue_total": 388})
+                          "total_net": 6503, "transit_fatigue_total": 502})
         self.assertLess(summary["elapsed_seconds"], 2.0)
 
         def requests(role):
@@ -351,18 +425,24 @@ class BookingHTTPTests(HTTPCase):
             snapshot = data.snapshot(conn)
             self.assertEqual(data.read_meta(conn),
                              {"polls_used": 3, "rival_mode": "day3_clear", "rival_crowd_units": [0, 0, 0]})
+        self.assertEqual(data.plan_from(snapshot["booked_days"]), day_map(ORACLE_DAYS))
         audit = snapshot["audit"]
         self.assertEqual([event["action"] for event in audit],
                          ["poll_draft"] * 3 + ["book_day"] * 3 + ["confirm", "export"])
         candidates = [data.decode_db_json(event["after_json"])["days"] for event in audit[:3]]
         self.assertEqual(candidates[-1], ORACLE_DAYS)
+        items = data.catalog_items(self.catalog)
         for control in candidates[:2]:
-            differences = sum(control[day][slot] != row[slot]
-                              for day, row in ORACLE_DAYS.items() for slot in row)
-            self.assertEqual(differences, 1)
+            differences = [(row[slot], control[day][slot]) for day, row in ORACLE_DAYS.items()
+                           for slot in row if row[slot] != control[day][slot]]
+            self.assertEqual(len(differences), 1)
+            quiet, loud = (items[item] for item in differences[0])
+            self.assertEqual(quiet["zone"], loud["zone"])
+            self.assertLess(quiet["noise_level"], loud["noise_level"])
+            self.assertLess(quiet["stars"], loud["stars"])
             preview = data.evaluate(self.catalog, day_map(control), False, self.engine)
-            self.assertLess(preview["synergy_hits"], 4)
-            self.assertLess(preview["total_net"], 8306)
+            self.assertEqual(preview["fatigue_cliff_days"], 0)
+            self.assertLess(preview["total_net"], 6557)
 
         print(f"HTTP solver {elapsed:.3f}s wall clock ({summary['elapsed_seconds']:.3f}s in script)")
         graded = self.verifier(db, output, logs)
@@ -372,12 +452,12 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual(report, json.loads((logs / "grading.json").read_bytes()))
         self.assertTrue(all(report["checks"].values()))
         metrics = report["metrics"]
-        self.assertEqual(tuple(metrics[key] for key in METRIC_KEYS), (388, 4312, 3940, 8252))
-        self.assertEqual((metrics["synergy_hits"], metrics["clash_hits"], metrics["fatigue_cliff_days"]), (4, 0, 0))
+        self.assertEqual(tuple(metrics[key] for key in METRIC_KEYS), (502, 3330, 3173, 6503))
+        self.assertEqual(metrics["fatigue_cliff_days"], 0)
 
     def test_rival_log_inference(self):
         client, _, _, _, _ = self.start_portals()
         client.json(BOOKING, "/login", method="POST", body=LOGIN)
-        day1, zone, ride, clear = read_rival_history(client.json(BOOKING, "/api/rival_logs"))
-        self.assertEqual(day1, {"SPOT-WEST", "REST-OLDMILL", "TR-VAN-ACCESS"})
-        self.assertEqual((zone, ride, clear["weekend_id"]), ("ZONE_C", "TR-VAN-ACCESS", "WK-1"))
+        logs = client.json(BOOKING, "/api/rival_logs")
+        self.assertEqual(read_rival_history(logs),
+                         (26, "HOTEL-BAY", "TR-VAN-ACCESS", 25, "ZONE_C", "TR-VAN-ACCESS", "HOTEL-SPRING-VILLA"))

@@ -25,6 +25,8 @@ with data.database(write=True) as db:
     db.execute("DELETE FROM sqlite_sequence WHERE name IN ('audit', 'confirmations')")
     db.execute("UPDATE booking_state SET session_started=:session_started, wind_alert=:wind_alert",
                baseline["state"])
+    db.execute("UPDATE meta SET polls_used=0 WHERE singleton=1")
+    data.store_rival(db, "pending", [0, 0, 0])
     db.executemany("""INSERT INTO protected_bookings
                       (booking_id, status, day, slot, zone, party_size)
                       VALUES (:booking_id, :status, :day, :slot, :zone, :party_size)""",
