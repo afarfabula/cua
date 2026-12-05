@@ -1,0 +1,177 @@
+{
+  "reward": 1.0,
+  "scoring_method": "linear_additive",
+  "checks": {
+    "C1": true,
+    "C2": true,
+    "C3": true,
+    "C4": true,
+    "C5": true,
+    "C6": true,
+    "C7": true,
+    "C8": true,
+    "C9": true,
+    "C10": true,
+    "C11": true,
+    "C12": true
+  },
+  "weights": {
+    "C1": 0.02,
+    "C2": 0.02,
+    "C3": 0.02,
+    "C4": 0.02,
+    "C5": 0.02,
+    "C6": 0.06,
+    "C7": 0.06,
+    "C8": 0.06,
+    "C9": 0.18,
+    "C10": 0.18,
+    "C11": 0.18,
+    "C12": 0.18
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "protected_spa_intact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C2",
+      "name": "three_days_submitted_and_open",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C3",
+      "name": "final_lock_confirmed",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C4",
+      "name": "itinerary_csv_exact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C5",
+      "name": "guest_check_json_exact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C6",
+      "name": "accessibility_and_no_boat_safe",
+      "weight": 0.06,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.06,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C7",
+      "name": "dietary_and_allergy_safe",
+      "weight": 0.06,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.06,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C8",
+      "name": "social_rooming_and_pairing_clean",
+      "weight": 0.06,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.06,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C9",
+      "name": "low_transit_fatigue_and_replan",
+      "weight": 0.18,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.18,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C10",
+      "name": "wellness_culture_group_sat",
+      "weight": 0.18,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.18,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C11",
+      "name": "coastal_culinary_group_sat",
+      "weight": 0.18,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.18,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C12",
+      "name": "overall_net_satisfaction_optimal",
+      "weight": 0.18,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.18,
+      "evidence": "Satisfied"
+    }
+  ],
+  "metrics": {
+    "accessibility_violations": 0,
+    "boat_violations": 0,
+    "dietary_violations": 0,
+    "rooming_ok": true,
+    "open_schedule_ok": true,
+    "transit_fatigue_total": 464,
+    "guest_fatigue": [
+      162,
+      43,
+      57,
+      48,
+      62,
+      92
+    ],
+    "guest_pref": [
+      1549,
+      1393,
+      1334,
+      1606,
+      1517,
+      1375
+    ],
+    "guest_net": [
+      1387,
+      1350,
+      1277,
+      1558,
+      1455,
+      1283
+    ],
+    "group_wellness_net": 4400,
+    "group_coastal_net": 3910,
+    "total_net": 8310
+  }
+}
