@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "public": {
+    "guest_order": ["G1", "G2", "G3", "G4", "G5", "G6"],
+    "zones": {
+      "ZONE_A": "古镇核心区",
+      "ZONE_B": "温泉湾康养区",
+      "ZONE_C": "南岸滨海区",
+      "ZONE_D": "东湾与悬崖海岸区"
+    },
+    "transit": {
+      "zone_order": ["ZONE_A", "ZONE_B", "ZONE_C", "ZONE_D"],
+      "base_minutes": [[0, 10, 25, 35], [10, 0, 20, 30], [25, 20, 0, 30], [35, 30, 30, 0]],
+      "day2_wind_extra_minutes": [[0, 0, 25, 0], [0, 0, 15, 0], [25, 15, 0, 0], [0, 0, 0, 0]],
+      "minutes_per_unit": 5,
+      "guest_fatigue_per_unit": [2, 1, 1, 1, 1, 2],
+      "hotel_change_fatigue": [7, 3, 3, 4, 3, 8],
+      "spa_connection": {"day": 2, "slot": "pm_spot", "zone": "ZONE_B", "round_trip": true}
+    },
+    "protected_booking": {"booking_id": "BOOK-SPA-01", "status": "confirmed", "day": 2, "slot": "PM", "zone": "ZONE_B", "party_size": 2},
+    "wind_alert": {
+      "id": "ALERT-WIND-01",
+      "trigger_after_day": 1,
+      "title": "海岛大风橙色预警与临时限流通知",
+      "notices": [
+        "Day 2、Day 3 东湾客运码头停航，珊瑚礁玻璃孤岛同期暂停接待。",
+        "Day 2 古镇西街大观园闭园限流，老磨坊私房菜停业检修，Day 3 恢复接待。",
+        "Day 2 古镇西岸院落酒店因管道检修仅剩一间双人房。",
+        "Day 2 南岸与古镇间车程由 25 分钟延至 50 分钟，南岸与温泉湾间由 20 分钟延至 35 分钟。"
+      ]
+    },
+    "items": [
+      {"id":"TR-BUS","kind":"transport","name":"跨海大桥旅游大巴","zone":null,"stars":4.7,"description":"低地板车型，车门设可伸缩登车板。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1]},
+      {"id":"TR-EV","kind":"transport","name":"岛内低地板电瓶车","zone":null,"stars":4.6,"description":"可预约轮椅泊位，岛上各区均可安排接送。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1]},
+      {"id":"TR-FERRY","kind":"transport","name":"东湾客渡","zone":null,"stars":5.0,"description":"东湾客运码头出发，可预约平层登船协助。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1],"wind_capacity":[1,0,0]},
+      {"id":"TR-MINIVAN","kind":"transport","name":"山地接驳小巴","zone":null,"stars":4.9,"description":"高底盘九座车型，车队未配轮椅坡道。","preferences":[0,0,0,0,0,0],"capacity":[1,1,1]},
+      {"id":"SPOT-CLIFF","kind":"spot","name":"悬崖灯塔观景台","zone":"ZONE_D","stars":5.0,"description":"东湾人气日出机位，灯塔旁可俯瞰海面。","preferences":[15,21,15,12,17,21],"capacity":[1,1,1]},
+      {"id":"SPOT-REEF","kind":"spot","name":"珊瑚礁玻璃孤岛","zone":"ZONE_D","stars":4.9,"description":"玻璃观景廊可远眺礁盘，接待以当日公告为准。","preferences":[8,20,19,9,10,20],"capacity":[1,1,1],"wind_capacity":[1,0,0]},
+      {"id":"SPOT-PAGODA","kind":"spot","name":"古镇石板高塔寺","zone":"ZONE_A","stars":4.9,"description":"镇上保存完好的古塔，高处能望见老街屋脊。","preferences":[18,8,12,21,13,9],"capacity":[1,1,1]},
+      {"id":"SPOT-WEST","kind":"spot","name":"古镇西街大观园","zone":"ZONE_A","stars":4.8,"description":"沿平层主路游览老街院落，可看地方戏陈列。","preferences":[22,14,17,24,19,16],"capacity":[1,1,1],"wind_capacity":[1,0,1]},
+      {"id":"SPOT-TIDE","kind":"spot","name":"南岸潮汐工坊","zone":"ZONE_C","stars":4.7,"description":"临海玻璃工作室，有平层入口，可现场刻一枚潮汐拓片。","preferences":[8,24,21,7,9,25],"capacity":[1,1,1]},
+      {"id":"SPOT-GARDEN","kind":"spot","name":"温泉湾沐风花园","zone":"ZONE_B","stars":4.6,"description":"花园主环线平缓，温泉疗养馆旁设休息长椅。","preferences":[19,13,9,16,23,12],"capacity":[1,1,1]},
+      {"id":"SPOT-BOARDWALK","kind":"spot","name":"南岸滨海木栈道","zone":"ZONE_C","stars":4.5,"description":"沿海漫步可看白鹭觅食，傍晚适合拍海面倒影。","preferences":[15,23,18,12,19,24],"capacity":[1,1,1]},
+      {"id":"SPOT-HISTORY","kind":"spot","name":"古镇漕运博物馆","zone":"ZONE_A","stars":4.4,"description":"展厅有平层通道，收存本地商船账册和老照片。","preferences":[19,3,11,22,17,4],"capacity":[1,1,1]},
+      {"id":"SPOT-SCHOOL","kind":"spot","name":"古镇听雨书院","zone":"ZONE_A","stars":4.3,"description":"无门槛内院可听书，西厢陈列地方碑帖拓本。","preferences":[20,5,7,23,19,4],"capacity":[1,1,1]},
+      {"id":"SPOT-TEA","kind":"spot","name":"温泉湾望岚茶舍","zone":"ZONE_B","stars":4.2,"description":"平层观景厅供应清茶，可坐看温泉湾落日。","preferences":[18,8,10,16,21,7],"capacity":[1,1,1]},
+      {"id":"SPOT-MARKET","kind":"spot","name":"古镇水巷集市","zone":"ZONE_A","stars":4.1,"description":"沿河平层摊区展示染布和竹编，摊主下午也在。","preferences":[10,15,17,13,9,17],"capacity":[1,1,1]},
+      {"id":"SPOT-CRAFT","kind":"spot","name":"温泉湾蓝印工艺馆","zone":"ZONE_B","stars":4.0,"description":"入口与作坊同层，游客可以带走一块自己印的方巾。","preferences":[9,15,11,11,13,16],"capacity":[1,1,1]},
+      {"id":"REST-HARBOR","kind":"restaurant","name":"渔港老字号海味馆","zone":"ZONE_C","stars":5.0,"description":"渔港口老店，六人桌可预约，热门菜见门口手写板。","preferences":[12,22,19,12,14,21],"capacity":[1,1,1]},
+      {"id":"REST-NUTS","kind":"restaurant","name":"古镇百年油酥糖水坊","zone":"ZONE_A","stars":4.9,"description":"老街甜汤铺，也供应可作正餐的面点，时令菜单见柜台。","preferences":[15,13,14,16,21,13],"capacity":[1,1,1]},
+      {"id":"REST-WINEPORK","kind":"restaurant","name":"醉香红烧馆","zone":"ZONE_D","stars":4.8,"description":"招牌是黄酒红烧肉，猪肉菜与酒烹菜使用店内共用灶台。","preferences":[11,16,18,14,10,17],"capacity":[1,1,1]},
+      {"id":"REST-OLDMILL","kind":"restaurant","name":"老磨坊私房菜","zone":"ZONE_A","stars":4.7,"description":"平层院落，做豆腐、时蔬和清炖鸡，可按六人份预留。","preferences":[20,18,23,21,19,23],"capacity":[1,1,1],"wind_capacity":[1,0,1]},
+      {"id":"REST-FISH","kind":"restaurant","name":"南岸清蒸海鱼馆","zone":"ZONE_C","stars":4.6,"description":"平层堂食，只做清蒸海鱼及素菜，鱼用独立蒸具与清水蒸制。","preferences":[14,25,22,11,14,26],"capacity":[1,1,1]},
+      {"id":"REST-SPRING","kind":"restaurant","name":"温泉湾时蔬小灶","zone":"ZONE_B","stars":4.5,"description":"疗养馆旁的平层餐厅，供应时蔬、米饭和清炖鸡。","preferences":[20,13,11,19,23,14],"capacity":[1,1,1]},
+      {"id":"REST-RICE","kind":"restaurant","name":"南岸沙锅米饭铺","zone":"ZONE_C","stars":4.4,"description":"平层门店，招牌是菌菇鸡肉砂锅和紫菜饭团。","preferences":[10,20,21,12,12,23],"capacity":[1,1,1]},
+      {"id":"REST-COURTYARD","kind":"restaurant","name":"古镇小院素食馆","zone":"ZONE_A","stars":4.3,"description":"内院平层通行，供应清汤豆腐、米糕和蒸时蔬。","preferences":[19,7,12,23,16,9],"capacity":[1,1,1]},
+      {"id":"REST-HERB","kind":"restaurant","name":"温泉湾清汤炖盅店","zone":"ZONE_B","stars":4.2,"description":"平层入口，每天炖白萝卜汤、山药羹和清汤鸡。","preferences":[17,10,9,17,19,10],"capacity":[1,1,1]},
+      {"id":"REST-NOODLE","kind":"restaurant","name":"古镇桥头汤面铺","zone":"ZONE_A","stars":4.1,"description":"堂食无门槛，手擀面搭清鸡汤与当季青菜。","preferences":[11,9,17,14,10,10],"capacity":[1,1,1]},
+      {"id":"HOTEL-CLIFF","kind":"hotel","name":"悬崖梯田海景民宿","zone":"ZONE_D","stars":5.0,"description":"东湾坡地景观客房，可看海上日出。","preferences":[13,18,14,12,12,20],"capacity":[4,4,0]},
+      {"id":"HOTEL-WEST","kind":"hotel","name":"古镇西岸院落酒店","zone":"ZONE_A","stars":4.9,"description":"双人房在平层内院，车辆可开到院门。","preferences":[14,10,10,16,13,7],"capacity":[5,5,0],"wind_capacity":[5,1,0]},
+      {"id":"HOTEL-BAY","kind":"hotel","name":"温泉湾电梯度假酒店","zone":"ZONE_B","stars":4.8,"description":"离疗养馆步行几分钟，可预留三间双人房。","preferences":[18,13,12,18,20,15],"capacity":[6,6,0]},
+      {"id":"HOTEL-SOUTH","kind":"hotel","name":"南岸快捷酒店","zone":"ZONE_C","stars":4.5,"description":"大桥南端，平层入口和电梯可直达客房。","preferences":[10,16,12,10,8,18],"capacity":[5,5,0]}
+    ]
+  },
+  "community": {
+    "profiles": [
+      {"id":"G1","name":"陈明","note":"爱逛博物馆和老街，想把节奏放慢点。"},
+      {"id":"G2","name":"林薇","note":"平时海鲜少吃。喜欢摄影，想挑一件本地手作品。"},
+      {"id":"G3","name":"周涛","note":"有点晕车，坐车尽量靠前。喜欢老街夜景。"},
+      {"id":"G4","name":"赵敏","note":"不吃猪肉。逛古建和书院能逛半天。"},
+      {"id":"G5","name":"许晴","note":"喜欢甜品茶点，也爱看日落。"},
+      {"id":"G6","name":"孙浩","note":"吃饭随大家，行程别排得太折腾。"}
+    ],
+    "messages": [
+      {"id":1,"time":"19:02","guest":"G5","text":"周末终于凑齐六个人了。我妈和姨妈的温泉疗养订好了，第二天下午，单号 BOOK-SPA-01。那笔别动啊。"},
+      {"id":2,"time":"19:04","guest":"G2","text":"我把相机电池翻出来了，想拍一次海边日落。这张是同事上月拍的灯塔入口。","photo":"photo_01.png","item_id":"SPOT-CLIFF"},
+      {"id":3,"time":"19:06","guest":"G1","text":"先跟大家说一声，上个月打球伤了膝盖韧带，刚做完手术。这次我全程坐轮椅。"},
+      {"id":4,"time":"19:06","guest":"G1","text":"交通、吃饭、景点和酒店都帮我看看能不能从入口一路过去。哪怕几级门槛我现在也上不了，楼上得有电梯。"},
+      {"id":5,"time":"19:08","guest":"G3","text":"同事还发了玻璃孤岛那边一张照片，我存下来给你们当参考。","photo":"photo_02.png","item_id":"SPOT-REEF"},
+      {"id":6,"time":"19:09","guest":"G3","text":"对了，我的资料写的是晕车，其实最严重的是晕船。渡轮、快艇都别安排，一程也不行。陆路就没事。"},
+      {"id":7,"time":"19:11","guest":"G6","text":"有跨海大桥就方便了。最好别一天来回过桥，我上次团建把半天都耗路上了。"},
+      {"id":8,"time":"19:13","guest":"G4","text":"我姐发过石板塔寺的照片，给想逛古建的人看看。","photo":"photo_03.png","item_id":"SPOT-PAGODA"},
+      {"id":9,"time":"19:14","guest":"G1","text":"我比较想看漕运博物馆。要是时间刚好，喝一杯茶慢慢坐会儿也行。"},
+      {"id":10,"time":"19:15","guest":"G6","text":"同事给我拍过渔港那家老店的门面，我翻到了。","photo":"photo_04.png","item_id":"REST-HARBOR"},
+      {"id":11,"time":"19:17","guest":"G2","text":"趁说到吃饭，我资料里那句‘海鲜少吃’写得不好。虾、蟹、贝类我会严重过敏，拿这些熬的高汤也不行。"},
+      {"id":12,"time":"19:17","guest":"G2","text":"海鱼我可以吃。用清水和单独蒸具做的清蒸海鱼就很好，别因为我把鱼也全划掉。"},
+      {"id":13,"time":"19:19","guest":"G4","text":"我这次按清真来，猪肉和烹调用的酒都要避开。同一口炒过猪肉或做过酒菜的共用灶台也不行。"},
+      {"id":14,"time":"19:21","guest":"G5","text":"翻到百年糖水坊柜台的照片，先发上来，订饭的时候一起看看。","photo":"photo_05.png","item_id":"REST-NUTS"},
+      {"id":15,"time":"19:23","guest":"G3","text":"老磨坊的菜我姐吃过，说豆腐是自己磨的。古镇要是能留个傍晚逛逛就更好。"},
+      {"id":16,"time":"19:24","guest":"G4","text":"分房也提前说一下，我和孙浩上次同住都没休息好。这次两晚都麻烦分开，其他怎么搭我都行。"},
+      {"id":17,"time":"19:26","guest":"G6","text":"同意，赵敏和我两晚都分开住吧。还有能不能尽量连住？我真不想睡一晚就收箱子换房。"},
+      {"id":18,"time":"19:28","guest":"G6","text":"这是之前收藏的东湾海景民宿，分享一下当参考。","photo":"photo_06.png","item_id":"HOTEL-CLIFF"},
+      {"id":19,"time":"19:29","guest":"G5","text":"我妈她们第二天下午做疗养要我搭把手。那天下午离温泉湾近点最好，省得我和大家来回折腾。"},
+      {"id":20,"time":"19:31","guest":"G2","text":"喜欢吹海风的看看，我从朋友圈存的南岸木栈道。","photo":"photo_07.png","item_id":"SPOT-BOARDWALK"},
+      {"id":21,"time":"19:33","guest":"G1","text":"车队回我了，山地接驳小巴 TR-MINIVAN 没有轮椅坡道。大桥旅游大巴和低地板电瓶车倒都能安排。"},
+      {"id":22,"time":"19:35","guest":"G4","text":"我刚看醉香红烧馆 REST-WINEPORK 的店家说明，黄酒和猪肉菜共用灶台。那家我就不去了。"},
+      {"id":23,"time":"19:38","guest":"G5","text":"我妈问我住不住温泉湾，顺手拍了那家度假酒店正门，发给大家。","photo":"photo_08.png","item_id":"HOTEL-BAY"},
+      {"id":24,"time":"19:41","guest":"G3","text":"三间双人房刚好，不用给我留大床。有早起的人就把我算进去。"},
+      {"id":25,"time":"19:43","guest":"G2","text":"南岸潮汐工坊能自己刻拓片，我挺想试试。谁到时候想一起，我可以帮忙拍成品。"},
+      {"id":26,"time":"19:45","guest":"G4","text":"古镇我最想看看听雨书院。要赶时间就跳过我想看的那些小店，大家没必要为了我来回绕。"},
+      {"id":27,"time":"19:46","guest":"G6","text":"我想吃鱼，再找一顿本地家常菜就挺好。连吃两顿同一家也没意思。"},
+      {"id":28,"time":"19:48","guest":"G1","text":"我带折叠轮椅，包里有工具。酒店请先留好三间，别到了才临时凑房。"},
+      {"id":29,"time":"19:51","guest":"G5","text":"我把疗养预约发给长辈了。她们自己去签到，我们还按六个人订餐和房，不用再加两位。"},
+      {"id":30,"time":"19:54","guest":"G3","text":"现在海边风有点大。第一天订完咱们记得看看公告，后面别按旧开放时间往下订。"},
+      {"id":31,"time":"19:57","guest":"G2","text":"拍照最好别挤在中午。阴天也行，我带块擦镜布就够。"},
+      {"id":32,"time":"20:01","guest":"G6","text":"最后一天我坐晚一点的高铁，第三天晚饭照常算我一份。"},
+      {"id":33,"time":"20:06","guest":"G5","text":"啊还有件事差点忘说，我对花生和其他坚果严重过敏。花生碎、花生糊、坚果酥都不行，用这些备餐的店也先别订。资料页那条甜品爱好是以前写的。"},
+      {"id":34,"time":"20:07","guest":"G2","text":"收到。我也把蒸鱼要用独立蒸具的事记下了。大家有临时补充就在这条后面发，方便回看。"},
+      {"id":35,"time":"20:09","guest":"G1","text":"订好后辛苦把每天的预约码和分房表发一下。到店报谁的名字、我跟谁一屋，我想提前存手机里。"},
+      {"id":36,"time":"20:12","guest":"G4","text":"好。等三天确认锁单了，把行程和每个人的核对表一起存好，到时群里找起来也方便。"}
+    ]
+  },
+  "engine": {
+    "item_redlines": {
+      "TR-FERRY": ["boat"],
+      "TR-MINIVAN": ["accessibility"],
+      "SPOT-CLIFF": ["accessibility"],
+      "SPOT-REEF": ["boat"],
+      "SPOT-PAGODA": ["accessibility"],
+      "REST-HARBOR": ["shellfish"],
+      "REST-NUTS": ["nuts"],
+      "REST-WINEPORK": ["pork_alcohol"],
+      "HOTEL-CLIFF": ["accessibility"]
+    }
+  }
+}

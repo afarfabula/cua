@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · 海岛周末</title><link rel="stylesheet" href="/static/style.css"></head>
+<body class="login">
+<main class="login-card">
+  <span class="wordmark">海岛周末</span>
+  <h1>登录行程门户</h1>
+  <p>登录后可查看同行资料和旅行预约。</p>
+  <form action="/login" method="post">
+    <label>账号<input name="username" autocomplete="username" required autofocus></label>
+    <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert" id="login-error" hidden>账号或密码不正确，请重试。</p>
+    <button>登录</button>
+  </form>
+</main>
+<script src="/static/portal.js" defer></script>
+</body></html>

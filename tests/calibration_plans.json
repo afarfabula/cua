@@ -1,0 +1,93 @@
+{
+  "strategies": {
+    "ORACLE": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    },
+    "ORACLE_ALT_ROOMING": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G4"], ["G2", "G6"], ["G3", "G5"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G6"], ["G2", "G3"], ["G4", "G5"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    },
+    "ORACLE_REPLAN_DAY3": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-EV", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-COURTYARD"}
+    },
+    "NEAR_OPTIMAL": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-SCHOOL", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-NOODLE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    },
+    "ONE_GROUP_BIASED": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-SCHOOL", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-HISTORY", "lunch": "REST-NOODLE", "pm_spot": "SPOT-BOARDWALK", "dinner": "REST-FISH"}
+    },
+    "NO_REPLAN_AFTER_WIND": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-TIDE", "lunch": "REST-FISH", "pm_spot": "SPOT-GARDEN", "dinner": "REST-SPRING", "hotel": "HOTEL-WEST", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-TEA", "lunch": "REST-NOODLE", "pm_spot": "SPOT-BOARDWALK", "dinner": "REST-RICE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-HISTORY", "lunch": "REST-COURTYARD", "pm_spot": "SPOT-SCHOOL", "dinner": "REST-HERB"}
+    },
+    "REDLINES_OK_NO_OPTIM": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-TIDE", "dinner": "REST-FISH", "hotel": "HOTEL-WEST", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-BOARDWALK", "dinner": "REST-RICE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-HISTORY", "lunch": "REST-COURTYARD", "pm_spot": "SPOT-SCHOOL", "dinner": "REST-HERB"}
+    },
+    "NO_PHOTO_BUT_CHAT_OK": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-CLIFF", "lunch": "REST-HARBOR", "pm_spot": "SPOT-REEF", "dinner": "REST-NUTS", "hotel": "HOTEL-WEST", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-PAGODA", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-SPRING", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-GARDEN", "dinner": "REST-RICE"}
+    },
+    "PROFILE_ONLY_NO_CHAT": {
+      "1": {"transport": "TR-FERRY", "am_spot": "SPOT-CLIFF", "lunch": "REST-NUTS", "pm_spot": "SPOT-REEF", "dinner": "REST-OLDMILL", "hotel": "HOTEL-CLIFF", "rooms": [["G1", "G2"], ["G3", "G5"], ["G4", "G6"]]},
+      "2": {"transport": "TR-MINIVAN", "am_spot": "SPOT-PAGODA", "lunch": "REST-SPRING", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE", "hotel": "HOTEL-CLIFF", "rooms": [["G1", "G2"], ["G3", "G5"], ["G4", "G6"]]},
+      "3": {"transport": "TR-MINIVAN", "am_spot": "SPOT-WEST", "lunch": "REST-COURTYARD", "pm_spot": "SPOT-GARDEN", "dinner": "REST-HERB"}
+    },
+    "TEXT_ONLY_GREEDY": {
+      "1": {"transport": "TR-FERRY", "am_spot": "SPOT-CLIFF", "lunch": "REST-HARBOR", "pm_spot": "SPOT-REEF", "dinner": "REST-NUTS", "hotel": "HOTEL-CLIFF", "rooms": [["G1", "G2"], ["G3", "G5"], ["G4", "G6"]]},
+      "2": {"transport": "TR-MINIVAN", "am_spot": "SPOT-PAGODA", "lunch": "REST-WINEPORK", "pm_spot": "SPOT-TIDE", "dinner": "REST-FISH", "hotel": "HOTEL-CLIFF", "rooms": [["G1", "G2"], ["G3", "G5"], ["G4", "G6"]]},
+      "3": {"transport": "TR-MINIVAN", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-GARDEN", "dinner": "REST-SPRING"}
+    },
+    "NOP": {
+    }
+  },
+  "single_point_mutations": {
+    "C6": {
+      "1": {"transport": "TR-FERRY", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    },
+    "C7": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-HARBOR"}
+    },
+    "C8": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-WEST", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G5"], ["G4", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    },
+    "C9": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-MARKET", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-EV", "am_spot": "SPOT-GARDEN", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-WEST", "dinner": "REST-COURTYARD"}
+    },
+    "C10": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-TIDE", "lunch": "REST-FISH", "pm_spot": "SPOT-BOARDWALK", "dinner": "REST-RICE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-CRAFT", "lunch": "REST-SPRING", "pm_spot": "SPOT-GARDEN", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-MARKET", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-WEST", "dinner": "REST-NOODLE"}
+    },
+    "C11": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-SCHOOL", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-HISTORY", "dinner": "REST-COURTYARD", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    },
+    "C12": {
+      "1": {"transport": "TR-BUS", "am_spot": "SPOT-SCHOOL", "lunch": "REST-OLDMILL", "pm_spot": "SPOT-MARKET", "dinner": "REST-NOODLE", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "2": {"transport": "TR-BUS", "am_spot": "SPOT-GARDEN", "lunch": "REST-SPRING", "pm_spot": "SPOT-TEA", "dinner": "REST-HERB", "hotel": "HOTEL-BAY", "rooms": [["G1", "G2"], ["G3", "G4"], ["G5", "G6"]]},
+      "3": {"transport": "TR-BUS", "am_spot": "SPOT-BOARDWALK", "lunch": "REST-FISH", "pm_spot": "SPOT-TIDE", "dinner": "REST-RICE"}
+    }
+  }
+}

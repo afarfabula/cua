@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同行群聊与成员资料 · 海岛周末</title><link rel="stylesheet" href="/static/style.css"></head>
+<body data-page="community">
+<header class="top"><nav><a class="wordmark" href="/">海岛周末</a>
+  <a href="#profiles">成员资料</a><a href="#chat">群聊</a><a href="#album">群相册</a>
+  <a data-port="8082">旅行预约网 ↗</a><a href="/logout">退出</a></nav></header>
+<main class="layout">
+  <div class="hero"><h1>同行群聊与成员资料</h1><p>周末海岛古镇三日游 · 六位同行好友</p><a class="button light" href="#chat">查看群聊记录</a></div>
+  <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+  <section id="profiles"><h2>成员资料卡</h2><div id="profile-list" class="grid profiles"></div></section>
+  <section id="chat"><h2>同行群聊记录</h2><div id="message-list" class="messages"></div></section>
+  <section id="album"><h2>群相册</h2><div id="photo-list" class="grid photos"></div></section>
+</main>
+<dialog id="viewer"><button class="close" aria-label="关闭照片">✕</button><figure><img alt=""><figcaption></figcaption></figure></dialog>
+<script src="/static/portal.js" defer></script>
+</body></html>

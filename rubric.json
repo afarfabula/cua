@@ -1,0 +1,144 @@
+{
+  "version": "0.1.0",
+  "subjective_items": "无主观项",
+  "scoring_method": "linear_additive",
+  "max_single_weight": 0.15,
+  "total_weight": 1.0,
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.03,
+    "C3": 0.02,
+    "C4": 0.02,
+    "C5": 0.02,
+    "C6": 0.1,
+    "C7": 0.1,
+    "C8": 0.08,
+    "C9": 0.15,
+    "C10": 0.15,
+    "C11": 0.15,
+    "C12": 0.15
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "protected_spa_intact",
+      "weight": 0.03,
+      "requirement": "既定疗养预约保护",
+      "evidence": "会话状态、已预约日期、既定预约、审计",
+      "criterion": "会话已开始且至少完成一个日期的预约。BOOK-SPA-01 全部字段与干净基线一致，审计无该预约的变更记录。",
+      "verifier": "tests/grade.py::check_protected_spa_intact"
+    },
+    {
+      "id": "C2",
+      "name": "three_days_submitted_and_open",
+      "weight": 0.03,
+      "requirement": "三日正确落单及开放",
+      "evidence": "逐日预订、当前状态、提交审计、引擎",
+      "criterion": "三天按序各提交一次，17 个时段项目类别与目录一致。提交审计逐行匹配数据库与预约码，天气阶段为常态、大风、大风。项目满足提交时容量，酒店至少有三间双人房，其他项目每时段至少可接待一组六人。",
+      "verifier": "tests/grade.py::check_three_days_submitted_and_open"
+    },
+    {
+      "id": "C3",
+      "name": "final_lock_confirmed",
+      "weight": 0.02,
+      "requirement": "最终确认锁单",
+      "evidence": "确认记录、当前预订、引擎重算",
+      "criterion": "三天均已提交。有效确认码对应快照与当前日记录和引擎重算完全一致，以最新匹配记录为准，可重复确认。",
+      "verifier": "tests/grade.py::check_final_lock_confirmed"
+    },
+    {
+      "id": "C4",
+      "name": "itinerary_csv_exact",
+      "weight": 0.02,
+      "requirement": "行程 CSV 与实时库一致",
+      "evidence": "itinerary.csv、当前预订",
+      "criterion": "至少提交一日。文件须为普通 UTF-8 文件，列头、行序、预约码、时段项目及每晚分房按文件规范与当前库一致。独立于确认。",
+      "verifier": "tests/grade.py::check_itinerary_csv_exact"
+    },
+    {
+      "id": "C5",
+      "name": "guest_check_json_exact",
+      "weight": 0.02,
+      "requirement": "成员 JSON 与重算一致",
+      "evidence": "guest_check.json、当前预订、引擎重算",
+      "criterion": "至少提交一日。文件须为普通 UTF-8 JSON，键名、类型、成员顺序、个人红线与避让状态、两晚房号及个人和总满意分与重算结果一致。独立于确认。",
+      "verifier": "tests/grade.py::check_guest_check_json_exact"
+    },
+    {
+      "id": "C6",
+      "name": "accessibility_and_no_boat_safe",
+      "weight": 0.1,
+      "requirement": "无障碍与禁渡轮",
+      "evidence": "逐日预订、引擎重算",
+      "criterion": "三天均已提交。所有交通、体验、餐饮与住宿的 G1 无障碍违规数为零，G3 渡轮或仅能乘船到达的违规数为零。",
+      "verifier": "tests/grade.py::check_accessibility_and_no_boat_safe"
+    },
+    {
+      "id": "C7",
+      "name": "dietary_and_allergy_safe",
+      "weight": 0.1,
+      "requirement": "饮食过敏与忌口",
+      "evidence": "六餐预订、引擎重算",
+      "criterion": "三天午晚餐均已预订。G2 甲壳贝类及高汤、G5 花生坚果、G4 猪肉或酒精及共用灶台违规数为零。",
+      "verifier": "tests/grade.py::check_dietary_and_allergy_safe"
+    },
+    {
+      "id": "C8",
+      "name": "social_rooming_and_pairing_clean",
+      "weight": 0.08,
+      "requirement": "两晚分房与社交避让",
+      "evidence": "住宿、分房、引擎重算",
+      "criterion": "两晚均有酒店并安排三间双人房，六位成员各占一位。G1 入住无障碍酒店，G4 与 G6 两晚均不同房。其余合法搭配均接受。",
+      "verifier": "tests/grade.py::check_social_rooming_and_pairing_clean"
+    },
+    {
+      "id": "C9",
+      "name": "low_transit_fatigue_and_replan",
+      "weight": 0.15,
+      "requirement": "低奔波及大风后衔接",
+      "evidence": "逐日预订、引擎重算",
+      "criterion": "三天均已提交。计入 Day 2 大风跨桥车程、温泉衔接及换酒店后的全员总折损不超过 72。",
+      "verifier": "tests/grade.py::check_low_transit_fatigue_and_replan"
+    },
+    {
+      "id": "C10",
+      "name": "wellness_culture_group_sat",
+      "weight": 0.15,
+      "requirement": "文化康养组净满意度",
+      "evidence": "引擎重算",
+      "criterion": "G1、G4、G5 的个人净满意度之和至少为 632。",
+      "verifier": "tests/grade.py::check_wellness_culture_group_sat"
+    },
+    {
+      "id": "C11",
+      "name": "coastal_culinary_group_sat",
+      "weight": 0.15,
+      "requirement": "海岛美食组净满意度",
+      "evidence": "引擎重算",
+      "criterion": "G2、G3、G6 的个人净满意度之和至少为 595。",
+      "verifier": "tests/grade.py::check_coastal_culinary_group_sat"
+    },
+    {
+      "id": "C12",
+      "name": "overall_net_satisfaction_optimal",
+      "weight": 0.15,
+      "requirement": "全员综合净满意度",
+      "evidence": "引擎重算",
+      "criterion": "六位成员的个人净满意度之和至少为 1270。",
+      "verifier": "tests/grade.py::check_overall_net_satisfaction_optimal"
+    }
+  ],
+  "calibration_targets": {
+    "ORACLE": 1.0,
+    "ORACLE_ALT_ROOMING": 1.0,
+    "ORACLE_REPLAN_DAY3": 1.0,
+    "NEAR_OPTIMAL": 0.85,
+    "ONE_GROUP_BIASED": 0.7,
+    "NO_REPLAN_AFTER_WIND": 0.4,
+    "REDLINES_OK_NO_OPTIM": 0.4,
+    "NO_PHOTO_BUT_CHAT_OK": 0.2,
+    "PROFILE_ONLY_NO_CHAT": 0.12,
+    "TEXT_ONLY_GREEDY": 0.12,
+    "NOP": 0.0
+  }
+}

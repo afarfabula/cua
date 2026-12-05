@@ -1,0 +1,214 @@
+"""Score private booking evidence using independent, binary checkpoints."""
+
+import argparse
+import json
+import os
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+IN_IMAGE = not (ROOT / "environment" / "seed").is_dir()
+sys.path.insert(0, "/opt/services" if IN_IMAGE else str(ROOT))
+
+from environment.seed.init_db import SEED_DIR, canonical_json
+from environment.services import common as data
+from environment.services.common import InfraError
+
+
+def check_protected_spa_intact(state, baseline):
+    assert state["state"]["session_started"] == 1, "Booking session has not started"
+    assert state["booked_days"], "No daily booking was made"
+    assert state["protected_bookings"] == baseline["protected_bookings"], "Protected booking changed"
+    assert all(event["entity_id"] != data.SPA_ID for event in state["audit"]), "Protected booking was touched"
+
+
+def check_three_days_submitted_and_open(state, catalog, metrics):
+    assert [row["day"] for row in state["booked_days"]] == list(data.DAYS), "Three days were not booked"
+    assert state["state"]["wind_alert"] == 1, "Day 1 wind transition is missing"
+    assert data.replay_days(state, catalog), "Day submissions differ from their audited replay"
+    assert metrics["open_schedule_ok"], "A booked item did not have enough capacity"
+
+
+def check_final_lock_confirmed(state, metrics):
+    rows = state["booked_days"]
+    assert [row["day"] for row in rows] == list(data.DAYS), "No complete itinerary to confirm"
+    assert state["confirmations"], "No confirmation was recorded"
+    expected_rows, expected_metrics = canonical_json(rows), canonical_json(metrics)
+    latest_valid = next((record for record in reversed(state["confirmations"])
+                         if data.CONFIRM_CODE.fullmatch(record["confirmation_code"])
+                         and canonical_json(data.decode_db_json(record["itinerary_json"])) == expected_rows
+                         and canonical_json(data.decode_db_json(record["metrics_json"])) == expected_metrics), None)
+    assert latest_valid is not None, "No confirmation matches the current itinerary and recomputed metrics"
+
+
+def check_itinerary_csv_exact(output, rows):
+    assert rows, "No bookings to reconcile"
+    assert data.csv_matches(output / data.CSV_NAME, rows), "CSV differs from current booked days"
+
+
+def check_guest_check_json_exact(output, rows, expected):
+    assert rows, "No bookings to reconcile"
+    assert data.json_matches(output / data.GUEST_NAME, expected), "Guest check differs from recomputed values"
+
+
+def check_accessibility_and_no_boat_safe(plan, metrics):
+    assert set(plan) == set(data.DAYS), "Three days are required to check route safety"
+    assert metrics["accessibility_violations"] == 0, "Wheelchair access violation"
+    assert metrics["boat_violations"] == 0, "Ferry or boat-only destination violation"
+
+
+def check_dietary_and_allergy_safe(plan, metrics):
+    assert all(plan.get(day, {}).get(slot) for day in data.DAYS for slot in ("lunch", "dinner")), "Six meals are required"
+    assert metrics["dietary_violations"] == 0, "Allergy or dietary restriction violation"
+
+
+def check_social_rooming_and_pairing_clean(plan, metrics, guests):
+    assert all(plan.get(day, {}).get("hotel") for day in (1, 2)), "Both nights require a hotel"
+    assert all(data.valid_rooms(plan[day].get("rooms"), guests) for day in (1, 2)), "Invalid room coverage"
+    assert metrics["rooming_ok"], "Hotel accessibility or separate-room requirement failed"
+
+
+def check_low_transit_fatigue_and_replan(plan, metrics, threshold):
+    assert set(plan) == set(data.DAYS), "Three days are required to check route fatigue"
+    assert metrics["transit_fatigue_total"] <= threshold, "Total transit fatigue exceeds the limit"
+
+
+def check_wellness_culture_group_sat(metrics, threshold):
+    assert metrics["group_wellness_net"] >= threshold, "Wellness and culture group below its target"
+
+
+def check_coastal_culinary_group_sat(metrics, threshold):
+    assert metrics["group_coastal_net"] >= threshold, "Coastal and culinary group below its target"
+
+
+def check_overall_net_satisfaction_optimal(metrics, threshold):
+    assert metrics["total_net"] >= threshold, "Overall net satisfaction below its target"
+
+
+CHECKPOINTS = (
+    ("C1", check_protected_spa_intact, 0.03),
+    ("C2", check_three_days_submitted_and_open, 0.03),
+    ("C3", check_final_lock_confirmed, 0.02),
+    ("C4", check_itinerary_csv_exact, 0.02),
+    ("C5", check_guest_check_json_exact, 0.02),
+    ("C6", check_accessibility_and_no_boat_safe, 0.10),
+    ("C7", check_dietary_and_allergy_safe, 0.10),
+    ("C8", check_social_rooming_and_pairing_clean, 0.08),
+    ("C9", check_low_transit_fatigue_and_replan, 0.15),
+    ("C10", check_wellness_culture_group_sat, 0.15),
+    ("C11", check_coastal_culinary_group_sat, 0.15),
+    ("C12", check_overall_net_satisfaction_optimal, 0.15),
+)
+ANCHORS = SEED_DIR / "calibration_anchors.json"
+
+
+def load_json_config(path):
+    try:
+        value = data.parse_json(path.read_text(encoding="utf-8"))
+        if type(value) is not dict:
+            raise ValueError("Expected object")
+    except (OSError, ValueError, RecursionError) as exc:
+        raise InfraError(f"Missing or invalid configuration: {path}") from exc
+    return value
+
+
+def load_evidence(db_path, baseline_path, catalog, engine):
+    try:
+        with data.database(db_path) as db:
+            baseline = data.read_baseline(db, catalog)
+            state = data.snapshot(db)
+        if baseline_path is not None:
+            with data.database(baseline_path) as clean:
+                data.read_baseline(clean, catalog)
+                if data.snapshot(clean) != baseline:
+                    raise InfraError("Clean baseline database contains unexpected state")
+        # Decode persisted JSON before checking business conditions. Missing or
+        # mismatching evidence may fail a checkpoint; unreadable storage is fatal.
+        for record in state["confirmations"]:
+            for key in ("itinerary_json", "metrics_json"):
+                data.decode_db_json(record[key])
+        for event in state["audit"]:
+            for key in ("before_json", "after_json"):
+                if event[key] is not None:
+                    data.decode_db_json(event[key])
+        plan = data.plan_from(state["booked_days"])
+        metrics = data.evaluate(catalog, plan, state["state"]["wind_alert"], engine)
+        expected = data.guest_check(catalog, plan, metrics)
+    except (KeyError, TypeError, IndexError, AttributeError, ValueError) as exc:
+        raise InfraError("Invalid booking evidence or catalog structure") from exc
+    return baseline, state, plan, metrics, expected
+
+
+def evaluate_check(check_id, check, weight, args):
+    try:
+        check(*args)
+        passed, evidence = True, "Satisfied"
+    except AssertionError as exc:
+        passed, evidence = False, str(exc)
+    score = int(passed)
+    return {"id": check_id, "name": check.__name__.removeprefix("check_"), "weight": weight,
+            "passed": passed, "score": score, "weighted_score": round(weight * score, 4),
+            "evidence": evidence}
+
+
+def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
+          baseline_path=data.CLEAN_DB if IN_IMAGE else None):
+    if not __debug__:
+        raise InfraError("The verifier requires Python assertions to be enabled")
+    anchors = load_json_config(ANCHORS)
+    if (set(anchors) != {"T_fatigue", "T_grp1", "T_grp2", "T_opt"}
+            or any(type(value) is not int or value <= 0 for value in anchors.values())):
+        raise InfraError("Invalid calibration anchors")
+    catalog = load_json_config(SEED_DIR / "catalog.json")
+    baseline, state, plan, metrics, expected = load_evidence(db_path, baseline_path, catalog, engine)
+    rows = state["booked_days"]
+    args = (
+        (state, baseline),
+        (state, catalog, metrics),
+        (state, metrics),
+        (output, rows),
+        (output, rows, expected),
+        (plan, metrics),
+        (plan, metrics),
+        (plan, metrics, catalog["public"]["guest_order"]),
+        (plan, metrics, anchors["T_fatigue"]),
+        (metrics, anchors["T_grp1"]),
+        (metrics, anchors["T_grp2"]),
+        (metrics, anchors["T_opt"]),
+    )
+    checkpoints = [evaluate_check(*spec, arguments) for spec, arguments in zip(CHECKPOINTS, args, strict=True)]
+    reward = round(sum(item["weight"] * item["score"] for item in checkpoints), 4)
+    assert len(checkpoints) == 12
+    assert sum(Decimal(str(item["weight"])) for item in checkpoints) == Decimal("1.00")
+    assert max(item["weight"] for item in checkpoints) == 0.15
+    assert all(type(item["passed"]) is bool and item["score"] in (0, 1) for item in checkpoints)
+    assert 0.0 <= reward <= 1.0
+    return {"reward": reward, "scoring_method": "linear_additive",
+            "checks": {item["id"]: item["passed"] for item in checkpoints},
+            "weights": {item["id"]: item["weight"] for item in checkpoints},
+            "checkpoints": checkpoints, "metrics": metrics}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", type=Path, default=data.DB_PATH)
+    parser.add_argument("--baseline", type=Path, default=data.CLEAN_DB if IN_IMAGE else None)
+    parser.add_argument("--engine", type=Path, default=data.ENGINE_PATH)
+    parser.add_argument("--output", type=Path, default=data.OUTPUT_DIR)
+    parser.add_argument("--logs", type=Path,
+                        default=Path(os.environ.get("VERIFIER_DIR",
+                                                  os.environ.get("HARBOR_VERIFIER_LOG_DIR", "/logs/verifier"))))
+    args = parser.parse_args()
+    result = grade(args.db, args.output, args.engine, args.baseline)
+    reward = f"{result['reward']:.4f}"
+    report = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+    args.logs.mkdir(parents=True, exist_ok=True)
+    for name in ("report.json", "grading.json"):
+        (args.logs / name).write_text(report, encoding="utf-8", newline="\n")
+    (args.logs / "reward.txt").write_text(reward + "\n", encoding="ascii", newline="\n")
+    print(reward)
+
+
+if __name__ == "__main__":
+    main()
