@@ -1,0 +1,9 @@
+{
+  "round": "r13",
+  "groups": {
+    "qwen4": {
+      "model": "qwen4-max",
+      "group_id": "group-6e23ffc648ef4cbb949f3edb7f5a7c15-p8"
+    }
+  }
+}
