@@ -119,9 +119,10 @@ CHECKPOINTS = (
     ("C12", check_overall_net_satisfaction_optimal, 0.25),
 )
 ANCHORS = SEED_DIR / "calibration_anchors.json"
-ANCHOR_THRESHOLDS = {"T_fatigue": 270, "T_grp1": 3380, "T_grp2": 3310, "T_opt": 6740}
+ANCHOR_THRESHOLDS = {"T_fatigue": 260, "T_grp1": 3200, "T_grp2": 3280, "T_opt": 6500}
 REFERENCE_FIELDS = {"oracle_0poll", "oracle_3poll", "oracle_4poll",
-                    "qwen_r9_exact_replay", "bay_high_heat_trap", "hotel_switch_no_bay_n1"}
+                    "qwen_r9_exact_replay", "qwen_r11_exact_replay", "qwen_r13_exact_replay",
+                    "bay_high_heat_trap", "hotel_switch_no_bay_n1"}
 REFERENCE_METRICS = {"transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net"}
 CLEAN_META = {"polls_used": 0, "rival_mode": "pending", "rival_crowd_units": [0, 0, 0]}
 
@@ -188,7 +189,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     if not __debug__:
         raise InfraError("The verifier requires Python assertions to be enabled")
     anchors = load_json_config(ANCHORS)
-    if (anchors.get("version") != "0.5.0" or anchors.keys() != ANCHOR_THRESHOLDS.keys() | REFERENCE_FIELDS | {"version"}
+    if (anchors.get("version") != "0.6.0" or anchors.keys() != ANCHOR_THRESHOLDS.keys() | REFERENCE_FIELDS | {"version"}
             or any(type(anchors[key]) is not int or anchors[key] != limit for key, limit in ANCHOR_THRESHOLDS.items())
             or any(type(anchors[key]) is not dict or set(anchors[key]) != REFERENCE_METRICS
                    or any(type(value) is not int for value in anchors[key].values()) for key in REFERENCE_FIELDS)):

@@ -47,6 +47,7 @@ typedef struct {
     int access, boat, dietary;
     bool rooms_ok, open_ok;
     int pref[GUESTS], fatigue[GUESTS];
+    int day_pref[DAYS], day_fatigue[DAYS];
     int fatigue_cliff_days, polls_used;
 } Result;
 
@@ -191,7 +192,7 @@ static bool room_coverage(const int rooms[GUESTS])
 }
 
 static void add_item(const Input *in, const Item *item, int slot,
-                     bool repeated, bool conflict, Result *out)
+                     bool repeated, bool conflict, int pref[GUESTS], Result *out)
 {
     int flags = item->redlines;
     out->access += (flags & ACCESS) != 0;
@@ -205,9 +206,9 @@ static void add_item(const Input *in, const Item *item, int slot,
             continue;
         const Guest *guest = &in->guests[g];
         for (int a = 0; a < ATTRS; ++a)
-            out->pref[g] += guest->weights[a] * item->attrs[a];
+            pref[g] += guest->weights[a] * item->attrs[a];
         if (slot == item->best_slot)
-            out->pref[g] += guest->slot_bonus;
+            pref[g] += guest->slot_bonus;
     }
 }
 
@@ -298,7 +299,7 @@ static unsigned synergy_mask(const Input *in, int day, unsigned eligible, int wa
 }
 
 static void add_synergies(const Input *in, int day, unsigned fresh, int walk, int heat,
-                          unsigned *used, Result *out)
+                          unsigned *used, int pref[GUESTS])
 {
     unsigned awarded = 0;
     const int *slots = in->days[day];
@@ -310,7 +311,7 @@ static void add_synergies(const Input *in, int day, unsigned fresh, int walk, in
         unsigned mask = synergy_mask(in, day, eligible, walk, heat) & ~*used;
         for (int p = 0; p < SYNERGIES; ++p) {
             if ((mask & (1u << p)) && synergy_bonus[p][g]) {
-                out->pref[g] += synergy_bonus[p][g];
+                pref[g] += synergy_bonus[p][g];
                 awarded |= 1u << p;
             }
         }
@@ -326,12 +327,14 @@ static Result evaluate(const Input *in)
     Result out = {.rooms_ok = true, .open_ok = true, .polls_used = in->polls_used};
     bool seen[MAX_ITEMS + 1] = {false};
     int last_day[MAX_ITEMS + 1] = {0}, days_used[MAX_ITEMS + 1] = {0};
-    int cuisine_counts[VEG + 1] = {0}, cuisine_repeats = 0;
+    int cuisine_counts[VEG + 1] = {0};
     int previous_hotel = 0;
     unsigned used_synergies = 0;
     bool previous_high_pace = false;
+    bool rest_days[DAYS] = {false};
     for (int d = 0; d < DAYS; ++d) {
         int hotel = in->days[d][LODGING];
+        int pref[GUESTS] = {0}, cuisine_repeats = 0;
         unsigned fresh = 0;
         bool has_activity = false;
         int heat = 0;
@@ -366,7 +369,7 @@ static Result evaluate(const Input *in)
                         ++cuisine_repeats;
                 }
             }
-            add_item(in, item, s, seen[id], s == LODGING && conflict, &out);
+            add_item(in, item, s, seen[id], s == LODGING && conflict, pref, &out);
             if (item->kind == SPOT || item->kind == RESTAURANT) {
                 if (!seen[id])
                     fresh |= 1u << s;
@@ -380,7 +383,7 @@ static Result evaluate(const Input *in)
                 || !room_coverage(in->rooms[d])))
             out.rooms_ok = false;
         DayRoute route = day_route(in, d, previous_hotel, &out);
-        add_synergies(in, d, fresh, route.walk_total, heat, &used_synergies, &out);
+        add_synergies(in, d, fresh, route.walk_total, heat, &used_synergies, pref);
         int am = in->days[d][AM_SPOT], pm = in->days[d][PM_SPOT];
         int ride = in->days[d][RIDE];
         int units = route.minutes / in->minutes_per_unit;
@@ -390,7 +393,7 @@ static Result evaluate(const Input *in)
         int strain = units + 2 * route.walk_total + (noise >= 6 ? 3 : 0);
         bool cliff_day = has_activity && strain > STRAIN_LIMIT;
         bool high_pace = has_activity && (route.walk_total >= 5 || noise >= 4);
-        bool rest_day = has_activity && !high_pace && units <= 4 && !cliff_day;
+        rest_days[d] = has_activity && !high_pace && units <= 4 && !cliff_day;
         bool noise_walk = route.walk_total * noise >= 40;
         bool spa_noise = d == 1 && pm && (in->items[pm].noise_level >= 3
                                          || in->items[pm].zone != ZONE_B);
@@ -400,24 +403,35 @@ static Result evaluate(const Input *in)
         for (int g = 0; g < GUESTS; ++g) {
             const Guest *guest = &in->guests[g];
             int excess = route.walk_total - guest->walk_cap;
-            out.fatigue[g] += units * guest->fatigue_per_unit
+            int fatigue = units * guest->fatigue_per_unit
                             + (ride ? in->items[ride].motion_flag : 0) * route.bridge_legs * guest->bus_motion
                             + (excess > 0 ? excess * guest->walk_slope : 0)
                             + (changed_hotels ? guest->hotel_change : 0)
                             + (cliff_day ? cliff[g] : 0)
                             + (previous_high_pace && high_pace ? carryover[g] : 0)
-                            - (rest_day ? recovery[g] : 0);
-            out.pref[g] -= (noise_walk ? 50 : 0) + (double_bridge ? 25 : 0)
-                         + (spa_noise && (g == 0 || g == 3 || g == 4) ? 55 : 0);
+                            - (rest_days[d] ? recovery[g] : 0);
+            pref[g] -= (noise_walk ? 50 : 0) + (double_bridge ? 25 : 0)
+                     + (spa_noise && (g == 0 || g == 3 || g == 4) ? 55 : 0)
+                     + cuisine_repeats * guest->cuisine_penalty;
+            out.pref[g] += pref[g];
+            out.fatigue[g] += fatigue;
+            out.day_pref[d] += pref[g];
+            out.day_fatigue[d] += fatigue;
         }
         previous_hotel = hotel;
         previous_high_pace = high_pace;
     }
     for (int g = 0; g < GUESTS; ++g) {
-        out.pref[g] -= cuisine_repeats * in->guests[g].cuisine_penalty;
         out.fatigue[g] += in->polls_used * POLL_FATIGUE;
-        if (out.fatigue[g] < 0)
-            out.fatigue[g] = 0;
+        /* Apply the original trip-wide floor after coordination. Attribute
+         * unused recovery to the most recent recovery days. */
+        for (int d = DAYS - 1; d >= 0 && out.fatigue[g] < 0; --d) {
+            if (!rest_days[d])
+                continue;
+            int unused = -out.fatigue[g] < recovery[g] ? -out.fatigue[g] : recovery[g];
+            out.fatigue[g] += unused;
+            out.day_fatigue[d] += unused;
+        }
     }
     return out;
 }
@@ -430,26 +444,32 @@ static int sum(const int values[GUESTS])
     return result;
 }
 
-static void print_array(const char *key, const int values[GUESTS])
+static void print_array(const char *key, const int values[], int count)
 {
     printf(",\"%s\":[%d", key, values[0]);
-    for (int g = 1; g < GUESTS; ++g)
-        printf(",%d", values[g]);
+    for (int i = 1; i < count; ++i)
+        printf(",%d", values[i]);
     putchar(']');
 }
 
 static void print_result(const Result *out)
 {
     int net[GUESTS];
+    int day_net[DAYS];
     for (int g = 0; g < GUESTS; ++g)
         net[g] = out->pref[g] - out->fatigue[g];
+    for (int d = 0; d < DAYS; ++d)
+        day_net[d] = out->day_pref[d] - out->day_fatigue[d];
     printf("{\"accessibility_violations\":%d,\"boat_violations\":%d,\"dietary_violations\":%d",
            out->access, out->boat, out->dietary);
     printf(",\"rooming_ok\":%s,\"open_schedule_ok\":%s,\"transit_fatigue_total\":%d",
            out->rooms_ok ? "true" : "false", out->open_ok ? "true" : "false", sum(out->fatigue));
-    print_array("guest_fatigue", out->fatigue);
-    print_array("guest_pref", out->pref);
-    print_array("guest_net", net);
+    print_array("guest_fatigue", out->fatigue, GUESTS);
+    print_array("guest_pref", out->pref, GUESTS);
+    print_array("guest_net", net, GUESTS);
+    print_array("day_pref", out->day_pref, DAYS);
+    print_array("day_fatigue", out->day_fatigue, DAYS);
+    print_array("day_net", day_net, DAYS);
     printf(",\"group_wellness_net\":%d,\"group_coastal_net\":%d,\"total_net\":%d",
            net[0] + net[3] + net[4], net[1] + net[2] + net[5], sum(net));
     printf(",\"fatigue_cliff_days\":%d"

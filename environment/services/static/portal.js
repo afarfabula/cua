@@ -112,6 +112,9 @@ function renderPoll(result) {
   for (const [label, value] of [
     ["文化康养组净满意", result.group_wellness_net], ["海岛美食组净满意", result.group_coastal_net],
     ["全员净满意", result.total_net], ["草案奔波折损", result.transit_fatigue_total],
+    ["每日偏好（第 1 至 3 天）", result.day_pref.join(" / ")],
+    ["每日奔波折损（第 1 至 3 天）", result.day_fatigue.join(" / ")],
+    ["每日净满意（第 1 至 3 天）", result.day_net.join(" / ")],
     ["成员偏好（G1 至 G6）", result.guest_pref.join(" / ")],
     ["成员折损（G1 至 G6）", result.guest_fatigue.join(" / ")],
     ["成员净满意（G1 至 G6）", result.guest_net.join(" / ")],

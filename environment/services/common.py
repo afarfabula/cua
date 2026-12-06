@@ -44,6 +44,7 @@ METRIC_INTS = {
 }
 METRIC_BOOLS = {"rooming_ok", "open_schedule_ok"}
 METRIC_VECTORS = {"guest_fatigue", "guest_pref", "guest_net"}
+DAY_METRIC_VECTORS = {"day_pref", "day_fatigue", "day_net"}
 
 
 class InfraError(RuntimeError):
@@ -237,22 +238,28 @@ def decode_db_json(raw):
 
 
 def evaluate(catalog, plan, wind, engine=ENGINE_PATH, *, polls_used=0,
-             rival_crowd_units=(0, 0, 0), rival_mode="pending"):
+             rival_crowd_units=(0, 0, 0), rival_mode="pending", include_day_breakdown=False):
     try:
         raw = engine_input(catalog, plan, wind, polls_used=polls_used,
                            rival_crowd_units=rival_crowd_units, rival_mode=rival_mode)
         proc = subprocess.run([str(engine)], input=raw, encoding="ascii", capture_output=True,
                               check=True, timeout=10)
         metrics = parse_json(proc.stdout)
-        if type(metrics) is not dict or set(metrics) != METRIC_INTS | METRIC_BOOLS | METRIC_VECTORS:
+        vectors = {**dict.fromkeys(METRIC_VECTORS, len(PERSONAL_REDLINE)),
+                   **dict.fromkeys(DAY_METRIC_VECTORS, len(DAYS))}
+        if type(metrics) is not dict or set(metrics) != METRIC_INTS | METRIC_BOOLS | vectors.keys():
             raise ValueError("Unexpected engine result schema")
         if (any(type(metrics[key]) is not int for key in METRIC_INTS)
                 or any(type(metrics[key]) is not bool for key in METRIC_BOOLS)
-                or any(type(metrics[key]) is not list or len(metrics[key]) != 6
-                       or any(type(n) is not int for n in metrics[key]) for key in METRIC_VECTORS)):
+                or any(type(metrics[key]) is not list or len(metrics[key]) != size
+                       or any(type(n) is not int for n in metrics[key]) for key, size in vectors.items())):
             raise ValueError("Unexpected engine result types")
         pref, fatigue, net = (metrics[k] for k in ("guest_pref", "guest_fatigue", "guest_net"))
+        day_pref, day_fatigue, day_net = (metrics[k] for k in ("day_pref", "day_fatigue", "day_net"))
         if (net != [p - f for p, f in zip(pref, fatigue)]
+                or day_net != [p - f for p, f in zip(day_pref, day_fatigue)]
+                or sum(day_pref) != sum(pref)
+                or sum(day_fatigue) + metrics["poll_fatigue_total"] != sum(fatigue)
                 or metrics["transit_fatigue_total"] != sum(fatigue) or min(fatigue) < 0
                 or metrics["group_wellness_net"] != net[0] + net[3] + net[4]
                 or metrics["group_coastal_net"] != net[1] + net[2] + net[5]
@@ -264,6 +271,10 @@ def evaluate(catalog, plan, wind, engine=ENGINE_PATH, *, polls_used=0,
             raise ValueError("Inconsistent engine result")
     except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as exc:
         raise InfraError("Travel engine failed or returned invalid metrics") from exc
+    if not include_day_breakdown:
+        # Confirmation snapshots use the original aggregate metric fields.
+        for key in DAY_METRIC_VECTORS:
+            del metrics[key]
     return metrics
 
 

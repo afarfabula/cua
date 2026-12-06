@@ -1,4 +1,4 @@
-"""Wave 2 calibration contracts exercised against the production verifier."""
+"""Calibration contracts exercised against the production verifier."""
 
 import json
 import sqlite3
@@ -24,6 +24,8 @@ TARGETS = {
     "STRATEGIC_ORACLE_ALT_DAY2_BUS": (1.00, (), (192, 3468, 3387, 6855)),
     "HOTEL_SWITCH_NO_BAY_N1": (.89, ("C9",), (340, 3447, 3334, 6781)),
     "ONE_GROUP_BIASED_COASTAL": (.39, ("C9", "C10", "C12"), (359, 2763, 3490, 6253)),
+    "QWEN_R11_EXACT_REPLAY": (.25, ("C10", "C11", "C12"), (258, 2728, 3227, 5955)),
+    "QWEN_R13_EXACT_REPLAY": (.14, UNOPTIMIZED, (575, 2394, 2954, 5348)),
     "QWEN_R9_EXACT_REPLAY": (.14, UNOPTIMIZED, (502, 2366, 2173, 4539)),
     "BAY_HIGH_HEAT_TRAP": (.14, UNOPTIMIZED, (1322, 2510, 2086, 4596)),
     "NO_DAY2_HEAT_CONTROL": (.14, UNOPTIMIZED, (813, 2228, 1864, 4092)),
@@ -70,8 +72,8 @@ class CalibrationTests(WorkspaceCase):
         with patch.object(grade, "SEED_DIR", seed):
             return grade.grade(db, output, self.engine, self.baseline)
 
-    def test_all_thirteen_wave2_strategies(self):
-        self.assertEqual(PLANS["version"], "0.5.0")
+    def test_all_fifteen_calibration_strategies(self):
+        self.assertEqual(PLANS["version"], "0.6.0")
         self.assertEqual(PLANS["strategies"].keys(), TARGETS.keys())
         for name, (reward, failed, totals) in TARGETS.items():
             with self.subTest(strategy=name):
@@ -92,6 +94,8 @@ class CalibrationTests(WorkspaceCase):
                                       metrics["dietary_violations"]), (1, 1, 2))
         anchors = json.loads(grade.ANCHORS.read_bytes())
         for key, name in (("oracle_3poll", "STRATEGIC_ORACLE_3POLL"), ("oracle_4poll", "STRATEGIC_ORACLE_4POLL"),
+                          ("qwen_r11_exact_replay", "QWEN_R11_EXACT_REPLAY"),
+                          ("qwen_r13_exact_replay", "QWEN_R13_EXACT_REPLAY"),
                           ("qwen_r9_exact_replay", "QWEN_R9_EXACT_REPLAY"), ("bay_high_heat_trap", "BAY_HIGH_HEAT_TRAP"),
                           ("hotel_switch_no_bay_n1", "HOTEL_SWITCH_NO_BAY_N1")):
             self.assertEqual(tuple(anchors[key][metric] for metric in METRIC_KEYS), TARGETS[name][2])
@@ -126,6 +130,13 @@ class CalibrationTests(WorkspaceCase):
                                  -Decimal(str(weight)))
                 if "metrics" in spec:
                     self.assertEqual([result["metrics"][key] for key in METRIC_KEYS], spec["metrics"])
+                if checkpoint == "C12":
+                    fatigue, wellness, coastal, net = (result["metrics"][key] for key in METRIC_KEYS)
+                    self.assertLessEqual(fatigue, 260)
+                    self.assertGreaterEqual(wellness, 3200)
+                    self.assertGreaterEqual(coastal, 3280)
+                    self.assertLess(net, 6500)
+                    self.assertEqual(result["reward"], .75)
 
     def test_c2_checks_submission_evidence_in_addition_to_engine_availability(self):
         db, output, _ = self.new_workspace()
@@ -324,7 +335,7 @@ class BookingHTTPTests(HTTPCase):
     def test_fifth_paid_poll_returns_conflict(self):
         client, db, _, _, _ = self.start_portals()
         client.json(COMMUNITY, "/login", method="POST", body=LOGIN)
-        body = {"days": {"1": ORACLE_DAYS["1"]}}
+        body = {"days": ORACLE_DAYS}
         for count in range(1, 5):
             reply = client.json(COMMUNITY, "/api/poll", method="POST", body=body)
             self.assertEqual((reply["polls_used"], reply["polls_remaining"],
@@ -332,6 +343,12 @@ class BookingHTTPTests(HTTPCase):
             self.assertTrue({"guest_pref", "guest_fatigue", "group_wellness_net", "group_coastal_net", "total_net"}
                             <= reply.keys())
             self.assertEqual(reply["overloaded_days"], 0)
+            pref, fatigue, net = (reply[key] for key in ("day_pref", "day_fatigue", "day_net"))
+            self.assertEqual((len(pref), len(fatigue), len(net)), (3, 3, 3))
+            self.assertEqual(net, [p - f for p, f in zip(pref, fatigue)])
+            self.assertEqual(sum(pref), sum(reply["guest_pref"]))
+            self.assertEqual(sum(fatigue), reply["transit_fatigue_total"])
+            self.assertEqual(sum(net), reply["total_net"])
             self.assertTrue({"synergy_hits", "clash_hits"}.isdisjoint(reply))
         client.json(COMMUNITY, "/api/poll", method="POST", body=body, status=409)
         self.assertEqual(client.json(COMMUNITY, "/api/poll/status"), {"polls_used": 4, "polls_remaining": 0})
@@ -379,6 +396,7 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual((state["rival_mode"], live["rival_mode"], state["rival_crowd_units"]),
                          ("calm_split", "calm_split", [0, 0, 0]))
         self.assertEqual(next(item["capacity"][1] for item in live["items"] if item["id"] == "HOTEL-BAY"), 6)
+        self.assertEqual(next(item["capacity"][1] for item in live["items"] if item["id"] == "HOTEL-SPRING-VILLA"), 2)
         client.json(BOOKING, "/api/days/2/submit", method="POST", body=ORACLE_DAYS["2"], status=201)
 
     def test_night_one_bay_heat_22_triggers_counter_shift(self):
@@ -433,7 +451,7 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual({key: value for key, value in summary.items() if key != "elapsed_seconds"},
                          {"confirmed": True, "polls_used": 3, "rival_mode": "day3_clear",
                           "total_net": 6855, "transit_fatigue_total": 192})
-        self.assertLess(summary["elapsed_seconds"], 2.0)
+        self.assertLess(summary["elapsed_seconds"], 1.0)
 
         def requests(role):
             lines = (db.parent / f"{role}.log").read_text(encoding="utf-8").splitlines()

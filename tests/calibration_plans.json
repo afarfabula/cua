@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "strategies": {
     "STRATEGIC_ORACLE_3POLL": {
       "polls_used": 3,
@@ -368,6 +368,130 @@
           "transport": "TR-VAN-ACCESS",
           "am_spot": "SPOT-PINE-COVE",
           "lunch": "REST-BEACH-GRILL",
+          "pm_spot": "SPOT-TIDE",
+          "dinner": "REST-FISH"
+        }
+      }
+    },
+    "QWEN_R11_EXACT_REPLAY": {
+      "polls_used": 1,
+      "rival_mode": "day3_clear",
+      "rival_crowd_units": [
+        0,
+        0,
+        0
+      ],
+      "days": {
+        "1": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-SCHOOL",
+          "lunch": "REST-NOODLE",
+          "pm_spot": "SPOT-BAMBOO-STUDY",
+          "dinner": "REST-OLDMILL",
+          "hotel": "HOTEL-SPRING-VILLA",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "2": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-CRAFT",
+          "lunch": "REST-LOTUS",
+          "pm_spot": "SPOT-TEA",
+          "dinner": "REST-BROTH-HOUSE",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "3": {
+          "transport": "TR-VAN-ACCESS",
+          "am_spot": "SPOT-PINE-COVE",
+          "lunch": "REST-RICE",
+          "pm_spot": "SPOT-TIDE",
+          "dinner": "REST-FISH"
+        }
+      }
+    },
+    "QWEN_R13_EXACT_REPLAY": {
+      "polls_used": 3,
+      "rival_mode": "day3_clear",
+      "rival_crowd_units": [
+        0,
+        0,
+        0
+      ],
+      "days": {
+        "1": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-SCHOOL",
+          "lunch": "REST-NOODLE",
+          "pm_spot": "SPOT-HISTORY",
+          "dinner": "REST-OLDMILL",
+          "hotel": "HOTEL-SPRING-VILLA",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "2": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-CRAFT",
+          "lunch": "REST-HERB",
+          "pm_spot": "SPOT-TEA",
+          "dinner": "REST-LOTUS",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "3": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-PINE-COVE",
+          "lunch": "REST-RICE",
           "pm_spot": "SPOT-TIDE",
           "dinner": "REST-FISH"
         }
@@ -831,42 +955,56 @@
           "weights",
           0
         ],
-        "value": 5
+        "value": 1
       },
       "metrics": [
         138,
-        3351,
+        3159,
         3414,
-        6765
+        6573
       ]
     },
     "C11": {
-      "base_polls_used": 0,
       "base_changes": {
         "1": {
           "lunch": "REST-COURTYARD"
         }
       },
       "day": 1,
-      "field": "hotel",
-      "value": "HOTEL-WEST",
+      "field": "dinner",
+      "value": "REST-GREEN-PAVILION",
       "metrics": [
-        268,
-        3476,
-        3303,
-        6779
+        192,
+        3335,
+        3171,
+        6506
       ]
     },
     "C12": {
-      "base_polls_used": 1,
-      "day": 1,
-      "field": "dinner",
-      "value": "REST-SPRING",
+      "base_polls_used": 0,
+      "base_changes": {
+        "1": {
+          "lunch": "REST-COURTYARD"
+        },
+        "2": {
+          "lunch": "REST-RESORT-BUFFET"
+        }
+      },
+      "catalog_edit": {
+        "path": [
+          "engine",
+          "guest_model",
+          "G5",
+          "weights",
+          0
+        ],
+        "value": 1
+      },
       "metrics": [
-        156,
-        3395,
-        3334,
-        6729
+        138,
+        3213,
+        3284,
+        6497
       ]
     }
   }

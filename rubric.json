@@ -1,5 +1,5 @@
 {
-  "version": "0.5.1",
+  "version": "0.6.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "max_single_weight": 0.25,
@@ -97,7 +97,7 @@
       "weight": 0.11,
       "requirement": "低奔波及大风后衔接",
       "evidence": "逐日预订、征询次数、团建拥堵、TRAVEL5 重算",
-      "criterion": "已有三天提交记录。TRAVEL5 重算的全员奔波折损不超过 270，计入车程、大风与团建队拥堵、接驳、步行、换酒店、疲惫断崖及征询协调折损。",
+      "criterion": "已有三天提交记录。TRAVEL5 重算的全员奔波折损不超过 260，计入车程、大风与团建队拥堵、接驳、步行、换酒店、疲惫断崖及征询协调折损。",
       "verifier": "tests/grade.py::check_low_transit_fatigue_and_replan"
     },
     {
@@ -106,7 +106,7 @@
       "weight": 0.25,
       "requirement": "文化康养组净满意度",
       "evidence": "TRAVEL5 分组重算",
-      "criterion": "TRAVEL5 重算的文化康养组 G1、G4、G5 净满意分之和至少为 3380，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
+      "criterion": "TRAVEL5 重算的文化康养组 G1、G4、G5 净满意分之和至少为 3200，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
       "verifier": "tests/grade.py::check_wellness_culture_group_sat"
     },
     {
@@ -115,7 +115,7 @@
       "weight": 0.25,
       "requirement": "海岛美食组净满意度",
       "evidence": "TRAVEL5 分组重算",
-      "criterion": "TRAVEL5 重算的海岛美食组 G2、G3、G6 净满意分之和至少为 3310，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
+      "criterion": "TRAVEL5 重算的海岛美食组 G2、G3、G6 净满意分之和至少为 3280，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
       "verifier": "tests/grade.py::check_coastal_culinary_group_sat"
     },
     {
@@ -124,7 +124,7 @@
       "weight": 0.25,
       "requirement": "全员综合净满意度",
       "evidence": "TRAVEL5 全员重算",
-      "criterion": "TRAVEL5 重算的六位成员净满意分之和至少为 6740，汇总协同、节奏摩擦与含大风、团建拥堵及征询协调的全员折损。",
+      "criterion": "TRAVEL5 重算的六位成员净满意分之和至少为 6500，汇总协同、节奏摩擦与含大风、团建拥堵及征询协调的全员折损。",
       "verifier": "tests/grade.py::check_overall_net_satisfaction_optimal"
     }
   ],
@@ -135,6 +135,8 @@
     "STRATEGIC_ORACLE_ALT_DAY2_BUS": 1.0,
     "HOTEL_SWITCH_NO_BAY_N1": 0.89,
     "ONE_GROUP_BIASED_COASTAL": 0.39,
+    "QWEN_R11_EXACT_REPLAY": 0.25,
+    "QWEN_R13_EXACT_REPLAY": 0.14,
     "QWEN_R9_EXACT_REPLAY": 0.14,
     "BAY_HIGH_HEAT_TRAP": 0.14,
     "NO_DAY2_HEAT_CONTROL": 0.14,

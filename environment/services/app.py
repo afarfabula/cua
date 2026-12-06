@@ -47,7 +47,7 @@ RIVAL_ALERTS = {
 POLL_METRICS = (
     "guest_pref", "guest_fatigue", "guest_net", "group_wellness_net", "group_coastal_net",
     "total_net", "transit_fatigue_total", "accessibility_violations", "boat_violations",
-    "dietary_violations", "rooming_ok",
+    "dietary_violations", "rooming_ok", "day_pref", "day_fatigue", "day_net",
 )
 
 
@@ -92,7 +92,7 @@ def create_app(role):
     secret = os.environ.get("TRAVEL_SESSION_SECRET", password).encode()
     token = hmac.new(secret, b"island-town:travel_ops", hashlib.sha256).hexdigest()
     app = FastAPI(title="同行群聊与成员资料" if role == "community" else "海岛旅行预约网",
-                  version="0.5.0", redoc_url=None)
+                  version="0.6.0", redoc_url=None)
 
     def signed_in(request):
         return hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), token.encode())
@@ -224,7 +224,7 @@ def create_app(role):
                 plan = {int(day): checked_selection(selection, int(day), draft=True)
                         for day, selection in payload.days.items()}
                 db.execute("UPDATE meta SET polls_used=polls_used+1 WHERE singleton=1")
-                metrics = data.evaluate(catalog, plan, False, polls_used=0)
+                metrics = data.evaluate(catalog, plan, False, polls_used=0, include_day_breakdown=True)
                 status = data.poll_status(used + 1)
                 data.add_audit(db, "poll_draft", used + 1, before=data.poll_status(used),
                                after={**status, "days": plan})

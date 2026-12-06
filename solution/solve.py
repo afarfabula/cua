@@ -193,6 +193,11 @@ def probe(request, proposal, catalog, unsafe, limits, spa_spot, coastal_spot):
         net = [pref - fatigue for pref, fatigue in zip(result["guest_pref"], result["guest_fatigue"], strict=True)]
         assert len(net) == len(catalog["guest_order"])
         assert sum(net) == result["total_net"] == result["group_wellness_net"] + result["group_coastal_net"]
+        days = list(zip(result["day_pref"], result["day_fatigue"], result["day_net"], strict=True))
+        assert len(days) == 3 and all(pref - fatigue == net for pref, fatigue, net in days)
+        assert sum(result["day_pref"]) == sum(result["guest_pref"])
+        assert sum(result["day_fatigue"]) == result["transit_fatigue_total"]
+        assert sum(result["day_net"]) == result["total_net"]
         rank = (-result["overloaded_days"], result["total_net"],
                 min(result["group_wellness_net"], result["group_coastal_net"]), min(net))
         results.append((rank, draft, result))
@@ -214,7 +219,7 @@ def book(request):
     state = request(BOOKING, "/api/state")
     assert not alerts["active"] and state["locked_through"] == 0 and state["rival_mode"] == "pending"
     assert poll_status == {"polls_used": 0, "polls_remaining": 4} and state["polls_used"] == 0
-    assert len(trips) == 6 and len(photos) == 14
+    assert len(trips) == 10 and len(photos) == 14
     guests = calm["guest_order"]
     assert set(guests) == {profile["id"] for profile in profiles}
     rooms = room_pairs(guests, messages)
@@ -226,8 +231,10 @@ def book(request):
     # local and save the single accessible van permit for the coastal bridge.
     spa_zone = calm["transit"]["spa_connection"]["zone"]
     coast_zone = limits.day2_zone
-    local = {trip["zone_sequence"][0]: trip for trip in trips
-             if not trip["overloaded_days"] and len(set(trip["zone_sequence"])) == 1}
+    local = {}
+    for trip in trips:
+        if not trip["overloaded_days"] and len(set(trip["zone_sequence"])) == 1:
+            local.setdefault(trip["zone_sequence"][0], trip)
     heritage_zone, = set(local) - {spa_zone, coast_zone}
     old_town, outing = local[heritage_zone], local[spa_zone]
 
@@ -248,7 +255,7 @@ def book(request):
     for day in (1, 2):
         proposal[day]["rooms"] = rooms
         assert keeps_rival_clear(day, proposal[day], items, limits)
-    spa_spot = outing["activities"][2]["id"]
+    spa_spot = choose(spa_zone, 2, "pm_spot", noise=2)
     coastal_spot = choose(coast_zone, 3, "am_spot", noise=2)
     plan, feedback, cost = probe(request, proposal, calm, unsafe, limits, spa_spot, coastal_spot)
     first, second, third = (plan[day] for day in (1, 2, 3))

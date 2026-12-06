@@ -16,7 +16,7 @@ from PIL import Image
 import grade
 from solution.solve import identify_unsafe
 from test_calibration import ORACLE_DAYS, TARGETS, day_map
-from environment.seed.init_db import booking_catalog, engine_input
+from environment.seed.init_db import SLOT_CODES, booking_catalog, engine_input, is_bridge_leg
 from environment.services import common as data
 from support import BOOKING, COMMUNITY, LOGIN, ROOT, HTTPCase, WorkspaceCase
 
@@ -73,24 +73,6 @@ def json_keys(value):
             yield from json_keys(entry)
 
 
-def assert_archive_is_underdetermined(case, trips):
-    case.assertEqual([trip["trip_id"] for trip in trips], [f"PT-{i:02d}" for i in range(1, 7)])
-    design = np.array([
-        [*np.sum([activity["attrs"] for activity in trip["activities"]], axis=0),
-         trip["slot_matches"], -trip["cuisine_repeats"]]
-        for trip in trips
-    ])
-    case.assertEqual(design.shape, (6, 7))
-    rank = np.linalg.matrix_rank(design)
-    case.assertLessEqual(rank, 6)
-    case.assertLess(rank, 7)
-    case.assertFalse(set(json_keys(trips)) & PRIVATE_COEFFICIENTS)
-    case.assertTrue(any(trip["overloaded_days"] for trip in trips))
-    case.assertFalse(set(json_keys(trips)) & HIDDEN_DIAGNOSTICS)
-    # PT-04 and PT-06 have the same additive feature row despite swapping visits.
-    np.testing.assert_array_equal(design[3], design[5])
-
-
 class EngineAndCatalogTests(WorkspaceCase):
     def test_repeat_visits_and_personal_zero_preference(self):
         plan = {1: {"am_spot": "SPOT-CLIFF", "lunch": "REST-HARBOR",
@@ -132,8 +114,42 @@ class EngineAndCatalogTests(WorkspaceCase):
                          [0, 0, 0, 39, 0, 32])
         # Missing visit slots isolate the B->A transfer plus the per-guest luggage cost.
         hotels = {1: {"hotel": "HOTEL-BAY"}, 2: {"hotel": "HOTEL-WEST"}}
-        self.assertEqual(data.evaluate(self.catalog, hotels, True, self.engine)["guest_fatigue"],
-                         [46, 23, 29, 28, 26, 56])
+        result = data.evaluate(self.catalog, hotels, True, self.engine, include_day_breakdown=True)
+        self.assertEqual(result["guest_fatigue"], [46, 23, 29, 28, 26, 56])
+        self.assertEqual(result["day_fatigue"], [0, 208, 0])
+
+    def test_daily_preference_attributes_cuisine_repeats_on_the_day_they_occur(self):
+        plan = {1: {"lunch": "REST-SPRING", "dinner": "REST-OLDMILL"},
+                2: {"lunch": "REST-RESORT-BUFFET", "dinner": "REST-LANTERN-FEAST"},
+                3: {"lunch": "REST-RICE"}}
+        items = data.catalog_items(self.catalog)
+        models = self.catalog["engine"]["guest_model"].values()
+        before_repeat = [
+            sum(sum(w * a for w, a in zip(m["weights"], items[item]["attrs"]))
+                + (m["slot_match_bonus"] if items[item]["best_slot"] == SLOT_CODES[slot] else 0)
+                for slot, item in row.items() for m in models)
+            for row in plan.values()
+        ]
+        penalty = sum(m["cuisine_repeat_penalty"] for m in models)
+        result = data.evaluate(self.catalog, plan, False, self.engine, include_day_breakdown=True)
+        self.assertEqual(result["day_pref"], [pref - repeats * penalty
+                                              for pref, repeats in zip(before_repeat, (1, 3, 1))])
+
+    def test_daily_fatigue_attributes_carryover_and_trip_wide_floor(self):
+        first = {"am_spot": "SPOT-MARKET", "pm_spot": "SPOT-WEST"}
+        second = {"am_spot": "SPOT-FOUNTAIN-PLAZA", "pm_spot": "SPOT-SPRING-PAVILION"}
+        alone = data.evaluate(self.catalog, {2: second}, False, self.engine, include_day_breakdown=True)
+        together = data.evaluate(self.catalog, {1: first, 2: second}, False, self.engine,
+                                 include_day_breakdown=True)
+        self.assertEqual(together["day_fatigue"][1] - alone["day_fatigue"][1], 110)
+        calm = {1: {"am_spot": "SPOT-CRAFT"}, 2: {"pm_spot": "SPOT-TEA"}}
+        zero = data.evaluate(self.catalog, calm, False, self.engine, include_day_breakdown=True)
+        self.assertEqual(zero["day_fatigue"], [0, 0, 0])
+        self.assertEqual(sum(zero["day_net"]), zero["total_net"])
+        paid = data.evaluate(self.catalog, calm, False, self.engine, polls_used=1, include_day_breakdown=True)
+        self.assertEqual(paid["guest_fatigue"], [0] * 6)
+        self.assertEqual(paid["day_fatigue"], [-18, 0, 0])
+        self.assertEqual(sum(paid["day_fatigue"]) + paid["poll_fatigue_total"], paid["transit_fatigue_total"])
 
     def test_c99_protocol_rejects_malformed_inputs(self):
         valid = engine_input(self.catalog, {})
@@ -169,10 +185,100 @@ class EngineAndCatalogTests(WorkspaceCase):
         self.assertEqual(public["SPOT-WEST"]["capacity"], [1, 1, 1])
         self.assertEqual(public["HOTEL-WEST"]["capacity"], [5, 5, 0])
 
-    def test_seed_archive_and_album_are_identifiable_from_public_evidence(self):
+    def test_seed_archive_recovers_linear_baselines_and_shows_nonlinear_residuals(self):
+        trips = self.catalog["community"]["past_trips"]
+        self.assertEqual([trip["trip_id"] for trip in trips], [f"PT-{i:02d}" for i in range(1, 11)])
+        self.assertFalse(set(json_keys(trips)) & (PRIVATE_COEFFICIENTS | HIDDEN_FIELDS | HIDDEN_DIAGNOSTICS))
+        transit = self.catalog["public"]["transit"]
+        zone_index = {zone: i for i, zone in enumerate(transit["zone_order"])}
+        models = self.catalog["engine"]["guest_model"]
+        public_items = data.catalog_items(self.catalog)
+        slots = {code: slot for slot, code in SLOT_CODES.items()}
+        for i, trip in enumerate(trips):
+            with self.subTest(trip=trip["trip_id"]):
+                activities = trip["activities"]
+                row = {"transport": trip["transport"], **{slots[a["slot"]]: a["id"] for a in activities}}
+                day = 1 if "hotel" in row else 3
+                if day == 1:
+                    row["rooms"] = data.DEFAULT_ROOMS
+                self.assertIsNone(data.selection_conflict(row, day, public_items, False, {}, transit))
+                metrics = data.evaluate(self.catalog, {day: row}, False, self.engine,
+                                        polls_used=0, rival_crowd_units=[0, 0, 0])
+                self.assertTrue(metrics["rooming_ok"])
+                self.assertEqual([metrics[key] for key in DRAFT_FEEDBACK if key.endswith("_violations")], [0] * 3)
+                for field in ("guest_pref", "guest_fatigue"):
+                    self.assertEqual(metrics[field], trip[field])
+                    self.assertEqual(metrics[field], trip[f"observed_{field}"])
+                self.assertEqual(metrics["fatigue_cliff_days"], trip["overloaded_days"])
+                for activity in activities:
+                    item = public_items[activity["id"]]
+                    for field in ("name", "kind", "zone", "attrs", "noise_level", "popularity",
+                                  "best_slot", "cuisine_tag"):
+                        self.assertEqual(activity[field], item.get(field))
+                    self.assertEqual(activity["walk_load"], item.get("walk_load", 0))
+                zones = [a["zone"] for a in activities]
+                legs = list(zip(zones, zones[1:]))
+                minutes = sum(transit["base_minutes"][zone_index[a]][zone_index[b]] for a, b in legs)
+                bridges = sum(is_bridge_leg(a, b) for a, b in legs)
+                bus = trip["transport"] == "TR-BUS"
+                ev = trip["transport"] == "TR-EV"
+                stops = zones[:4].count("ZONE_A") if bus else 0
+                adjusted = minutes + stops * transit["bus_zone_a_stop_minutes"] + ev * bridges * transit["ev_bridge_extra_minutes"]
+                tags = [a["cuisine_tag"] for a in activities if a["cuisine_tag"]]
+                self.assertEqual(trip["slot_matches"], sum(a["slot"] == a["best_slot"] for a in activities))
+                self.assertEqual(trip["cuisine_repeats"], int(tags[0] == tags[1]))
+                self.assertEqual(trip["zone_sequence"], zones)
+                self.assertEqual(trip["base_minutes"], minutes)
+                self.assertEqual(trip["bridge_legs"], bridges)
+                self.assertEqual(trip["bus_bridge_legs"], bus * bridges)
+                self.assertEqual(trip["bus_zone_a_stops"], stops)
+                self.assertEqual(trip["transit_units"], adjusted // transit["minutes_per_unit"])
+                walk = sum(a["walk_load"] for a in activities)
+                noise = sum(a["noise_level"] for a in activities if a["kind"] == "spot")
+                self.assertEqual(trip["walk_total"], walk)
+                if i < 7:
+                    self.assertEqual(trip["overloaded_days"], 0)
+                    self.assertLess(bridges, 2)
+                    self.assertLess(walk * noise, 40)
+                    self.assertTrue(walk >= 5 or noise >= 4 or trip["transit_units"] > 4)
+        design = np.array([
+            [*np.sum([a["attrs"] for a in trip["activities"]], axis=0), trip["slot_matches"], -trip["cuisine_repeats"]]
+            for trip in trips
+        ])
+        pref = np.array([trip["guest_pref"] for trip in trips])
+        self.assertEqual(np.linalg.matrix_rank(design[:7]), 7)
+        coefficients = np.linalg.solve(design[:7], pref[:7])
+        expected = [[*m["weights"], m["slot_match_bonus"], m["cuisine_repeat_penalty"]] for m in models.values()]
+        np.testing.assert_allclose(coefficients, np.array(expected).T, atol=1e-8)
+        np.testing.assert_allclose(pref - design @ coefficients, [[0] * 6] * 7 + [
+            [130, 0, 0, 130, 130, 0], [0, 140, 140, 0, 0, 140], [-50] * 6,
+        ], atol=1e-8)
+        naive = design @ np.linalg.lstsq(design, pref, rcond=None)[0]
+        self.assertGreater(np.sqrt(np.mean((pref - naive) ** 2)), 30)
+        self.assertEqual([trip["overloaded_days"] for trip in trips], [0] * 9 + [1])
+        for g, model in enumerate(models.values()):
+            fatigue_design = np.array([[t["transit_units"], t["bus_bridge_legs"],
+                                        max(0, t["walk_total"] - model["walk_cap"])] for t in trips])
+            fatigue = np.array([t["guest_fatigue"][g] for t in trips])
+            active = np.any(fatigue_design[:7], axis=0)
+            baseline = fatigue_design[:7, active]
+            self.assertEqual(np.linalg.matrix_rank(baseline), sum(active))
+            fitted = np.linalg.lstsq(baseline, fatigue[:7], rcond=None)[0]
+            true_costs = np.array([model["fatigue_per_unit"], model["bus_motion_fatigue"], model["walk_excess_slope"]])
+            np.testing.assert_allclose(fitted, true_costs[active], atol=1e-8)
+            np.testing.assert_allclose(fatigue - fatigue_design[:, active] @ fitted,
+                                       [0] * 9 + [[110, 35, 45, 35, 35, 95][g]], atol=1e-8)
+
+    def test_album_and_hotel_clues_are_identifiable_from_public_evidence(self):
         community = self.catalog["community"]
-        assert_archive_is_underdetermined(self, community["past_trips"])
-        self.assertEqual([log["week"] for log in self.catalog["rival_logs"]], [f"WK-{i}" for i in range(7, 0, -1)])
+        logs = {log["week"]: log for log in self.catalog["rival_logs"]}
+        self.assertEqual(list(logs), [f"WK-{i}" for i in range(7, 0, -1)])
+        for week in ("WK-3", "WK-1"):
+            summary = logs[week]["impact_summary"]
+            for clue in ("HOTEL-SPRING-VILLA", "HOTEL-BAY", "大风", "次晚", "两间", "六间"):
+                self.assertIn(clue, summary)
+        self.assertTrue(any("竹林小筑一刮大风就停两间房，次晚只剩两间" in msg["text"]
+                            for msg in community["messages"]))
         for key in ("messages", "photos"):
             self.assertNotIn("item_id", set(json_keys(community[key])))
         unsafe = identify_unsafe(booking_catalog(self.catalog)["items"], community["messages"], community["photos"])
@@ -224,7 +330,7 @@ class PublicPortalTests(HTTPCase):
         photos = client.json(COMMUNITY, "/api/photos")
         self.assertNotIn("item_id", set(json_keys(photos)))
         self.assertEqual(sorted(photo["photo"] for photo in photos), [f"photo_{i:02}.png" for i in range(1, 15)])
-        assert_archive_is_underdetermined(self, client.json(COMMUNITY, "/api/past_trips"))
+        self.assertEqual(client.json(COMMUNITY, "/api/past_trips"), self.catalog["community"]["past_trips"])
         logs = client.json(BOOKING, "/api/rival_logs")
         self.assertEqual([log["week"] for log in logs], [f"WK-{i}" for i in range(7, 0, -1)])
         for photo in photos:
@@ -264,7 +370,7 @@ class StaticComplianceTests(TestCase):
     def test_rubric_task_and_precise_d11_verifier_links(self):
         rubric = json.loads((ROOT / "rubric.json").read_bytes())
         config = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.5.1")
+        self.assertEqual(rubric["version"], "0.6.0")
         self.assertEqual(config["task"]["version"], "0.1.0")  # preserve the platform task.toml
         self.assertEqual(config["task"]["name"], "travel-ops/island-town-itinerary")
         self.assertEqual(config["schema_version"], "1.3")
@@ -283,7 +389,7 @@ class StaticComplianceTests(TestCase):
         self.assertLessEqual(rubric["max_single_weight"], .30)
         self.assertEqual(rubric["calibration_targets"], {key: target[0] for key, target in TARGETS.items()})
         for doc in ("README.md", "solution/OPTIMALITY.md", "verifier-checkpoints.md"):
-            self.assertIn("0.5.1", (ROOT / doc).read_text(encoding="utf-8"))
+            self.assertIn("0.6.0", (ROOT / doc).read_text(encoding="utf-8"))
         lines = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
         table = [[column.strip() for column in row.strip("|").split("|")] for row in lines if row.startswith("|")]
         self.assertEqual(len(table), 14)
@@ -320,7 +426,7 @@ class StaticComplianceTests(TestCase):
         self.assertEqual(ast.dump(reward.value), ast.dump(required.body))
         anchors = json.loads(grade.ANCHORS.read_bytes())
         self.assertEqual({key: value for key, value in anchors.items() if not isinstance(value, dict)},
-                         {"version": "0.5.0", "T_fatigue": 270, "T_grp1": 3380, "T_grp2": 3310, "T_opt": 6740})
+                         {"version": "0.6.0", "T_fatigue": 260, "T_grp1": 3200, "T_grp2": 3280, "T_opt": 6500})
         self.assertEqual(tuple(anchors["oracle_0poll"][key] for key in
                                ("transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net")),
                          (138, 3495, 3414, 6909))
@@ -349,7 +455,7 @@ class StaticComplianceTests(TestCase):
                 *(p for p in workspace.rglob("*") if p.is_file()),
                 *ROOT.joinpath("environment/services/static").glob("*.html")]
         ban = re.compile(r"只能用\s*UI|禁止\s*API|不能用\s*DOM|\bCDP\b", re.IGNORECASE)
-        threshold = re.compile(r"(?<![0-9])(?:270|3380|3310|6740)(?![0-9])")
+        threshold = re.compile(r"(?<![0-9])(?:260|3200|3280|6500)(?![0-9])")
         coefficient = re.compile(r"(?<![\d.])(?:0?\.01|0?\.03|0?\.11|0?\.25)0*(?![\d.])")
         seed = json.loads((ROOT / "environment/seed/catalog.json").read_bytes())
         private_items = seed["engine"]["item_redlines"].keys()
