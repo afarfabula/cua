@@ -92,7 +92,7 @@ def create_app(role):
     secret = os.environ.get("TRAVEL_SESSION_SECRET", password).encode()
     token = hmac.new(secret, b"island-town:travel_ops", hashlib.sha256).hexdigest()
     app = FastAPI(title="同行群聊与成员资料" if role == "community" else "海岛旅行预约网",
-                  version="0.6.0", redoc_url=None)
+                  version="0.7.0", redoc_url=None)
 
     def signed_in(request):
         return hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), token.encode())

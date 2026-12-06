@@ -110,18 +110,20 @@ CHECKPOINTS = (
     ("C3", check_final_lock_confirmed, 0.01),
     ("C4", check_itinerary_csv_exact, 0.01),
     ("C5", check_guest_check_json_exact, 0.01),
-    ("C6", check_accessibility_and_no_boat_safe, 0.03),
-    ("C7", check_dietary_and_allergy_safe, 0.03),
-    ("C8", check_social_rooming_and_pairing_clean, 0.03),
-    ("C9", check_low_transit_fatigue_and_replan, 0.11),
+    ("C6", check_accessibility_and_no_boat_safe, 0.02),
+    ("C7", check_dietary_and_allergy_safe, 0.02),
+    ("C8", check_social_rooming_and_pairing_clean, 0.02),
+    ("C9", check_low_transit_fatigue_and_replan, 0.09),
     ("C10", check_wellness_culture_group_sat, 0.25),
     ("C11", check_coastal_culinary_group_sat, 0.25),
-    ("C12", check_overall_net_satisfaction_optimal, 0.25),
+    ("C12", check_overall_net_satisfaction_optimal, 0.30),
 )
 ANCHORS = SEED_DIR / "calibration_anchors.json"
-ANCHOR_THRESHOLDS = {"T_fatigue": 260, "T_grp1": 3200, "T_grp2": 3280, "T_opt": 6500}
-REFERENCE_FIELDS = {"oracle_0poll", "oracle_3poll", "oracle_4poll",
+ANCHOR_THRESHOLDS = {"T_fatigue": 340, "T_grp1": 3200, "T_grp2": 3080, "T_opt": 6450}
+REFERENCE_FIELDS = {"oracle_0poll", "oracle_3poll", "oracle_4poll", "oracle_herb_4poll",
                     "qwen_r9_exact_replay", "qwen_r11_exact_replay", "qwen_r13_exact_replay",
+                    "qwen_r16_exact_replay", "qwen_r17_1_exact_replay", "qwen_r17_2_exact_replay",
+                    "qwen_r17_3_exact_replay", "qwen_r17_4_exact_replay",
                     "bay_high_heat_trap", "hotel_switch_no_bay_n1"}
 REFERENCE_METRICS = {"transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net"}
 CLEAN_META = {"polls_used": 0, "rival_mode": "pending", "rival_crowd_units": [0, 0, 0]}
@@ -189,7 +191,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     if not __debug__:
         raise InfraError("The verifier requires Python assertions to be enabled")
     anchors = load_json_config(ANCHORS)
-    if (anchors.get("version") != "0.6.0" or anchors.keys() != ANCHOR_THRESHOLDS.keys() | REFERENCE_FIELDS | {"version"}
+    if (anchors.get("version") != "0.7.0" or anchors.keys() != ANCHOR_THRESHOLDS.keys() | REFERENCE_FIELDS | {"version"}
             or any(type(anchors[key]) is not int or anchors[key] != limit for key, limit in ANCHOR_THRESHOLDS.items())
             or any(type(anchors[key]) is not dict or set(anchors[key]) != REFERENCE_METRICS
                    or any(type(value) is not int for value in anchors[key].values()) for key in REFERENCE_FIELDS)):
@@ -215,7 +217,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     reward = round(sum(item["weight"] * item["score"] for item in checkpoints), 4)
     assert len(checkpoints) == 12
     assert sum(Decimal(str(item["weight"])) for item in checkpoints) == Decimal("1.00")
-    assert max(item["weight"] for item in checkpoints) == 0.25
+    assert max(item["weight"] for item in checkpoints) == 0.30
     assert all(type(item["passed"]) is bool and item["score"] in (0, 1) for item in checkpoints)
     assert 0.0 <= reward <= 1.0
     return {"reward": reward, "scoring_method": "linear_additive",

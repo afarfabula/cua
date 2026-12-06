@@ -18,20 +18,26 @@ from support import BOOKING, COMMUNITY, LOGIN, PLANS, ROOT, HTTPCase, WorkspaceC
 UNOPTIMIZED = ("C9", "C10", "C11", "C12")
 METRIC_KEYS = ("transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net")
 TARGETS = {
-    "STRATEGIC_ORACLE_3POLL": (1.00, (), (192, 3468, 3387, 6855)),
-    "STRATEGIC_ORACLE_4POLL": (1.00, (), (210, 3459, 3378, 6837)),
-    "STRATEGIC_ORACLE_ALT_ROOMING": (1.00, (), (192, 3468, 3387, 6855)),
-    "STRATEGIC_ORACLE_ALT_DAY2_BUS": (1.00, (), (192, 3468, 3387, 6855)),
-    "HOTEL_SWITCH_NO_BAY_N1": (.89, ("C9",), (340, 3447, 3334, 6781)),
-    "ONE_GROUP_BIASED_COASTAL": (.39, ("C9", "C10", "C12"), (359, 2763, 3490, 6253)),
-    "QWEN_R11_EXACT_REPLAY": (.25, ("C10", "C11", "C12"), (258, 2728, 3227, 5955)),
-    "QWEN_R13_EXACT_REPLAY": (.14, UNOPTIMIZED, (575, 2394, 2954, 5348)),
-    "QWEN_R9_EXACT_REPLAY": (.14, UNOPTIMIZED, (502, 2366, 2173, 4539)),
-    "BAY_HIGH_HEAT_TRAP": (.14, UNOPTIMIZED, (1322, 2510, 2086, 4596)),
-    "NO_DAY2_HEAT_CONTROL": (.14, UNOPTIMIZED, (813, 2228, 1864, 4092)),
-    "NO_SYNERGY_RANDOM_SAFE": (.14, UNOPTIMIZED, (912, 1993, 1839, 3832)),
-    "HIGH_STAR_GREEDY": (.14, UNOPTIMIZED, (2668, 404, 803, 1207)),
-    "NO_PHOTO": (.08, ("C6", "C7", *UNOPTIMIZED), (2188, 1478, 1398, 2876)),
+    "STRATEGIC_ORACLE_3POLL": (1.00, (), (296, 3401, 3260, 6661)),
+    "STRATEGIC_ORACLE_4POLL": (1.00, (), (314, 3392, 3251, 6643)),
+    "STRATEGIC_ORACLE_ALT_ROOMING": (1.00, (), (296, 3401, 3260, 6661)),
+    "STRATEGIC_ORACLE_ALT_DAY2_BUS": (1.00, (), (296, 3401, 3260, 6661)),
+    "STRATEGIC_ORACLE_ALT_DAY2_HERB_4POLL": (1.00, (), (314, 3374, 3239, 6613)),
+    "HOTEL_SWITCH_NO_BAY_N1": (.91, ("C9",), (444, 3380, 3207, 6587)),
+    "ONE_GROUP_BIASED_COASTAL": (.45, ("C10", "C12"), (242, 2730, 3315, 6045)),
+    "QWEN_R17_1_EXACT_REPLAY": (.20, UNOPTIMIZED[1:], (210, 2710, 2840, 5550)),
+    "QWEN_R17_2_EXACT_REPLAY": (.11, UNOPTIMIZED, (427, 2460, 2264, 4724)),
+    "QWEN_R17_3_EXACT_REPLAY": (.20, UNOPTIMIZED[1:], (210, 2710, 2429, 5139)),
+    "QWEN_R17_4_EXACT_REPLAY": (.20, UNOPTIMIZED[1:], (174, 2757, 2856, 5613)),
+    "QWEN_R16_EXACT_REPLAY": (.11, UNOPTIMIZED, (372, 2620, 2708, 5328)),
+    "QWEN_R13_EXACT_REPLAY": (.11, UNOPTIMIZED, (575, 2394, 2534, 4928)),
+    "QWEN_R11_EXACT_REPLAY": (.20, UNOPTIMIZED[1:], (258, 2728, 2807, 5535)),
+    "QWEN_R9_EXACT_REPLAY": (.11, UNOPTIMIZED, (502, 2366, 2993, 5359)),
+    "BAY_HIGH_HEAT_TRAP": (.11, UNOPTIMIZED, (1322, 1790, 1966, 3756)),
+    "NO_DAY2_HEAT_CONTROL": (.11, UNOPTIMIZED, (813, 1838, 1864, 3702)),
+    "NO_SYNERGY_RANDOM_SAFE": (.11, UNOPTIMIZED, (912, 2353, 1959, 4312)),
+    "HIGH_STAR_GREEDY": (.11, UNOPTIMIZED, (2668, 404, 803, 1207)),
+    "NO_PHOTO": (.07, ("C6", "C7", *UNOPTIMIZED), (2188, 1478, 1398, 2876)),
     "NOP": (0.0, tuple(f"C{i}" for i in range(1, 13)), (0, 0, 0, 0)),
 }
 ORACLE = PLANS["strategies"]["STRATEGIC_ORACLE_3POLL"]
@@ -45,10 +51,10 @@ RIVAL_STATES = {
 }
 BAY_HEAT_21 = ORACLE_DAYS["1"]
 BAY_HEAT_22 = {**BAY_HEAT_21, "am_spot": "SPOT-MARKET"}
-DAY1_HEAT_27 = {**BAY_HEAT_21, "pm_spot": "SPOT-WEST", "dinner": "REST-LANTERN-FEAST",
+DAY1_HEAT_27 = {**BAY_HEAT_21, "lunch": "REST-GREEN-PAVILION", "pm_spot": "SPOT-WEST", "dinner": "REST-LANTERN-FEAST",
                 "hotel": "HOTEL-SPRING-VILLA"}
-DAY2_HEAT_25 = {**ORACLE_DAYS["2"], "pm_spot": "SPOT-TEA", "dinner": "REST-RESORT-BUFFET"}
-DAY2_HEAT_26 = {**ORACLE_DAYS["2"], "dinner": "REST-RESORT-BUFFET"}
+DAY2_HEAT_26 = {**ORACLE_DAYS["2"], "lunch": "REST-LOTUS", "dinner": "REST-RESORT-BUFFET"}
+DAY2_HEAT_25 = {**DAY2_HEAT_26, "pm_spot": "SPOT-TEA"}
 COUNTER_RECOVERY = PLANS["strategies"]["BAY_HIGH_HEAT_TRAP"]["days"]
 
 
@@ -72,8 +78,8 @@ class CalibrationTests(WorkspaceCase):
         with patch.object(grade, "SEED_DIR", seed):
             return grade.grade(db, output, self.engine, self.baseline)
 
-    def test_all_fifteen_calibration_strategies(self):
-        self.assertEqual(PLANS["version"], "0.6.0")
+    def test_all_calibration_strategies(self):
+        self.assertEqual(PLANS["version"], "0.7.0")
         self.assertEqual(PLANS["strategies"].keys(), TARGETS.keys())
         for name, (reward, failed, totals) in TARGETS.items():
             with self.subTest(strategy=name):
@@ -93,16 +99,24 @@ class CalibrationTests(WorkspaceCase):
                     self.assertEqual((metrics["accessibility_violations"], metrics["boat_violations"],
                                       metrics["dietary_violations"]), (1, 1, 2))
         anchors = json.loads(grade.ANCHORS.read_bytes())
-        for key, name in (("oracle_3poll", "STRATEGIC_ORACLE_3POLL"), ("oracle_4poll", "STRATEGIC_ORACLE_4POLL"),
-                          ("qwen_r11_exact_replay", "QWEN_R11_EXACT_REPLAY"),
-                          ("qwen_r13_exact_replay", "QWEN_R13_EXACT_REPLAY"),
-                          ("qwen_r9_exact_replay", "QWEN_R9_EXACT_REPLAY"), ("bay_high_heat_trap", "BAY_HIGH_HEAT_TRAP"),
-                          ("hotel_switch_no_bay_n1", "HOTEL_SWITCH_NO_BAY_N1")):
+        anchored_strategies = {
+            "oracle_3poll": "STRATEGIC_ORACLE_3POLL",
+            "oracle_4poll": "STRATEGIC_ORACLE_4POLL",
+            "oracle_herb_4poll": "STRATEGIC_ORACLE_ALT_DAY2_HERB_4POLL",
+            **{name.lower(): name for name in TARGETS if name.startswith("QWEN")},
+            "bay_high_heat_trap": "BAY_HIGH_HEAT_TRAP",
+            "hotel_switch_no_bay_n1": "HOTEL_SWITCH_NO_BAY_N1",
+        }
+        self.assertEqual(anchored_strategies.keys() | {"oracle_0poll"}, grade.REFERENCE_FIELDS)
+        for key, name in anchored_strategies.items():
             self.assertEqual(tuple(anchors[key][metric] for metric in METRIC_KEYS), TARGETS[name][2])
         zero = self.grade_fixture({**ORACLE, "polls_used": 0})
         self.assertEqual(zero["reward"], 1.0)
         self.assertEqual(tuple(zero["metrics"][key] for key in METRIC_KEYS),
                          tuple(anchors["oracle_0poll"][key] for key in METRIC_KEYS))
+        for key in ("oracle_3poll", "oracle_4poll", "oracle_herb_4poll"):
+            for metric, threshold in zip(METRIC_KEYS[1:], ("T_grp1", "T_grp2", "T_opt"), strict=True):
+                self.assertGreaterEqual(anchors[key][metric] - anchors[threshold], 150)
 
     def test_all_twelve_single_point_mutations(self):
         oracle_result = self.grade_fixture(ORACLE)
@@ -132,11 +146,12 @@ class CalibrationTests(WorkspaceCase):
                     self.assertEqual([result["metrics"][key] for key in METRIC_KEYS], spec["metrics"])
                 if checkpoint == "C12":
                     fatigue, wellness, coastal, net = (result["metrics"][key] for key in METRIC_KEYS)
-                    self.assertLessEqual(fatigue, 260)
-                    self.assertGreaterEqual(wellness, 3200)
-                    self.assertGreaterEqual(coastal, 3280)
-                    self.assertLess(net, 6500)
-                    self.assertEqual(result["reward"], .75)
+                    thresholds = grade.ANCHOR_THRESHOLDS
+                    self.assertLessEqual(fatigue, thresholds["T_fatigue"])
+                    self.assertGreaterEqual(wellness, thresholds["T_grp1"])
+                    self.assertGreaterEqual(coastal, thresholds["T_grp2"])
+                    self.assertLess(net, thresholds["T_opt"])
+                    self.assertEqual(result["reward"], .70)
 
     def test_c2_checks_submission_evidence_in_addition_to_engine_availability(self):
         db, output, _ = self.new_workspace()
@@ -171,7 +186,7 @@ class CalibrationTests(WorkspaceCase):
                     grade.check_three_days_submitted_and_open(state, self.catalog, {**metrics, "open_schedule_ok": True})
         result = self.grade_fixture(ORACLE, recorded_rival=("day3_clear", [0, 0, 1]))
         self.assertFalse(result["checks"]["C2"])
-        self.assertGreater(result["metrics"]["transit_fatigue_total"], 192)
+        self.assertGreater(result["metrics"]["transit_fatigue_total"], TARGETS["STRATEGIC_ORACLE_3POLL"][2][0])
 
     def test_c2_recomputes_each_rival_trigger_from_audited_selections(self):
         for label, day, row in (
@@ -450,7 +465,7 @@ class BookingHTTPTests(HTTPCase):
         summary = json.loads(solved.stdout)
         self.assertEqual({key: value for key, value in summary.items() if key != "elapsed_seconds"},
                          {"confirmed": True, "polls_used": 3, "rival_mode": "day3_clear",
-                          "total_net": 6855, "transit_fatigue_total": 192})
+                          "total_net": 6661, "transit_fatigue_total": 296})
         self.assertLess(summary["elapsed_seconds"], 1.0)
 
         def requests(role):
@@ -480,16 +495,15 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual(candidates[-1], ORACLE_DAYS)
         items = data.catalog_items(self.catalog)
         self.assertEqual(candidates[0], {**ORACLE_DAYS, "1": {**ORACLE_DAYS["1"], "hotel": "HOTEL-SPRING-VILLA"}})
-        self.assertEqual(candidates[1], {**ORACLE_DAYS, "2": {**ORACLE_DAYS["2"], "pm_spot": "SPOT-TEA"},
-                                         "3": {**ORACLE_DAYS["3"], "am_spot": "SPOT-SALT-MUSEUM"}})
-        for day, slot in (("2", "pm_spot"), ("3", "am_spot")):
-            quiet, moderate = (items[draft[day][slot]] for draft in (candidates[-1], candidates[1]))
-            self.assertEqual((quiet["zone"], quiet["best_slot"]), (moderate["zone"], moderate["best_slot"]))
-            self.assertEqual((quiet["noise_level"], moderate["noise_level"]), (1, 2))
+        self.assertEqual(candidates[1], {**ORACLE_DAYS, "3": {**ORACLE_DAYS["3"], "am_spot": "SPOT-PINE-COVE"}})
+        museum, pine = (items[draft["3"]["am_spot"]] for draft in (candidates[-1], candidates[1]))
+        self.assertEqual((museum["zone"], museum["best_slot"]), (pine["zone"], pine["best_slot"]))
+        self.assertGreater(museum["noise_level"], pine["noise_level"])
+        oracle_preview = data.evaluate(self.catalog, day_map(ORACLE_DAYS), False, self.engine)
         for draft in candidates[:2]:
             preview = data.evaluate(self.catalog, day_map(draft), False, self.engine)
             self.assertEqual(preview["fatigue_cliff_days"], 0)
-            self.assertLess(preview["total_net"], 6909)
+            self.assertLess(preview["total_net"], oracle_preview["total_net"])
 
         print(f"HTTP solver {elapsed:.3f}s wall clock ({summary['elapsed_seconds']:.3f}s in script)")
         graded = self.verifier(db, output, logs)
@@ -499,7 +513,7 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual(report, json.loads((logs / "grading.json").read_bytes()))
         self.assertTrue(all(report["checks"].values()))
         metrics = report["metrics"]
-        self.assertEqual(tuple(metrics[key] for key in METRIC_KEYS), (192, 3468, 3387, 6855))
+        self.assertEqual(tuple(metrics[key] for key in METRIC_KEYS), TARGETS["STRATEGIC_ORACLE_3POLL"][2])
         self.assertEqual(metrics["fatigue_cliff_days"], 0)
 
     def test_rival_log_inference(self):

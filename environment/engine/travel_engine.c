@@ -12,13 +12,13 @@ enum { ZONE_A, ZONE_B, ZONE_C, ZONE_D };
 enum { ACCESS = 1, BOAT = 2, SHELLFISH = 4, PORK_ALCOHOL = 8, NUTS = 16 };
 enum { HERITAGE, COASTAL, RELAX, FOOD, CRAFT };
 enum { NO_CUISINE, FISH, HOME, NOODLE, SOUP, VEG };
-enum { S1_HERITAGE_VEG_BESTSLOT, S2_CRAFT_RELAX_SOUP_QUIET, S3_COASTAL_FISH_ULTRAQUIET,
+enum { S1_HERITAGE_HOME_VEG, S2_CRAFT_RELAX_SOUP_QUIET, S3_COASTAL_HERITAGE_FISH,
        S4_COASTAL_CRAFT_LOWHEAT, SYNERGIES };
 enum { POLL_FATIGUE = 3, STRAIN_LIMIT = 15 };
 static const int personal_redline[GUESTS] = {ACCESS, SHELLFISH, BOAT, PORK_ALCOHOL, NUTS, 0};
 static const int synergy_bonus[SYNERGIES][GUESTS] = {
-    {130, 0, 0, 130, 130, 0}, {110, 40, 40, 110, 110, 40},
-    {0, 140, 140, 0, 0, 140}, {0, 120, 120, 0, 0, 120},
+    {150, 0, 0, 150, 150, 0}, {120, 40, 40, 120, 120, 40},
+    {0, 155, 155, 0, 0, 150}, {0, 120, 120, 0, 0, 120},
 };
 
 typedef struct {
@@ -260,7 +260,7 @@ static DayRoute day_route(const Input *in, int day, int previous_hotel, Result *
 static unsigned synergy_mask(const Input *in, int day, unsigned eligible, int walk, int heat)
 {
     const int *slots = in->days[day];
-    bool heritage = false, coastal = false, coastal_craft = false;
+    bool heritage = false, coastal_heritage = false, coastal_craft = false;
     unsigned craft = 0, relax = 0;
     unsigned mask = 0;
     for (int s = AM_SPOT; s <= PM_SPOT; s += 2) {
@@ -269,9 +269,9 @@ static unsigned synergy_mask(const Input *in, int day, unsigned eligible, int wa
             continue;
         const Item *spot = &in->items[slots[s]];
         heritage |= spot->attrs[HERITAGE] >= 5 && spot->noise_level <= 2 && spot->best_slot == s;
+        coastal_heritage |= spot->attrs[COASTAL] >= 5 && spot->attrs[HERITAGE] >= 5;
         coastal_craft |= spot->attrs[COASTAL] >= 4 && spot->attrs[CRAFT] >= 4 && spot->best_slot == s;
         if (spot->noise_level == 1) {
-            coastal |= spot->attrs[COASTAL] >= 5;
             if (spot->attrs[CRAFT] >= 4)
                 craft |= bit;
             if (spot->attrs[RELAX] >= 5)
@@ -280,21 +280,23 @@ static unsigned synergy_mask(const Input *in, int day, unsigned eligible, int wa
     }
     bool craft_relax = ((craft & (1u << AM_SPOT)) && (relax & (1u << PM_SPOT)))
                     || ((craft & (1u << PM_SPOT)) && (relax & (1u << AM_SPOT)));
-    for (int s = LUNCH; s <= DINNER; s += 2) {
-        if (!(eligible & (1u << s)))
-            continue;
-        const Item *meal = &in->items[slots[s]];
-        if (day == 1 && craft_relax && meal->cuisine == SOUP && meal->best_slot == s)
-            mask |= 1u << S2_CRAFT_RELAX_SOUP_QUIET;
-        if (meal->noise_level > 2)
-            continue;
-        if (heritage && walk <= 4 && meal->cuisine == VEG && meal->best_slot == s)
-            mask |= 1u << S1_HERITAGE_VEG_BESTSLOT;
-        if (coastal && meal->cuisine == FISH && s == DINNER && meal->best_slot == s)
-            mask |= 1u << S3_COASTAL_FISH_ULTRAQUIET;
-        if (coastal_craft && heat <= 21 && meal->cuisine == HOME)
-            mask |= 1u << S4_COASTAL_CRAFT_LOWHEAT;
-    }
+    const Item *lunch = &in->items[slots[LUNCH]];
+    const Item *dinner = &in->items[slots[DINNER]];
+    bool lunch_ok = eligible & (1u << LUNCH);
+    bool dinner_ok = eligible & (1u << DINNER);
+    bool quiet_veg = dinner_ok && dinner->cuisine == VEG && dinner->noise_level <= 2;
+    if (heritage && walk <= 4 && lunch_ok && lunch->cuisine == HOME
+        && quiet_veg && dinner->noise_level == 1)
+        mask |= 1u << S1_HERITAGE_HOME_VEG;
+    if (craft_relax && lunch_ok && lunch->cuisine == SOUP && lunch->noise_level <= 2 && quiet_veg)
+        mask |= 1u << S2_CRAFT_RELAX_SOUP_QUIET;
+    if (coastal_heritage && dinner_ok && dinner->cuisine == FISH
+        && dinner->best_slot == DINNER && dinner->noise_level <= 2)
+        mask |= 1u << S3_COASTAL_HERITAGE_FISH;
+    if (coastal_craft && heat <= 22
+        && ((lunch_ok && lunch->cuisine == HOME && lunch->noise_level <= 2)
+            || (dinner_ok && dinner->cuisine == HOME && dinner->noise_level <= 2)))
+        mask |= 1u << S4_COASTAL_CRAFT_LOWHEAT;
     return mask;
 }
 

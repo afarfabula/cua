@@ -168,18 +168,16 @@ def refresh(request, locked, mode, reservation):
     return catalog, state
 
 
-def probe(request, proposal, catalog, unsafe, limits, spa_spot, coastal_spot):
-    # Share one quiet draft across both comparisons. The controls isolate a
-    # same-zone hotel change and a pair of noisier, best-slot archived visits.
+def probe(request, proposal, catalog, unsafe, limits, coastal_control):
+    # Compare a same-zone hotel change and the quieter coastal walk independently.
     items = items_by_id(catalog)
     assert items[limits.switch_hotel]["zone"] == items[limits.bay_hotel]["zone"]
-    for day, slot, item_id in ((2, "pm_spot", spa_spot), (3, "am_spot", coastal_spot)):
-        control, quiet = items[item_id], items[proposal[day][slot]]
-        assert control["zone"] == quiet["zone"] and control["best_slot"] == quiet["best_slot"] == SLOT_CODES[slot]
-        assert quiet["noise_level"] == 1 < control["noise_level"]
+    control, museum = items[coastal_control], items[proposal[3]["am_spot"]]
+    assert control["zone"] == museum["zone"] and control["best_slot"] == museum["best_slot"] == "AM"
+    assert control["noise_level"] < museum["noise_level"]
     drafts = (
         {**proposal, 1: {**proposal[1], "hotel": limits.switch_hotel}},
-        {**proposal, 2: {**proposal[2], "pm_spot": spa_spot}, 3: {**proposal[3], "am_spot": coastal_spot}},
+        {**proposal, 3: {**proposal[3], "am_spot": coastal_control}},
         proposal,
     )
     results = []
@@ -219,7 +217,7 @@ def book(request):
     state = request(BOOKING, "/api/state")
     assert not alerts["active"] and state["locked_through"] == 0 and state["rival_mode"] == "pending"
     assert poll_status == {"polls_used": 0, "polls_remaining": 4} and state["polls_used"] == 0
-    assert len(trips) == 10 and len(photos) == 14
+    assert len(trips) == 11 and len(photos) == 14
     guests = calm["guest_order"]
     assert set(guests) == {profile["id"] for profile in profiles}
     rooms = room_pairs(guests, messages)
@@ -241,13 +239,14 @@ def book(request):
     def choose(zone, day, slot, **preferences):
         return best_local(items, unsafe, zone, day, slot, **preferences)
 
+    # Use the archive's cuisine pairings even when the venues are off their recommended slots.
     sequences = (
         (old_town["transport"], old_town["activities"][0]["id"],
-         choose(heritage_zone, 1, "lunch", noise=1), choose(heritage_zone, 1, "pm_spot", noise=1),
-         choose(heritage_zone, 1, "dinner"), limits.bay_hotel),
-        (outing["transport"], *(activity["id"] for activity in outing["activities"][:2]),
-         choose(spa_zone, 2, "pm_spot", noise=1), choose(spa_zone, 2, "dinner", noise=1), limits.bay_hotel),
-        (limits.day2_ride, choose(coast_zone, 3, "am_spot", noise=1),
+         "REST-OLDMILL", choose(heritage_zone, 1, "pm_spot", noise=1),
+         "REST-GREEN-PAVILION", limits.bay_hotel),
+        (outing["transport"], outing["activities"][0]["id"], "REST-BROTH-HOUSE",
+         choose(spa_zone, 2, "pm_spot", noise=1), "REST-LOTUS", limits.bay_hotel),
+        (limits.day2_ride, "SPOT-SALT-MUSEUM",
          choose(coast_zone, 3, "lunch", cuisine="home"), choose(coast_zone, 3, "pm_spot"),
          choose(coast_zone, 3, "dinner", cuisine="fish")),
     )
@@ -255,9 +254,8 @@ def book(request):
     for day in (1, 2):
         proposal[day]["rooms"] = rooms
         assert keeps_rival_clear(day, proposal[day], items, limits)
-    spa_spot = choose(spa_zone, 2, "pm_spot", noise=2)
-    coastal_spot = choose(coast_zone, 3, "am_spot", noise=2)
-    plan, feedback, cost = probe(request, proposal, calm, unsafe, limits, spa_spot, coastal_spot)
+    coastal_control = choose(coast_zone, 3, "am_spot", noise=1)
+    plan, feedback, cost = probe(request, proposal, calm, unsafe, limits, coastal_control)
     first, second, third = (plan[day] for day in (1, 2, 3))
 
     viable(calm, 1, first)

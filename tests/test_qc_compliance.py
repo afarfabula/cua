@@ -7,6 +7,7 @@ import re
 import subprocess
 import tomllib
 from collections import Counter
+from copy import deepcopy
 from decimal import Decimal
 from unittest import TestCase
 
@@ -74,6 +75,33 @@ def json_keys(value):
 
 
 class EngineAndCatalogTests(WorkspaceCase):
+    def test_each_synergy_awards_once_even_with_fresh_activities_on_a_later_day(self):
+        plan = day_map(ORACLE_DAYS)
+        cases = (
+            (plan[1], "dinner", 2, [150, 0, 0, 150, 150, 0]),
+            (plan[2], "dinner", 3, [120, 40, 40, 120, 120, 40]),
+            (plan[3], "dinner", 3, [0, 155, 155, 0, 0, 150]),
+            (plan[3], "lunch", 3, [0, 120, 120, 0, 0, 120]),
+        )
+        for row, meal, noise, bonus in cases:
+            with self.subTest(meal=row[meal]):
+                catalog = deepcopy(self.catalog)
+                items = data.catalog_items(catalog)
+                first = {slot: row[slot] for slot in data.SLOTS[:5]}
+                later = {"transport": "TR-EV"}
+                for slot in data.SLOTS[1:5]:
+                    item = items[row[slot]]
+                    later[slot] = item["id"] + "-LATER"
+                    catalog["public"]["items"].append({**item, "id": later[slot]})
+                muted = deepcopy(catalog)
+                muted_items = data.catalog_items(muted)
+                muted_items[first[meal]]["noise_level"] = noise
+                muted_items[later[meal]]["noise_level"] = noise
+                for days in ({1: first}, {3: later}, {1: first, 3: later}):
+                    active = data.evaluate(catalog, days, False, self.engine)["guest_pref"]
+                    inactive = data.evaluate(muted, days, False, self.engine)["guest_pref"]
+                    self.assertEqual([a - b for a, b in zip(active, inactive, strict=True)], bonus)
+
     def test_repeat_visits_and_personal_zero_preference(self):
         plan = {1: {"am_spot": "SPOT-CLIFF", "lunch": "REST-HARBOR",
                     "pm_spot": "SPOT-CLIFF", "dinner": "REST-HARBOR"}}
@@ -187,8 +215,11 @@ class EngineAndCatalogTests(WorkspaceCase):
 
     def test_seed_archive_recovers_linear_baselines_and_shows_nonlinear_residuals(self):
         trips = self.catalog["community"]["past_trips"]
-        self.assertEqual([trip["trip_id"] for trip in trips], [f"PT-{i:02d}" for i in range(1, 11)])
+        self.assertEqual([trip["trip_id"] for trip in trips], [f"PT-{i:02d}" for i in range(1, 12)])
         self.assertFalse(set(json_keys(trips)) & (PRIVATE_COEFFICIENTS | HIDDEN_FIELDS | HIDDEN_DIAGNOSTICS))
+        nets = [sum(trip["guest_pref"]) - sum(trip["guest_fatigue"]) for trip in trips]
+        self.assertEqual(nets, [1511, 1434, 1295, 952, 1218, 1129, 1159, 1190, 1121, 1215, 727])
+        self.assertEqual(max(nets), nets[0])
         transit = self.catalog["public"]["transit"]
         zone_index = {zone: i for i, zone in enumerate(transit["zone_order"])}
         models = self.catalog["engine"]["guest_model"]
@@ -210,6 +241,8 @@ class EngineAndCatalogTests(WorkspaceCase):
                     self.assertEqual(metrics[field], trip[field])
                     self.assertEqual(metrics[field], trip[f"observed_{field}"])
                 self.assertEqual(metrics["fatigue_cliff_days"], trip["overloaded_days"])
+                self.assertFalse(trip["hotel_changed"])
+                self.assertIsNone(trip["departure_hotel"])
                 for activity in activities:
                     item = public_items[activity["id"]]
                     for field in ("name", "kind", "zone", "attrs", "noise_level", "popularity",
@@ -251,11 +284,11 @@ class EngineAndCatalogTests(WorkspaceCase):
         expected = [[*m["weights"], m["slot_match_bonus"], m["cuisine_repeat_penalty"]] for m in models.values()]
         np.testing.assert_allclose(coefficients, np.array(expected).T, atol=1e-8)
         np.testing.assert_allclose(pref - design @ coefficients, [[0] * 6] * 7 + [
-            [130, 0, 0, 130, 130, 0], [0, 140, 140, 0, 0, 140], [-50] * 6,
+            [150, 0, 0, 150, 150, 0], [0, 155, 155, 0, 0, 150], [120, 40, 40, 120, 120, 40], [-50] * 6,
         ], atol=1e-8)
         naive = design @ np.linalg.lstsq(design, pref, rcond=None)[0]
         self.assertGreater(np.sqrt(np.mean((pref - naive) ** 2)), 30)
-        self.assertEqual([trip["overloaded_days"] for trip in trips], [0] * 9 + [1])
+        self.assertEqual([trip["overloaded_days"] for trip in trips], [0] * 7 + [1] * 4)
         for g, model in enumerate(models.values()):
             fatigue_design = np.array([[t["transit_units"], t["bus_bridge_legs"],
                                         max(0, t["walk_total"] - model["walk_cap"])] for t in trips])
@@ -267,7 +300,7 @@ class EngineAndCatalogTests(WorkspaceCase):
             true_costs = np.array([model["fatigue_per_unit"], model["bus_motion_fatigue"], model["walk_excess_slope"]])
             np.testing.assert_allclose(fitted, true_costs[active], atol=1e-8)
             np.testing.assert_allclose(fatigue - fatigue_design[:, active] @ fitted,
-                                       [0] * 9 + [[110, 35, 45, 35, 35, 95][g]], atol=1e-8)
+                                       [0] * 7 + [[110, 35, 45, 35, 35, 95][g]] * 4, atol=1e-8)
 
     def test_album_and_hotel_clues_are_identifiable_from_public_evidence(self):
         community = self.catalog["community"]
@@ -370,7 +403,7 @@ class StaticComplianceTests(TestCase):
     def test_rubric_task_and_precise_d11_verifier_links(self):
         rubric = json.loads((ROOT / "rubric.json").read_bytes())
         config = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.6.0")
+        self.assertEqual(rubric["version"], "0.7.0")
         self.assertEqual(config["task"]["version"], "0.1.0")  # preserve the platform task.toml
         self.assertEqual(config["task"]["name"], "travel-ops/island-town-itinerary")
         self.assertEqual(config["schema_version"], "1.3")
@@ -379,7 +412,7 @@ class StaticComplianceTests(TestCase):
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         weights = rubric["weights"]
-        expected_weights = (.01, .01, .01, .01, .01, .03, .03, .03, .11, .25, .25, .25)
+        expected_weights = (.01, .01, .01, .01, .01, .02, .02, .02, .09, .25, .25, .30)
         self.assertTrue(all(type(weight) in (int, float) for weight in weights.values()))
         self.assertEqual(tuple(weights.values()), expected_weights)
         self.assertEqual(weights, {key: weight for key, _, weight in grade.CHECKPOINTS})
@@ -389,7 +422,7 @@ class StaticComplianceTests(TestCase):
         self.assertLessEqual(rubric["max_single_weight"], .30)
         self.assertEqual(rubric["calibration_targets"], {key: target[0] for key, target in TARGETS.items()})
         for doc in ("README.md", "solution/OPTIMALITY.md", "verifier-checkpoints.md"):
-            self.assertIn("0.6.0", (ROOT / doc).read_text(encoding="utf-8"))
+            self.assertIn("0.7.0", (ROOT / doc).read_text(encoding="utf-8"))
         lines = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
         table = [[column.strip() for column in row.strip("|").split("|")] for row in lines if row.startswith("|")]
         self.assertEqual(len(table), 14)
@@ -426,10 +459,11 @@ class StaticComplianceTests(TestCase):
         self.assertEqual(ast.dump(reward.value), ast.dump(required.body))
         anchors = json.loads(grade.ANCHORS.read_bytes())
         self.assertEqual({key: value for key, value in anchors.items() if not isinstance(value, dict)},
-                         {"version": "0.6.0", "T_fatigue": 260, "T_grp1": 3200, "T_grp2": 3280, "T_opt": 6500})
+                         {"version": "0.7.0", "T_fatigue": 340, "T_grp1": 3200, "T_grp2": 3080, "T_opt": 6450})
+        self.assertLess(anchors["T_grp1"] + anchors["T_grp2"], anchors["T_opt"])
         self.assertEqual(tuple(anchors["oracle_0poll"][key] for key in
                                ("transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net")),
-                         (138, 3495, 3414, 6909))
+                         (242, 3428, 3287, 6715))
 
     def test_utf8_lf_container_scripts_and_visible_copy(self):
         tracked = [*ROOT.glob("*"), *ROOT.joinpath("environment").rglob("*"),
@@ -455,8 +489,8 @@ class StaticComplianceTests(TestCase):
                 *(p for p in workspace.rglob("*") if p.is_file()),
                 *ROOT.joinpath("environment/services/static").glob("*.html")]
         ban = re.compile(r"只能用\s*UI|禁止\s*API|不能用\s*DOM|\bCDP\b", re.IGNORECASE)
-        threshold = re.compile(r"(?<![0-9])(?:260|3200|3280|6500)(?![0-9])")
-        coefficient = re.compile(r"(?<![\d.])(?:0?\.01|0?\.03|0?\.11|0?\.25)0*(?![\d.])")
+        threshold = re.compile(r"(?<![0-9])(?:340|3200|3080|6450)(?![0-9])")
+        coefficient = re.compile(r"(?<![\d.])0?\.(?:01|02|09|25|30)0*(?![\d.])")
         seed = json.loads((ROOT / "environment/seed/catalog.json").read_bytes())
         private_items = seed["engine"]["item_redlines"].keys()
         photo_answers = re.compile("|".join(map(re.escape, private_items)) + r"|photo_\d{2}\.png")
