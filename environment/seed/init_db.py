@@ -115,7 +115,7 @@ def is_bridge_leg(origin, destination):
 
 def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
                  rival_crowd_units=(0, 0, 0), rival_mode="pending"):
-    """Encode a day-keyed plan for TRAVEL4. Omitted days/slots use index 0."""
+    """Encode a day-keyed plan for TRAVEL5. Omitted days/slots use index 0."""
     public = catalog["public"]
     rules = public["transit"]
     zones = {zone: i for i, zone in enumerate(rules["zone_order"])}
@@ -125,9 +125,9 @@ def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
     flags = private["item_redlines"]
     spa = rules["spa_connection"]
     if (spa["day"], spa["slot"], spa["round_trip"]) != (2, "pm_spot", True):
-        raise ValueError("TRAVEL4 requires a Day 2 PM round-trip spa connection")
+        raise ValueError("TRAVEL5 requires a Day 2 PM round-trip spa connection")
     if tuple(zones) != ("ZONE_A", "ZONE_B", "ZONE_C", "ZONE_D"):
-        raise ValueError("TRAVEL4 requires the canonical transit zone order")
+        raise ValueError("TRAVEL5 requires the canonical transit zone order")
     if plan.keys() - {1, 2, 3}:
         raise ValueError("Day numbers must be between 1 and 3")
 
@@ -149,7 +149,8 @@ def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
         rows.append((ITEM_KINDS.index(item["kind"]), zones.get(item["zone"], -1), bits,
                      *capacities,
                      item.get("max_uses", 3), open_slots, slot_indexes.get(item.get("best_slot"), -1),
-                     CUISINE_CODES[item.get("cuisine_tag")], item.get("walk_load", 0), item["noise_level"],
+                     CUISINE_CODES[item.get("cuisine_tag")], item.get("walk_load", 0),
+                     item["noise_level"], item["popularity"],
                      rules["ev_bridge_extra_minutes"] if ev else 0,
                      rules["bus_zone_a_stop_minutes"] if bus else 0,
                      int(bus), int(ev and rules["ev_bridge_blocked_day2"]), *item["attrs"]))
@@ -159,11 +160,11 @@ def engine_input(catalog, plan, wind_alert=True, *, polls_used=0,
     for day in (1, 2):
         rooms = plan.get(day, {}).get("rooms") or ()
         if len(rooms) > 3 or any(len(room) > 2 for room in rooms):
-            raise ValueError("TRAVEL4 accepts up to three pairs per night")
+            raise ValueError("TRAVEL5 accepts up to three pairs per night")
         row = [guests[guest] if guest else 0
                for room in rooms for guest in (*room, *([None] * (2 - len(room))))]
         rows.append(row + [0] * (6 - len(row)))
-    return "TRAVEL4\n" + "\n".join(" ".join(map(str, row)) for row in rows) + "\n"
+    return "TRAVEL5\n" + "\n".join(" ".join(map(str, row)) for row in rows) + "\n"
 
 
 def canonical_json(value):

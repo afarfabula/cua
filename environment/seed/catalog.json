@@ -191,7 +191,7 @@
         "walk_load": 2,
         "open_slots": ["PM"],
         "best_slot": "PM",
-        "popularity": 6,
+        "popularity": 5,
         "noise_level": 2
       },
       {
@@ -234,7 +234,7 @@
         "description": "展厅有平层通道，收存本地商船账册和老照片。",
         "capacity": [1, 1, 1],
         "attrs": [4, 1, 2, 0, 4],
-        "walk_load": 2,
+        "walk_load": 3,
         "open_slots": ["AM", "PM"],
         "best_slot": "AM",
         "popularity": 5,
@@ -268,7 +268,7 @@
         "open_slots": ["PM"],
         "best_slot": "PM",
         "popularity": 4,
-        "noise_level": 1
+        "noise_level": 2
       },
       {
         "id": "SPOT-MARKET",
@@ -298,7 +298,7 @@
         "open_slots": ["AM", "PM"],
         "best_slot": "AM",
         "popularity": 5,
-        "noise_level": 2
+        "noise_level": 1
       },
       {
         "id": "SPOT-ISLET",
@@ -418,7 +418,7 @@
         "cuisine_tag": "home",
         "best_slot": "DINNER",
         "open_slots": ["LUNCH", "DINNER"],
-        "popularity": 7,
+        "popularity": 6,
         "noise_level": 3
       },
       {
@@ -491,10 +491,10 @@
         "capacity": [1, 1, 1],
         "attrs": [2, 1, 4, 4, 2],
         "cuisine_tag": "soup",
-        "best_slot": "DINNER",
+        "best_slot": "LUNCH",
         "open_slots": ["LUNCH", "DINNER"],
         "popularity": 4,
-        "noise_level": 1
+        "noise_level": 2
       },
       {
         "id": "REST-NOODLE",
@@ -702,7 +702,7 @@
         "attrs": [4, 1, 4, 4, 2],
         "cuisine_tag": "veg",
         "open_slots": ["LUNCH", "DINNER"],
-        "best_slot": "DINNER",
+        "best_slot": "LUNCH",
         "popularity": 5,
         "noise_level": 1
       },
@@ -762,7 +762,7 @@
         "attrs": [3, 2, 5, 5, 2],
         "cuisine_tag": "soup",
         "open_slots": ["LUNCH", "DINNER"],
-        "best_slot": "LUNCH",
+        "best_slot": "DINNER",
         "popularity": 5,
         "noise_level": 1
       },
@@ -794,7 +794,7 @@
         "open_slots": ["AM", "PM"],
         "best_slot": "AM",
         "popularity": 5,
-        "noise_level": 2
+        "noise_level": 1
       },
       {
         "id": "REST-BEACH-GRILL",
@@ -1313,7 +1313,7 @@
             "zone": "ZONE_B",
             "attrs": [3, 2, 2, 0, 5],
             "popularity": 5,
-            "noise_level": 2,
+            "noise_level": 1,
             "walk_load": 2,
             "slot": "AM",
             "best_slot": "AM",
@@ -1339,7 +1339,7 @@
             "zone": "ZONE_B",
             "attrs": [2, 1, 5, 1, 2],
             "popularity": 4,
-            "noise_level": 1,
+            "noise_level": 2,
             "walk_load": 1,
             "slot": "PM",
             "best_slot": "PM",
@@ -1352,10 +1352,10 @@
             "zone": "ZONE_B",
             "attrs": [2, 1, 4, 4, 2],
             "popularity": 4,
-            "noise_level": 1,
+            "noise_level": 2,
             "walk_load": 0,
             "slot": "DINNER",
-            "best_slot": "DINNER",
+            "best_slot": "LUNCH",
             "cuisine_tag": "soup"
           },
           {
@@ -1376,12 +1376,12 @@
         "transit_units": 0,
         "bus_bridge_legs": 0,
         "walk_total": 3,
-        "slot_matches": 4,
+        "slot_matches": 3,
         "cuisine_repeats": 0,
-        "guest_pref": [402, 291, 265, 397, 408, 294],
+        "guest_pref": [284, 237, 215, 276, 289, 241],
         "guest_fatigue": [0, 0, 0, 0, 0, 0],
         "overloaded_days": 0,
-        "observed_guest_pref": [402, 291, 265, 397, 408, 294],
+        "observed_guest_pref": [284, 237, 215, 276, 289, 241],
         "observed_guest_fatigue": [0, 0, 0, 0, 0, 0]
       },
       {
@@ -1430,7 +1430,7 @@
             "attrs": [4, 1, 2, 0, 4],
             "popularity": 5,
             "noise_level": 2,
-            "walk_load": 2,
+            "walk_load": 3,
             "slot": "PM",
             "best_slot": "AM",
             "cuisine_tag": null
@@ -1465,14 +1465,14 @@
         "items": ["古镇听雨书院", "古镇桥头汤面铺", "古镇漕运博物馆", "古镇小院素食馆", false],
         "transit_units": 0,
         "bus_bridge_legs": 0,
-        "walk_total": 4,
+        "walk_total": 5,
         "slot_matches": 2,
         "cuisine_repeats": 0,
-        "guest_pref": [458, 196, 180, 459, 410, 193],
-        "guest_fatigue": [28, 0, 0, 0, 0, 0],
+        "guest_pref": [328, 196, 180, 329, 280, 193],
+        "guest_fatigue": [56, 0, 0, 0, 16, 0],
         "overloaded_days": 0,
-        "observed_guest_pref": [458, 196, 180, 459, 410, 193],
-        "observed_guest_fatigue": [28, 0, 0, 0, 0, 0]
+        "observed_guest_pref": [328, 196, 180, 329, 280, 193],
+        "observed_guest_fatigue": [56, 0, 0, 0, 16, 0]
       },
       {
         "trip_id": "PT-03",
@@ -1493,7 +1493,7 @@
             "zone": "ZONE_C",
             "attrs": [3, 5, 4, 0, 3],
             "popularity": 5,
-            "noise_level": 2,
+            "noise_level": 1,
             "walk_load": 2,
             "slot": "AM",
             "best_slot": "AM",
@@ -1545,10 +1545,10 @@
         "walk_total": 6,
         "slot_matches": 2,
         "cuisine_repeats": 0,
-        "guest_pref": [195, 429, 411, 199, 197, 437],
+        "guest_pref": [195, 289, 271, 199, 197, 297],
         "guest_fatigue": [84, 0, 0, 17, 32, 20],
         "overloaded_days": 0,
-        "observed_guest_pref": [195, 429, 411, 199, 197, 437],
+        "observed_guest_pref": [195, 289, 271, 199, 197, 297],
         "observed_guest_fatigue": [84, 0, 0, 17, 32, 20]
       },
       {
@@ -1596,7 +1596,7 @@
             "zone": "ZONE_C",
             "attrs": [3, 5, 4, 0, 3],
             "popularity": 5,
-            "noise_level": 2,
+            "noise_level": 1,
             "walk_load": 2,
             "slot": "PM",
             "best_slot": "AM",
@@ -1622,10 +1622,10 @@
         "walk_total": 5,
         "slot_matches": 2,
         "cuisine_repeats": 1,
-        "guest_pref": [230, 406, 393, 231, 213, 400],
+        "guest_pref": [230, 286, 273, 231, 213, 280],
         "guest_fatigue": [56, 0, 0, 0, 16, 0],
         "overloaded_days": 0,
-        "observed_guest_pref": [230, 406, 393, 231, 213, 400],
+        "observed_guest_pref": [230, 286, 273, 231, 213, 280],
         "observed_guest_fatigue": [56, 0, 0, 0, 16, 0]
       },
       {
@@ -1685,7 +1685,7 @@
             "kind": "restaurant",
             "zone": "ZONE_A",
             "attrs": [5, 1, 4, 5, 4],
-            "popularity": 7,
+            "popularity": 6,
             "noise_level": 3,
             "walk_load": 0,
             "slot": "DINNER",
@@ -1737,7 +1737,7 @@
             "zone": "ZONE_C",
             "attrs": [3, 5, 4, 0, 3],
             "popularity": 5,
-            "noise_level": 2,
+            "noise_level": 1,
             "walk_load": 2,
             "slot": "AM",
             "best_slot": "AM",
@@ -1799,21 +1799,21 @@
   },
   "rival_logs": [
     {
-      "week": "WK-6",
-      "day1_heat": 27,
-      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "week": "WK-7",
+      "day1_heat": 28,
+      "day1_hotel": "HOTEL-WEST",
       "day1_transport": "TR-EV",
-      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A"],
       "day1_rival_outcome": "COUNTER_SHIFT",
       "day2_heat": 25,
       "day2_hotel": "HOTEL-SOUTH",
       "day2_transport": "TR-BUS",
       "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
       "day2_rival_outcome": "COUNTER_SHIFT",
-      "impact_summary": "首日组合只比 WK-3 多一格热度，入住和交通相同。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
+      "impact_summary": "同周只调整首日热度的复盘中，热度为 27 时仍记录为 COUNTER_SHIFT，降为 26 时记录为 CALM_SPLIT。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
     },
     {
-      "week": "WK-5",
+      "week": "WK-6",
       "day1_heat": 24,
       "day1_hotel": "HOTEL-BAY",
       "day1_transport": "TR-EV",
@@ -1824,13 +1824,13 @@
       "day2_transport": "TR-BUS",
       "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
       "day2_rival_outcome": "COUNTER_SHIFT",
-      "impact_summary": "首日分区与 WK-2 相同，热度更低，首晚由竹林平层小筑改订温泉湾电梯度假酒店。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
+      "impact_summary": "同周以相同热度、分区和交通改住同区的 HOTEL-SPRING-VILLA 时，首日记录为 CALM_SPLIT。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
     },
     {
-      "week": "WK-4",
-      "day1_heat": 24,
-      "day1_hotel": "HOTEL-SPRING-VILLA",
-      "day1_transport": "TR-VAN-ACCESS",
+      "week": "WK-5",
+      "day1_heat": 22,
+      "day1_hotel": "HOTEL-BAY",
+      "day1_transport": "TR-EV",
       "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
       "day1_rival_outcome": "COUNTER_SHIFT",
       "day2_heat": 25,
@@ -1838,11 +1838,25 @@
       "day2_transport": "TR-BUS",
       "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
       "day2_rival_outcome": "COUNTER_SHIFT",
-      "impact_summary": "首日热度和分区均与 WK-2 的行程低热度复核相同，仅把电瓶车改为福祉商务车。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
+      "impact_summary": "同周保留首晚酒店、交通和分区，仅把首日热度降为 21 时，首日记录为 CALM_SPLIT。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
+    },
+    {
+      "week": "WK-4",
+      "day1_heat": 20,
+      "day1_hotel": "HOTEL-WEST",
+      "day1_transport": "TR-VAN-ACCESS",
+      "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A"],
+      "day1_rival_outcome": "COUNTER_SHIFT",
+      "day2_heat": 25,
+      "day2_hotel": "HOTEL-SOUTH",
+      "day2_transport": "TR-BUS",
+      "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_C"],
+      "day2_rival_outcome": "COUNTER_SHIFT",
+      "impact_summary": "同周保留首日热度、首晚酒店和分区，仅改乘 TR-EV 时，首日记录为 CALM_SPLIT。团建转向温泉湾和南岸。HOTEL-BAY 次晚余 2 间，Day 2 潮汐点和 Day 3 海鱼类餐厅订满，后两天各多 25 分钟拥堵。"
     },
     {
       "week": "WK-3",
-      "day1_heat": 26,
+      "day1_heat": 25,
       "day1_hotel": "HOTEL-SPRING-VILLA",
       "day1_transport": "TR-EV",
       "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
@@ -1852,35 +1866,35 @@
       "day2_transport": "TR-EV",
       "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
       "day2_rival_outcome": "DAY3_RIVAL_LOCK",
-      "impact_summary": "同周配对复盘首日相同，次日交通和住宿不变，四项均在温泉湾，次日热度降至 25 时记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。无改线，Day 3 海鱼类餐厅按常态放号，无额外拥堵。"
+      "impact_summary": "同周保留首日安排、次日分区、住宿和交通，仅把次日热度从 26 降为 25 时，记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。"
     },
     {
       "week": "WK-2",
-      "day1_heat": 26,
-      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_heat": 21,
+      "day1_hotel": "HOTEL-BAY",
       "day1_transport": "TR-EV",
       "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
       "day1_rival_outcome": "CALM_SPLIT",
-      "day2_heat": 25,
+      "day2_heat": 22,
       "day2_hotel": "HOTEL-BAY",
       "day2_transport": "TR-BUS",
       "day2_zones": ["ZONE_B", "ZONE_C", "ZONE_B", "ZONE_B", "ZONE_B"],
       "day2_rival_outcome": "DAY3_RIVAL_LOCK",
-      "impact_summary": "同周配对复盘首日热度 24 仍分流。次日酒店、交通和热度相同，午餐换回温泉湾时记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。"
+      "impact_summary": "首晚入住 HOTEL-BAY 仍分流。同周保留首日安排、次日热度、住宿和交通，仅将次日午餐改回 ZONE_B 时，记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。"
     },
     {
       "week": "WK-1",
-      "day1_heat": 26,
-      "day1_hotel": "HOTEL-SPRING-VILLA",
+      "day1_heat": 20,
+      "day1_hotel": "HOTEL-BAY",
       "day1_transport": "TR-EV",
       "day1_zones": ["ZONE_A", "ZONE_A", "ZONE_A", "ZONE_A", "ZONE_B"],
       "day1_rival_outcome": "CALM_SPLIT",
-      "day2_heat": 25,
+      "day2_heat": 21,
       "day2_hotel": "HOTEL-BAY",
-      "day2_transport": "TR-VAN-ACCESS",
+      "day2_transport": "TR-EV",
       "day2_zones": ["ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B", "ZONE_B"],
-      "day2_rival_outcome": "DAY3_RIVAL_LOCK",
-      "impact_summary": "同周配对复盘首日相同，次日仍全在温泉湾且热度 25，改乘电瓶车后记录为 DAY3_CLEAR。团建加订 Day 3 南岸海鱼类餐厅，当日多 20 分钟拥堵。"
+      "day2_rival_outcome": "DAY3_CLEAR",
+      "impact_summary": "两晚入住 HOTEL-BAY，次日活动均在温泉湾。同周保持其余安排相同，仅把次日交通改为 TR-VAN-ACCESS 时，记录为 DAY3_RIVAL_LOCK。Day 3 海鱼类餐厅按常态放号，无额外拥堵。"
     }
   ],
   "engine": {

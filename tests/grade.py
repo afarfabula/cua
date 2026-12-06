@@ -39,12 +39,13 @@ def check_three_days_submitted_and_open(state, catalog, metrics):
     assert meta["polls_used"] == poll_count <= data.POLL_LIMIT, "Poll count differs from the audit or exceeds four"
     mode, crowd = "pending", [0, 0, 0]
     items = data.catalog_items(catalog)
-    # The shared transition uses Day 1 heat >= 27, Night 1 HOTEL-BAY or the van,
-    # then Day 2 heat >= 26, any ZONE_C venue/hotel or the van after a calm split.
+    # Replay the same transitions for the final mode and crowd. Day 1 triggers
+    # at heat 27, at heat 22 with HOTEL-BAY, or with TR-VAN-ACCESS. After
+    # calm_split, Day 2 triggers at heat 26, in ZONE_C, or with TR-VAN-ACCESS.
     for day, selection in data.plan_from(rows).items():
         mode, crowd = data.next_rival(mode, crowd, day, selection, items)
     assert (meta["rival_mode"], meta["rival_crowd_units"]) == (mode, crowd), "Rival metadata differs from replay"
-    assert metrics["open_schedule_ok"], "Capacity, time slot, use limit, or wind bridge restriction failed"
+    assert metrics["open_schedule_ok"], "TRAVEL5 rejected capacity, time slot, use limit, or wind bridge"
 
 
 def check_final_lock_confirmed(state, metrics):
@@ -118,9 +119,9 @@ CHECKPOINTS = (
     ("C12", check_overall_net_satisfaction_optimal, 0.18),
 )
 ANCHORS = SEED_DIR / "calibration_anchors.json"
-ANCHOR_FIELDS = {"T_fatigue", "T_grp1", "T_grp2", "T_opt"}
+ANCHOR_THRESHOLDS = {"T_fatigue": 270, "T_grp1": 3380, "T_grp2": 3310, "T_opt": 6740}
 REFERENCE_FIELDS = {"oracle_0poll", "oracle_3poll", "oracle_4poll",
-                    "qwen_r7_best_legal_recovery", "high_star_greedy", "no_synergy_random_safe"}
+                    "qwen_r9_exact_replay", "bay_high_heat_trap", "hotel_switch_no_bay_n1"}
 REFERENCE_METRICS = {"transit_fatigue_total", "group_wellness_net", "group_coastal_net", "total_net"}
 CLEAN_META = {"polls_used": 0, "rival_mode": "pending", "rival_crowd_units": [0, 0, 0]}
 
@@ -162,7 +163,7 @@ def load_evidence(db_path, baseline_path, catalog, engine):
                 if event[key] is not None:
                     data.decode_db_json(event[key])
         plan = data.plan_from(state["booked_days"])
-        # TRAVEL4 receives the recorded weather, polls and rival crowd for scoring.
+        # TRAVEL5 receives the recorded weather, polls and rival crowd for scoring.
         metrics = data.evaluate(catalog, plan, state["state"]["wind_alert"], engine, **meta)
         expected = data.guest_check(catalog, plan, metrics)
     except (KeyError, TypeError, IndexError, AttributeError, ValueError) as exc:
@@ -187,8 +188,8 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     if not __debug__:
         raise InfraError("The verifier requires Python assertions to be enabled")
     anchors = load_json_config(ANCHORS)
-    if (anchors.get("version") != "0.4.0" or set(anchors) != ANCHOR_FIELDS | REFERENCE_FIELDS | {"version"}
-            or any(type(anchors[key]) is not int or anchors[key] <= 0 for key in ANCHOR_FIELDS)
+    if (anchors.get("version") != "0.5.0" or anchors.keys() != ANCHOR_THRESHOLDS.keys() | REFERENCE_FIELDS | {"version"}
+            or any(type(anchors[key]) is not int or anchors[key] != limit for key, limit in ANCHOR_THRESHOLDS.items())
             or any(type(anchors[key]) is not dict or set(anchors[key]) != REFERENCE_METRICS
                    or any(type(value) is not int for value in anchors[key].values()) for key in REFERENCE_FIELDS)):
         raise InfraError("Invalid calibration anchors")

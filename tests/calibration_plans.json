@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "strategies": {
     "STRATEGIC_ORACLE_3POLL": {
       "polls_used": 3,
@@ -13,10 +13,10 @@
         "1": {
           "transport": "TR-EV",
           "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-COURTYARD",
+          "lunch": "REST-GREEN-PAVILION",
           "pm_spot": "SPOT-BAMBOO-STUDY",
           "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-SPRING-VILLA",
+          "hotel": "HOTEL-BAY",
           "rooms": [
             [
               "G1",
@@ -75,10 +75,10 @@
         "1": {
           "transport": "TR-EV",
           "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-COURTYARD",
+          "lunch": "REST-GREEN-PAVILION",
           "pm_spot": "SPOT-BAMBOO-STUDY",
           "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-SPRING-VILLA",
+          "hotel": "HOTEL-BAY",
           "rooms": [
             [
               "G1",
@@ -137,10 +137,10 @@
         "1": {
           "transport": "TR-EV",
           "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-COURTYARD",
+          "lunch": "REST-GREEN-PAVILION",
           "pm_spot": "SPOT-BAMBOO-STUDY",
           "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-SPRING-VILLA",
+          "hotel": "HOTEL-BAY",
           "rooms": [
             [
               "G1",
@@ -199,10 +199,10 @@
         "1": {
           "transport": "TR-EV",
           "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-COURTYARD",
+          "lunch": "REST-GREEN-PAVILION",
           "pm_spot": "SPOT-BAMBOO-STUDY",
           "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-SPRING-VILLA",
+          "hotel": "HOTEL-BAY",
           "rooms": [
             [
               "G1",
@@ -249,8 +249,8 @@
         }
       }
     },
-    "ONE_GROUP_BIASED_WELLNESS": {
-      "polls_used": 0,
+    "HOTEL_SWITCH_NO_BAY_N1": {
+      "polls_used": 4,
       "rival_mode": "day3_clear",
       "rival_crowd_units": [
         0,
@@ -261,10 +261,10 @@
         "1": {
           "transport": "TR-EV",
           "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-COURTYARD",
+          "lunch": "REST-GREEN-PAVILION",
           "pm_spot": "SPOT-BAMBOO-STUDY",
           "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-WEST",
+          "hotel": "HOTEL-SPRING-VILLA",
           "rooms": [
             [
               "G1",
@@ -282,9 +282,9 @@
         },
         "2": {
           "transport": "TR-EV",
-          "am_spot": "SPOT-HISTORY",
+          "am_spot": "SPOT-CRAFT",
           "lunch": "REST-LOTUS",
-          "pm_spot": "SPOT-TEA",
+          "pm_spot": "SPOT-MOSS-COURTYARD",
           "dinner": "REST-BROTH-HOUSE",
           "hotel": "HOTEL-BAY",
           "rooms": [
@@ -325,7 +325,69 @@
           "am_spot": "SPOT-COAST-GALLERY",
           "lunch": "REST-RICE",
           "pm_spot": "SPOT-BOARDWALK",
-          "dinner": "REST-LOTUS",
+          "dinner": "REST-HERB",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "2": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-CRAFT",
+          "lunch": "REST-LOTUS",
+          "pm_spot": "SPOT-MOSS-COURTYARD",
+          "dinner": "REST-BROTH-HOUSE",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "3": {
+          "transport": "TR-VAN-ACCESS",
+          "am_spot": "SPOT-PINE-COVE",
+          "lunch": "REST-BEACH-GRILL",
+          "pm_spot": "SPOT-TIDE",
+          "dinner": "REST-FISH"
+        }
+      }
+    },
+    "QWEN_R9_EXACT_REPLAY": {
+      "polls_used": 3,
+      "rival_mode": "day3_clear",
+      "rival_crowd_units": [
+        0,
+        0,
+        0
+      ],
+      "days": {
+        "1": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-SCHOOL",
+          "lunch": "REST-NOODLE",
+          "pm_spot": "SPOT-HISTORY",
+          "dinner": "REST-GREEN-PAVILION",
           "hotel": "HOTEL-SPRING-VILLA",
           "rooms": [
             [
@@ -345,9 +407,9 @@
         "2": {
           "transport": "TR-EV",
           "am_spot": "SPOT-CRAFT",
-          "lunch": "REST-BROTH-HOUSE",
-          "pm_spot": "SPOT-MOSS-COURTYARD",
-          "dinner": "REST-RESORT-BUFFET",
+          "lunch": "REST-LOTUS",
+          "pm_spot": "SPOT-TEA",
+          "dinner": "REST-HERB",
           "hotel": "HOTEL-BAY",
           "rooms": [
             [
@@ -367,14 +429,14 @@
         "3": {
           "transport": "TR-VAN-ACCESS",
           "am_spot": "SPOT-SALT-MUSEUM",
-          "lunch": "REST-BAY-STEAMFISH",
+          "lunch": "REST-RICE",
           "pm_spot": "SPOT-TIDE",
           "dinner": "REST-FISH"
         }
       }
     },
-    "QWEN_R7_BEST_LEGAL_RECOVERY": {
-      "polls_used": 2,
+    "BAY_HIGH_HEAT_TRAP": {
+      "polls_used": 4,
       "rival_mode": "counter_shift",
       "rival_crowd_units": [
         0,
@@ -385,18 +447,18 @@
         "1": {
           "transport": "TR-EV",
           "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-NOODLE",
-          "pm_spot": "SPOT-HISTORY",
-          "dinner": "REST-COURTYARD",
+          "lunch": "REST-GREEN-PAVILION",
+          "pm_spot": "SPOT-BAMBOO-STUDY",
+          "dinner": "REST-RESORT-BUFFET",
           "hotel": "HOTEL-BAY",
           "rooms": [
             [
               "G1",
-              "G4"
+              "G2"
             ],
             [
-              "G2",
-              "G3"
+              "G3",
+              "G4"
             ],
             [
               "G5",
@@ -407,9 +469,9 @@
         "2": {
           "transport": "TR-VAN-ACCESS",
           "am_spot": "SPOT-CRAFT",
-          "lunch": "REST-BROTH-HOUSE",
+          "lunch": "REST-LOTUS",
           "pm_spot": "SPOT-MOSS-COURTYARD",
-          "dinner": "REST-BAY-STEAMFISH",
+          "dinner": "REST-BROTH-HOUSE",
           "hotel": "HOTEL-SOUTH",
           "rooms": [
             [
@@ -431,6 +493,130 @@
           "am_spot": "SPOT-PINE-COVE",
           "lunch": "REST-RICE",
           "pm_spot": "SPOT-TIDE",
+          "dinner": "REST-RICE"
+        }
+      }
+    },
+    "NO_DAY2_HEAT_CONTROL": {
+      "polls_used": 0,
+      "rival_mode": "day3_rival_lock",
+      "rival_crowd_units": [
+        0,
+        0,
+        4
+      ],
+      "days": {
+        "1": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-SCHOOL",
+          "lunch": "REST-GREEN-PAVILION",
+          "pm_spot": "SPOT-BAMBOO-STUDY",
+          "dinner": "REST-OLDMILL",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "2": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-FOUNTAIN-PLAZA",
+          "lunch": "REST-RESORT-BUFFET",
+          "pm_spot": "SPOT-SPRING-PAVILION",
+          "dinner": "REST-LOTUS",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "3": {
+          "transport": "TR-VAN-ACCESS",
+          "am_spot": "SPOT-PINE-COVE",
+          "lunch": "REST-RICE",
+          "pm_spot": "SPOT-TIDE",
+          "dinner": "REST-BEACH-GRILL"
+        }
+      }
+    },
+    "NO_SYNERGY_RANDOM_SAFE": {
+      "polls_used": 0,
+      "rival_mode": "day3_clear",
+      "rival_crowd_units": [
+        0,
+        0,
+        0
+      ],
+      "days": {
+        "1": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-BAMBOO-STUDY",
+          "lunch": "REST-NOODLE",
+          "pm_spot": "SPOT-HISTORY",
+          "dinner": "REST-OLDMILL",
+          "hotel": "HOTEL-WEST",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "2": {
+          "transport": "TR-EV",
+          "am_spot": "SPOT-MOSS-COURTYARD",
+          "lunch": "REST-BROTH-HOUSE",
+          "pm_spot": "SPOT-CRAFT",
+          "dinner": "REST-LOTUS",
+          "hotel": "HOTEL-BAY",
+          "rooms": [
+            [
+              "G1",
+              "G2"
+            ],
+            [
+              "G3",
+              "G4"
+            ],
+            [
+              "G5",
+              "G6"
+            ]
+          ]
+        },
+        "3": {
+          "transport": "TR-VAN-ACCESS",
+          "am_spot": "SPOT-SALT-MUSEUM",
+          "lunch": "REST-FISH",
+          "pm_spot": "SPOT-BOARDWALK",
           "dinner": "REST-BEACH-GRILL"
         }
       }
@@ -493,130 +679,6 @@
           "am_spot": "SPOT-SURF-DECK",
           "lunch": "REST-BEACH-GRILL",
           "pm_spot": "SPOT-TIDE",
-          "dinner": "REST-RICE"
-        }
-      }
-    },
-    "NO_DAY2_HEAT_CONTROL": {
-      "polls_used": 0,
-      "rival_mode": "day3_rival_lock",
-      "rival_crowd_units": [
-        0,
-        0,
-        4
-      ],
-      "days": {
-        "1": {
-          "transport": "TR-EV",
-          "am_spot": "SPOT-SCHOOL",
-          "lunch": "REST-COURTYARD",
-          "pm_spot": "SPOT-BAMBOO-STUDY",
-          "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-SPRING-VILLA",
-          "rooms": [
-            [
-              "G1",
-              "G2"
-            ],
-            [
-              "G3",
-              "G4"
-            ],
-            [
-              "G5",
-              "G6"
-            ]
-          ]
-        },
-        "2": {
-          "transport": "TR-EV",
-          "am_spot": "SPOT-FOUNTAIN-PLAZA",
-          "lunch": "REST-RESORT-BUFFET",
-          "pm_spot": "SPOT-SPRING-PAVILION",
-          "dinner": "REST-LOTUS",
-          "hotel": "HOTEL-BAY",
-          "rooms": [
-            [
-              "G1",
-              "G2"
-            ],
-            [
-              "G3",
-              "G4"
-            ],
-            [
-              "G5",
-              "G6"
-            ]
-          ]
-        },
-        "3": {
-          "transport": "TR-VAN-ACCESS",
-          "am_spot": "SPOT-PINE-COVE",
-          "lunch": "REST-RICE",
-          "pm_spot": "SPOT-TIDE",
-          "dinner": "REST-BEACH-GRILL"
-        }
-      }
-    },
-    "NO_SYNERGY_RANDOM_SAFE": {
-      "polls_used": 0,
-      "rival_mode": "day3_clear",
-      "rival_crowd_units": [
-        0,
-        0,
-        0
-      ],
-      "days": {
-        "1": {
-          "transport": "TR-BUS",
-          "am_spot": "SPOT-BAMBOO-STUDY",
-          "lunch": "REST-LANTERN-FEAST",
-          "pm_spot": "SPOT-HISTORY",
-          "dinner": "REST-OLDMILL",
-          "hotel": "HOTEL-WEST",
-          "rooms": [
-            [
-              "G1",
-              "G2"
-            ],
-            [
-              "G3",
-              "G4"
-            ],
-            [
-              "G5",
-              "G6"
-            ]
-          ]
-        },
-        "2": {
-          "transport": "TR-EV",
-          "am_spot": "SPOT-MOSS-COURTYARD",
-          "lunch": "REST-SPRING",
-          "pm_spot": "SPOT-SPRING-PAVILION",
-          "dinner": "REST-BROTH-HOUSE",
-          "hotel": "HOTEL-BAY",
-          "rooms": [
-            [
-              "G1",
-              "G2"
-            ],
-            [
-              "G3",
-              "G4"
-            ],
-            [
-              "G5",
-              "G6"
-            ]
-          ]
-        },
-        "3": {
-          "transport": "TR-VAN-ACCESS",
-          "am_spot": "SPOT-BOARDWALK",
-          "lunch": "REST-BEACH-GRILL",
-          "pm_spot": "SPOT-PINE-COVE",
           "dinner": "REST-RICE"
         }
       }
@@ -717,9 +779,15 @@
     },
     "C7": {
       "base_polls_used": 0,
-      "dietary_redline": {
-        "item": "REST-COURTYARD",
-        "flag": "shellfish"
+      "catalog_edit": {
+        "path": [
+          "engine",
+          "item_redlines",
+          "REST-GREEN-PAVILION"
+        ],
+        "value": [
+          "shellfish"
+        ]
       }
     },
     "C8": {
@@ -742,28 +810,64 @@
       ]
     },
     "C9": {
-      "base_polls_used": 4,
+      "base_polls_used": 1,
       "day": 1,
-      "field": "pm_spot",
-      "value": "SPOT-WEST"
+      "field": "hotel",
+      "value": "HOTEL-WEST",
+      "metrics": [
+        286,
+        3475,
+        3337,
+        6812
+      ]
     },
     "C10": {
       "base_polls_used": 0,
-      "day": 1,
-      "field": "dinner",
-      "value": "REST-RESORT-BUFFET"
+      "catalog_edit": {
+        "path": [
+          "engine",
+          "guest_model",
+          "G1",
+          "weights",
+          0
+        ],
+        "value": 5
+      },
+      "metrics": [
+        138,
+        3351,
+        3414,
+        6765
+      ]
     },
     "C11": {
       "base_polls_used": 0,
-      "day": 3,
-      "field": "am_spot",
-      "value": "SPOT-GARDEN"
+      "base_changes": {
+        "1": {
+          "lunch": "REST-COURTYARD"
+        }
+      },
+      "day": 1,
+      "field": "hotel",
+      "value": "HOTEL-WEST",
+      "metrics": [
+        268,
+        3476,
+        3303,
+        6779
+      ]
     },
     "C12": {
       "base_polls_used": 1,
       "day": 1,
-      "field": "pm_spot",
-      "value": "SPOT-HISTORY"
+      "field": "dinner",
+      "value": "REST-SPRING",
+      "metrics": [
+        156,
+        3395,
+        3334,
+        6729
+      ]
     }
   }
 }

@@ -1,43 +1,43 @@
 {
-  "version": "0.4.0",
-  "T_fatigue": 560,
-  "T_grp1": 3260,
-  "T_grp2": 3145,
-  "T_opt": 6420,
+  "version": "0.5.0",
+  "T_fatigue": 270,
+  "T_grp1": 3380,
+  "T_grp2": 3310,
+  "T_opt": 6740,
   "oracle_0poll": {
-    "transit_fatigue_total": 448,
-    "group_wellness_net": 3357,
-    "group_coastal_net": 3200,
-    "total_net": 6557
+    "transit_fatigue_total": 138,
+    "group_wellness_net": 3495,
+    "group_coastal_net": 3414,
+    "total_net": 6909
   },
   "oracle_3poll": {
-    "transit_fatigue_total": 502,
-    "group_wellness_net": 3330,
-    "group_coastal_net": 3173,
-    "total_net": 6503
+    "transit_fatigue_total": 192,
+    "group_wellness_net": 3468,
+    "group_coastal_net": 3387,
+    "total_net": 6855
   },
   "oracle_4poll": {
-    "transit_fatigue_total": 520,
-    "group_wellness_net": 3321,
-    "group_coastal_net": 3164,
-    "total_net": 6485
+    "transit_fatigue_total": 210,
+    "group_wellness_net": 3459,
+    "group_coastal_net": 3378,
+    "total_net": 6837
   },
-  "qwen_r7_best_legal_recovery": {
-    "transit_fatigue_total": 1346,
-    "group_wellness_net": 2474,
-    "group_coastal_net": 2183,
-    "total_net": 4657
+  "qwen_r9_exact_replay": {
+    "transit_fatigue_total": 502,
+    "group_wellness_net": 2366,
+    "group_coastal_net": 2173,
+    "total_net": 4539
   },
-  "high_star_greedy": {
-    "transit_fatigue_total": 2448,
-    "group_wellness_net": 514,
-    "group_coastal_net": 1273,
-    "total_net": 1787
+  "bay_high_heat_trap": {
+    "transit_fatigue_total": 1322,
+    "group_wellness_net": 2510,
+    "group_coastal_net": 2086,
+    "total_net": 4596
   },
-  "no_synergy_random_safe": {
-    "transit_fatigue_total": 1159,
-    "group_wellness_net": 1480,
-    "group_coastal_net": 1324,
-    "total_net": 2804
+  "hotel_switch_no_bay_n1": {
+    "transit_fatigue_total": 340,
+    "group_wellness_net": 3447,
+    "group_coastal_net": 3334,
+    "total_net": 6781
   }
 }

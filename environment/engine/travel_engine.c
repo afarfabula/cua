@@ -12,8 +12,8 @@ enum { ZONE_A, ZONE_B, ZONE_C, ZONE_D };
 enum { ACCESS = 1, BOAT = 2, SHELLFISH = 4, PORK_ALCOHOL = 8, NUTS = 16 };
 enum { HERITAGE, COASTAL, RELAX, FOOD, CRAFT };
 enum { NO_CUISINE, FISH, HOME, NOODLE, SOUP, VEG };
-enum { S1_HERITAGE_VEG_QUIET, S2_CRAFT_RELAX_QUIET, S3_COASTAL_FISH_QUIET,
-       S4_COASTAL_CRAFT_MATCH, SYNERGIES };
+enum { S1_HERITAGE_VEG_BESTSLOT, S2_CRAFT_RELAX_SOUP_QUIET, S3_COASTAL_FISH_ULTRAQUIET,
+       S4_COASTAL_CRAFT_LOWHEAT, SYNERGIES };
 enum { POLL_FATIGUE = 3, STRAIN_LIMIT = 15 };
 static const int personal_redline[GUESTS] = {ACCESS, SHELLFISH, BOAT, PORK_ALCOHOL, NUTS, 0};
 static const int synergy_bonus[SYNERGIES][GUESTS] = {
@@ -24,7 +24,7 @@ static const int synergy_bonus[SYNERGIES][GUESTS] = {
 typedef struct {
     int kind, zone, redlines;
     int capacity[2][DAYS];
-    int max_uses, open_slots, best_slot, cuisine, walk_load, noise_level, attrs[ATTRS];
+    int max_uses, open_slots, best_slot, cuisine, walk_load, noise_level, popularity, attrs[ATTRS];
     int bridge_extra, stop_extra, motion_flag, wind_bridge_blocked;
 } Item;
 
@@ -52,7 +52,7 @@ typedef struct {
 
 static void bad_input(void)
 {
-    fputs("Invalid TRAVEL4 engine input\n", stderr);
+    fputs("Invalid TRAVEL5 engine input\n", stderr);
     exit(2);
 }
 
@@ -103,9 +103,9 @@ static void read_matrix(int matrix[ZONES][ZONES], int minutes_per_unit)
             matrix[from][to] = read_minutes(minutes_per_unit);
 }
 
-/* TRAVEL4 uses whitespace, with one-based booked-item and room guest IDs.
+/* TRAVEL5 uses whitespace, with one-based booked-item and room guest IDs.
  * After the header and two minute matrices come six guest coefficient rows,
- * item rows (including slot bits, cuisine and noise), three plan rows, and
+ * item rows (including slot bits, cuisine, noise and popularity), three plan rows, and
  * two room rows. The serializer is environment/seed/init_db.py.
  */
 static void read_input(Input *in)
@@ -113,7 +113,7 @@ static void read_input(Input *in)
     static const int slot_kind[SLOTS] = {TRANSPORT, SPOT, RESTAURANT, SPOT,
                                          RESTAURANT, HOTEL};
     char magic[9];
-    if (!read_token(magic, sizeof magic) || strcmp(magic, "TRAVEL4") != 0)
+    if (!read_token(magic, sizeof magic) || strcmp(magic, "TRAVEL5") != 0)
         bad_input();
     in->wind = read_int(0, 1);
     in->spa_zone = read_int(0, ZONES - 1);
@@ -150,6 +150,7 @@ static void read_input(Input *in)
         item->cuisine = read_int(NO_CUISINE, VEG);
         item->walk_load = read_int(0, 100);
         item->noise_level = read_int(0, item->kind == TRANSPORT ? 0 : 5);
+        item->popularity = read_int(0, 10);
         item->bridge_extra = read_minutes(in->minutes_per_unit);
         item->stop_extra = read_minutes(in->minutes_per_unit);
         item->motion_flag = read_int(0, 1);
@@ -255,48 +256,49 @@ static DayRoute day_route(const Input *in, int day, int previous_hotel, Result *
     return route;
 }
 
-static unsigned synergy_mask(const Input *in, const int slots[SLOTS], unsigned eligible)
+static unsigned synergy_mask(const Input *in, int day, unsigned eligible, int walk, int heat)
 {
-    unsigned heritage = 0, coastal = 0, matched = 0, craft = 0, relax = 0;
+    const int *slots = in->days[day];
+    bool heritage = false, coastal = false, coastal_craft = false;
+    unsigned craft = 0, relax = 0;
     unsigned mask = 0;
     for (int s = AM_SPOT; s <= PM_SPOT; s += 2) {
         unsigned bit = 1u << s;
         if (!(eligible & bit))
             continue;
         const Item *spot = &in->items[slots[s]];
-        if (spot->attrs[COASTAL] >= 4 && spot->attrs[CRAFT] >= 4 && spot->best_slot == s)
-            matched |= bit;
-        if (spot->noise_level > 2)
-            continue;
-        if (spot->attrs[HERITAGE] >= 5)
-            heritage |= bit;
-        if (spot->attrs[COASTAL] >= 5)
-            coastal |= bit;
-        if (spot->attrs[CRAFT] >= 4)
-            craft |= bit;
-        if (spot->attrs[RELAX] >= 5)
-            relax |= bit;
+        heritage |= spot->attrs[HERITAGE] >= 5 && spot->noise_level <= 2 && spot->best_slot == s;
+        coastal_craft |= spot->attrs[COASTAL] >= 4 && spot->attrs[CRAFT] >= 4 && spot->best_slot == s;
+        if (spot->noise_level == 1) {
+            coastal |= spot->attrs[COASTAL] >= 5;
+            if (spot->attrs[CRAFT] >= 4)
+                craft |= bit;
+            if (spot->attrs[RELAX] >= 5)
+                relax |= bit;
+        }
     }
-    if (((craft & (1u << AM_SPOT)) && (relax & (1u << PM_SPOT)))
-        || ((craft & (1u << PM_SPOT)) && (relax & (1u << AM_SPOT))))
-        mask |= 1u << S2_CRAFT_RELAX_QUIET;
+    bool craft_relax = ((craft & (1u << AM_SPOT)) && (relax & (1u << PM_SPOT)))
+                    || ((craft & (1u << PM_SPOT)) && (relax & (1u << AM_SPOT)));
     for (int s = LUNCH; s <= DINNER; s += 2) {
         if (!(eligible & (1u << s)))
             continue;
         const Item *meal = &in->items[slots[s]];
+        if (day == 1 && craft_relax && meal->cuisine == SOUP && meal->best_slot == s)
+            mask |= 1u << S2_CRAFT_RELAX_SOUP_QUIET;
         if (meal->noise_level > 2)
             continue;
-        if (heritage && meal->cuisine == VEG)
-            mask |= 1u << S1_HERITAGE_VEG_QUIET;
-        if (coastal && meal->cuisine == FISH)
-            mask |= 1u << S3_COASTAL_FISH_QUIET;
-        if (matched && (meal->cuisine == HOME || meal->cuisine == SOUP))
-            mask |= 1u << S4_COASTAL_CRAFT_MATCH;
+        if (heritage && walk <= 4 && meal->cuisine == VEG && meal->best_slot == s)
+            mask |= 1u << S1_HERITAGE_VEG_BESTSLOT;
+        if (coastal && meal->cuisine == FISH && s == DINNER && meal->best_slot == s)
+            mask |= 1u << S3_COASTAL_FISH_ULTRAQUIET;
+        if (coastal_craft && heat <= 21 && meal->cuisine == HOME)
+            mask |= 1u << S4_COASTAL_CRAFT_LOWHEAT;
     }
     return mask;
 }
 
-static void add_synergies(const Input *in, int day, unsigned fresh, unsigned *used, Result *out)
+static void add_synergies(const Input *in, int day, unsigned fresh, int walk, int heat,
+                          unsigned *used, Result *out)
 {
     unsigned awarded = 0;
     const int *slots = in->days[day];
@@ -305,7 +307,7 @@ static void add_synergies(const Input *in, int day, unsigned fresh, unsigned *us
         for (int s = AM_SPOT; s <= DINNER; ++s)
             if (in->items[slots[s]].redlines & personal_redline[g])
                 eligible &= ~(1u << s);
-        unsigned mask = synergy_mask(in, slots, eligible) & ~*used;
+        unsigned mask = synergy_mask(in, day, eligible, walk, heat) & ~*used;
         for (int p = 0; p < SYNERGIES; ++p) {
             if ((mask & (1u << p)) && synergy_bonus[p][g]) {
                 out->pref[g] += synergy_bonus[p][g];
@@ -319,16 +321,20 @@ static void add_synergies(const Input *in, int day, unsigned fresh, unsigned *us
 static Result evaluate(const Input *in)
 {
     static const int cliff[GUESTS] = {110, 35, 45, 35, 35, 95};
+    static const int recovery[GUESTS] = {15, 5, 10, 5, 10, 15};
+    static const int carryover[GUESTS] = {30, 10, 15, 10, 15, 30};
     Result out = {.rooms_ok = true, .open_ok = true, .polls_used = in->polls_used};
     bool seen[MAX_ITEMS + 1] = {false};
     int last_day[MAX_ITEMS + 1] = {0}, days_used[MAX_ITEMS + 1] = {0};
     int cuisine_counts[VEG + 1] = {0}, cuisine_repeats = 0;
     int previous_hotel = 0;
     unsigned used_synergies = 0;
+    bool previous_high_pace = false;
     for (int d = 0; d < DAYS; ++d) {
         int hotel = in->days[d][LODGING];
         unsigned fresh = 0;
         bool has_activity = false;
+        int heat = 0;
         int fresh_lunch_tag = 0;
         bool conflict = d < NIGHTS && room_conflict(in->rooms[d]);
         for (int s = RIDE; s < (d < NIGHTS ? SLOTS : LODGING); ++s) {
@@ -366,14 +372,15 @@ static Result evaluate(const Input *in)
                     fresh |= 1u << s;
                 seen[id] = true;
                 has_activity = true;
+                heat += item->popularity;
             }
         }
         if (d < NIGHTS && (has_activity || hotel || in->days[d][RIDE])
             && (!hotel || (in->items[hotel].redlines & ACCESS) || conflict
                 || !room_coverage(in->rooms[d])))
             out.rooms_ok = false;
-        add_synergies(in, d, fresh, &used_synergies, &out);
         DayRoute route = day_route(in, d, previous_hotel, &out);
+        add_synergies(in, d, fresh, route.walk_total, heat, &used_synergies, &out);
         int am = in->days[d][AM_SPOT], pm = in->days[d][PM_SPOT];
         int ride = in->days[d][RIDE];
         int units = route.minutes / in->minutes_per_unit;
@@ -382,6 +389,8 @@ static Result evaluate(const Input *in)
         int noise = (am ? in->items[am].noise_level : 0) + (pm ? in->items[pm].noise_level : 0);
         int strain = units + 2 * route.walk_total + (noise >= 6 ? 3 : 0);
         bool cliff_day = has_activity && strain > STRAIN_LIMIT;
+        bool high_pace = has_activity && (route.walk_total >= 5 || noise >= 4);
+        bool rest_day = has_activity && !high_pace && units <= 4 && !cliff_day;
         bool noise_walk = route.walk_total * noise >= 40;
         bool spa_noise = d == 1 && pm && (in->items[pm].noise_level >= 3
                                          || in->items[pm].zone != ZONE_B);
@@ -395,15 +404,20 @@ static Result evaluate(const Input *in)
                             + (ride ? in->items[ride].motion_flag : 0) * route.bridge_legs * guest->bus_motion
                             + (excess > 0 ? excess * guest->walk_slope : 0)
                             + (changed_hotels ? guest->hotel_change : 0)
-                            + (cliff_day ? cliff[g] : 0);
+                            + (cliff_day ? cliff[g] : 0)
+                            + (previous_high_pace && high_pace ? carryover[g] : 0)
+                            - (rest_day ? recovery[g] : 0);
             out.pref[g] -= (noise_walk ? 50 : 0) + (double_bridge ? 25 : 0)
                          + (spa_noise && (g == 0 || g == 3 || g == 4) ? 55 : 0);
         }
         previous_hotel = hotel;
+        previous_high_pace = high_pace;
     }
     for (int g = 0; g < GUESTS; ++g) {
         out.pref[g] -= cuisine_repeats * in->guests[g].cuisine_penalty;
         out.fatigue[g] += in->polls_used * POLL_FATIGUE;
+        if (out.fatigue[g] < 0)
+            out.fatigue[g] = 0;
     }
     return out;
 }

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 from contextlib import closing
+from copy import deepcopy
 from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -49,6 +50,18 @@ class WorkspaceCase(TestCase):
         db = folder / "travel.db"
         shutil.copyfile(self.baseline, db)
         return db, folder / "output", folder / "logs"
+
+    def edit_catalog(self, folder, edit):
+        """Stage one changed seed value for a mutation fixture."""
+        catalog = deepcopy(self.catalog)
+        field = catalog
+        for key in edit["path"][:-1]:
+            field = field[key]
+        key = edit["path"][-1]
+        self.assertNotEqual(field[key] if isinstance(field, list) else field.get(key), edit["value"])
+        field[key] = edit["value"]
+        (folder / "catalog.json").write_text(data.canonical_json(catalog), encoding="utf-8", newline="\n")
+        return catalog
 
     def verifier(self, db, output, logs, *, engine=None, baseline=None):
         return subprocess.run(
@@ -145,7 +158,7 @@ def populate_fixture(path, output, catalog, engine, selections, *, polls_used=0,
                 db.execute("UPDATE booking_state SET session_started=1, wind_alert=1 WHERE singleton=1")
             mode, crowd = data.next_rival(mode, crowd, day, selection, items)
         if expected_rival is not None:
-            assert (mode, crowd) == expected_rival, "Fixture diverged from the calibration replay"
+            assert (mode, crowd) == expected_rival, f"Expected rival {expected_rival}, replayed {(mode, crowd)}"
         data.store_rival(db, *(recorded_rival if recorded_rival is not None else (mode, crowd)))
         if evidence_fault == "protected_cancellation":
             before = catalog["public"]["protected_booking"]

@@ -92,7 +92,7 @@ def next_rival(mode, crowd, day, selection, items):
     heat = sum(items[selection[slot]]["popularity"] for slot in SLOTS[1:5])
     van = selection["transport"] == "TR-VAN-ACCESS"
     if day == 1:
-        collision = heat >= 27 or selection["hotel"] == "HOTEL-BAY" or van
+        collision = heat >= 27 or (selection["hotel"] == "HOTEL-BAY" and heat >= 22) or van
         return ("counter_shift", [0, 5, 5]) if collision else ("calm_split", [0, 0, 0])
     collision = (heat >= 26 or van
                  or any(items[selection[slot]]["zone"] == "ZONE_C" for slot in SLOTS[1:]))

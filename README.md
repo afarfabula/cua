@@ -1,11 +1,11 @@
 # 六位老同学周末海岛古镇三日游
 
-任务 `travel-ops/island-town-itinerary`，服务与评分版本 `0.4.0`，任务配置规范 `1.3`。
+任务 `travel-ops/island-town-itinerary`，服务与评分版本 `0.5.0`，任务配置规范 `1.3`。
 
 - `8081` 提供六位成员资料、群聊、14 张照片、6 份单日出游回顾及最多 4 次草案征询。每次征询为正式行程增加每人 3 分协调折损。
 - `8082` 提供项目目录、公告、团建队往期放号复盘、逐日预约、分房、确认和导出。锁定 Day 1 时激活大风公告，锁定 Day 1 和 Day 2 时结算团建队的抢位和拥堵。后续预约按实时容量和通行条件校验。成功的写操作进入追加式审计。两端的接口文档均在 `/docs`。
-- C99 体验引擎采用 `TRAVEL4` 协议，评估同日属性协同、节奏摩擦与非线性疲惫断崖。预约目录包含 54 个项目，并公开场地热度和喧闹度。车程、预约和交付规范见 [行程规则](environment/workspace_init/docs/transit_rules.md)。
-- 验证器按 12 个独立检查点线性计分。HTTP 参考解从六份团建记录推断抢位规则，征询三份对照草案，再逐日预约、确认和导出。详见 [评分规则](rubric.json)、[检查点表](verifier-checkpoints.md) 和 [最优性与校准](solution/OPTIMALITY.md)。
+- C99 体验引擎采用 `TRAVEL5` 协议，评估项目协同、节奏摩擦、疲惫断崖、跨日疲惫累积与恢复。预约目录包含 54 个项目，并公开场地热度和喧闹度。车程与预约规范见 [行程规则](environment/workspace_init/docs/transit_rules.md)。
+- 验证器按 12 个独立检查点线性计分。HTTP 参考解从七份团建记录推断首晚住宿与热度的联动规则，征询三份对照草案，两晚连续入住 `HOTEL-BAY`，逐日核对实时状态后确认和导出。三次征询的行程全员折损为 192，净满意分为 6855。详见 [评分规则](rubric.json)、[检查点表](verifier-checkpoints.md) 和 [最优性与校准](solution/OPTIMALITY.md)。
 
 ## 本地验证
 
@@ -15,7 +15,7 @@
 python -m unittest discover -s tests -v
 ```
 
-测试编译 TRAVEL4，验证 12 种策略、12 项独立扣分、实时抢位、征询上限和参考解用时。要对重置后的门户独立运行参考解，执行 `python solution/solve.py`。
+测试编译 TRAVEL5，验证 13 种策略、12 项独立扣分、实时抢位、征询上限和参考解用时。要对重置后的门户独立运行参考解，执行 `python solution/solve.py`。
 
 ## 容器
 

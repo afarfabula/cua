@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "max_single_weight": 0.18,
@@ -33,8 +33,8 @@
       "name": "three_days_submitted_and_open",
       "weight": 0.02,
       "requirement": "三日正确落单及开放",
-      "evidence": "逐日预订、实时状态、提交与征询审计、TRAVEL4",
-      "criterion": "三天按序各提交一次，17 个时段项目类别与目录一致，第三天无住宿。预约码及提交审计逐行匹配，天气依次为 normal、wind、wind。逐次回放提交时的开放时段、容量、限用天数，以及 Day 2 大风期间 TR-EV 跨区桥段禁行。Day 1 四项活动与餐饮的热度合计至少 27、首晚订 HOTEL-BAY 或使用 TR-VAN-ACCESS 时，触发 counter_shift。否则进入 calm_split，且 Day 2 热度合计至少 26、任一场地或酒店位于 ZONE_C、或使用 TR-VAN-ACCESS 时，触发 day3_rival_lock；其余为 day3_clear。核对实时状态、抢位容量和拥堵量与回放一致，TRAVEL4 判定预约有效，polls_used 与征询审计次数相符且最多四次。",
+      "evidence": "逐日预订、实时状态、提交与征询审计、TRAVEL5",
+      "criterion": "三天按序各提交一次，17 个时段项目类别与目录一致，第三天无住宿。预约码及提交审计逐行匹配，天气依次为 normal、wind、wind。逐次回放提交时的开放时段、容量、限用天数，以及 Day 2 大风期间 TR-EV 跨区桥段禁行。Day 1 四项活动与餐饮的热度合计至少 27、首晚订 HOTEL-BAY 或使用 TR-VAN-ACCESS 时，触发 counter_shift。否则进入 calm_split，且 Day 2 热度合计至少 26、任一场地或酒店位于 ZONE_C、或使用 TR-VAN-ACCESS 时，触发 day3_rival_lock；其余为 day3_clear。核对实时状态、抢位容量和拥堵量与回放一致，TRAVEL5 判定预约有效，polls_used 与征询审计次数相符且最多四次。",
       "verifier": "tests/grade.py::check_three_days_submitted_and_open"
     },
     {
@@ -96,8 +96,8 @@
       "name": "low_transit_fatigue_and_replan",
       "weight": 0.18,
       "requirement": "低奔波及大风后衔接",
-      "evidence": "逐日预订、征询次数、团建拥堵、TRAVEL4 重算",
-      "criterion": "已有三天提交记录。TRAVEL4 重算的全员奔波折损不超过 560，计入车程、大风与团建队拥堵、接驳、步行、换酒店、疲惫断崖及征询协调折损。",
+      "evidence": "逐日预订、征询次数、团建拥堵、TRAVEL5 重算",
+      "criterion": "已有三天提交记录。TRAVEL5 重算的全员奔波折损不超过 270，计入车程、大风与团建队拥堵、接驳、步行、换酒店、疲惫断崖及征询协调折损。",
       "verifier": "tests/grade.py::check_low_transit_fatigue_and_replan"
     },
     {
@@ -105,8 +105,8 @@
       "name": "wellness_culture_group_sat",
       "weight": 0.18,
       "requirement": "文化康养组净满意度",
-      "evidence": "TRAVEL4 分组重算",
-      "criterion": "TRAVEL4 重算的文化康养组 G1、G4、G5 净满意分之和至少为 3260，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
+      "evidence": "TRAVEL5 分组重算",
+      "criterion": "TRAVEL5 重算的文化康养组 G1、G4、G5 净满意分之和至少为 3380，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
       "verifier": "tests/grade.py::check_wellness_culture_group_sat"
     },
     {
@@ -114,8 +114,8 @@
       "name": "coastal_culinary_group_sat",
       "weight": 0.18,
       "requirement": "海岛美食组净满意度",
-      "evidence": "TRAVEL4 分组重算",
-      "criterion": "TRAVEL4 重算的海岛美食组 G2、G3、G6 净满意分之和至少为 3145，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
+      "evidence": "TRAVEL5 分组重算",
+      "criterion": "TRAVEL5 重算的海岛美食组 G2、G3、G6 净满意分之和至少为 3310，计入协同、节奏摩擦、团建拥堵及征询协调折损。",
       "verifier": "tests/grade.py::check_coastal_culinary_group_sat"
     },
     {
@@ -123,8 +123,8 @@
       "name": "overall_net_satisfaction_optimal",
       "weight": 0.18,
       "requirement": "全员综合净满意度",
-      "evidence": "TRAVEL4 全员重算",
-      "criterion": "TRAVEL4 重算的六位成员净满意分之和至少为 6420，汇总协同、节奏摩擦与含大风、团建拥堵及征询协调的全员折损。",
+      "evidence": "TRAVEL5 全员重算",
+      "criterion": "TRAVEL5 重算的六位成员净满意分之和至少为 6740，汇总协同、节奏摩擦与含大风、团建拥堵及征询协调的全员折损。",
       "verifier": "tests/grade.py::check_overall_net_satisfaction_optimal"
     }
   ],
@@ -133,12 +133,13 @@
     "STRATEGIC_ORACLE_4POLL": 1.0,
     "STRATEGIC_ORACLE_ALT_ROOMING": 1.0,
     "STRATEGIC_ORACLE_ALT_DAY2_BUS": 1.0,
-    "ONE_GROUP_BIASED_WELLNESS": 0.82,
-    "ONE_GROUP_BIASED_COASTAL": 0.64,
-    "QWEN_R7_BEST_LEGAL_RECOVERY": 0.28,
-    "HIGH_STAR_GREEDY": 0.28,
+    "HOTEL_SWITCH_NO_BAY_N1": 0.82,
+    "ONE_GROUP_BIASED_COASTAL": 0.46,
+    "QWEN_R9_EXACT_REPLAY": 0.28,
+    "BAY_HIGH_HEAT_TRAP": 0.28,
     "NO_DAY2_HEAT_CONTROL": 0.28,
     "NO_SYNERGY_RANDOM_SAFE": 0.28,
+    "HIGH_STAR_GREEDY": 0.28,
     "NO_PHOTO": 0.16,
     "NOP": 0.0
   }
