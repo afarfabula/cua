@@ -1,0 +1,17 @@
+{
+  "turn": {
+    "qwen": 11
+  },
+  "jobs": {
+    "qwen": [
+      {
+        "name": "第1次执行",
+        "jobName": "r11-cc-qwen4-1",
+        "finalReward": 0.46,
+        "kindScores": {},
+        "kindCriteriaCounts": {},
+        "criteriaTotal": 0
+      }
+    ]
+  }
+}
