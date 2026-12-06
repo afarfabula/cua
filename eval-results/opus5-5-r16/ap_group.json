@@ -1,0 +1,13 @@
+{
+  "round": "r16",
+  "groups": {
+    "qwen4": {
+      "model": "qwen4-max",
+      "group_id": "group-6646003916564f11bc8007e47444a22a-p8"
+    },
+    "opus5-5": {
+      "model": "claude-opus-5-5-cc",
+      "group_id": "group-fa002f36fa1549e68ad4640661f3e9bd-p8"
+    }
+  }
+}

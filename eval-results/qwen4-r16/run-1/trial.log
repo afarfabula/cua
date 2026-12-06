@@ -1,0 +1,339 @@
+Skipping image OS validation for agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4059_217117_instance: docker inspect returned 1
+Running command: set -e
+# ---- harbor install log (root phase) ----
+HARBOR_INSTALL_LOG_DIR=/logs/agent/setup
+HARBOR_INSTALL_LOG="$HARBOR_INSTALL_LOG_DIR/install.log"
+if mkdir -p "$HARBOR_INSTALL_LOG_DIR" 2>/dev/null && { : >> "$HARBOR_INSTALL_LOG"; } 2>/dev/null; then
+    chmod a+rwx "$HARBOR_INSTALL_LOG_DIR" 2>/dev/null || true
+    chmod a+rw "$HARBOR_INSTALL_LOG" 2>/dev/null || true
+    :
+else
+    HARBOR_INSTALL_LOG=/tmp/harbor-install.log
+    { : >> "$HARBOR_INSTALL_LOG"; } 2>/dev/null || HARBOR_INSTALL_LOG=/dev/null
+fi
+exec > >(tee -a "$HARBOR_INSTALL_LOG") 2>&1
+HARBOR_T0=$SECONDS
+# Wall-clock budget for this phase (seconds). Harbor derives it from the
+# agent-setup timeout; every capped leg is clamped to what is left of it, so
+# the chain reports "budget exhausted" itself instead of being killed blind.
+HARBOR_INSTALL_BUDGET_SEC="${HARBOR_INSTALL_BUDGET_SEC:-300}"
+harbor_log() { printf '[harbor-install +%4ds] %s\n' "$((SECONDS - HARBOR_T0))" "$*"; }
+# harbor_timeout_fallback <seconds> <cmd...>: watchdog for images without a
+# `timeout` binary -- run in the background, TERM at the deadline, KILL 5 s
+# later, and report 124 like timeout(1) does.
+harbor_timeout_fallback() {
+    local budget="$1" pid watcher rc=0
+    shift
+    "$@" &
+    pid=$!
+    ( sleep "$budget"; kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL "$pid" 2>/dev/null ) 2>/dev/null &
+    watcher=$!
+    wait "$pid" 2>/dev/null || rc=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    if [ "$rc" -eq 143 ] || [ "$rc" -eq 137 ]; then return 124; fi
+    return "$rc"
+}
+# `timeout` flavour probe: GNU/busybox with -k, plain, or the bash fallback.
+if timeout -k 1 5 true >/dev/null 2>&1; then HARBOR_TIMEOUT_CMD="timeout -k 5"
+elif timeout 5 true >/dev/null 2>&1; then HARBOR_TIMEOUT_CMD="timeout"
+else HARBOR_TIMEOUT_CMD="harbor_timeout_fallback"; fi
+# harbor_run_capped <seconds> <executable> [args...]: hard wall-clock cap,
+# clamped to the remaining phase budget (returns 124 without running when
+# fewer than 5 s are left, like a timeout would).
+harbor_run_capped() {
+    local budget="$1" remaining; shift
+    remaining=$((HARBOR_INSTALL_BUDGET_SEC - (SECONDS - HARBOR_T0)))
+    if [ "$remaining" -lt 5 ]; then
+        harbor_log "skip: install budget of ${HARBOR_INSTALL_BUDGET_SEC}s exhausted, not running: $*"
+        return 124
+    fi
+    [ "$budget" -le "$remaining" ] || budget=$remaining
+    if [ -n "$HARBOR_TIMEOUT_CMD" ]; then $HARBOR_TIMEOUT_CMD "$budget" "$@"; else "$@"; fi
+}
+# harbor_try <leg-name> <shell-function> [args...]: one install leg with
+# TRY/OK/FAIL bookkeeping; the winning leg name is kept in HARBOR_INSTALL_SOURCE.
+HARBOR_INSTALL_SOURCE=""
+harbor_try() {
+    local leg="$1" t0=$SECONDS rc=0 note=""
+    shift
+    harbor_log "TRY  $leg"
+    "$@" || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        HARBOR_INSTALL_SOURCE="$leg"
+        harbor_log "OK   $leg ($((SECONDS - t0))s)"
+    else
+        [ "$rc" -eq 124 ] && note=" (killed by timeout cap)"
+        harbor_log "FAIL $leg rc=$rc ($((SECONDS - t0))s)$note"
+    fi
+    return "$rc"
+}
+harbor_log "=== phase=root user=$(id -un 2>/dev/null || id -u) uid=$(id -u) hostname=$(hostname 2>/dev/null || echo '?') utc=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '?') log=$HARBOR_INSTALL_LOG budget=${HARBOR_INSTALL_BUDGET_SEC}s timeout_cmd=${HARBOR_TIMEOUT_CMD:-none} ==="
+# ---- static-curl shim ----
+if ! command -v curl >/dev/null 2>&1 \
+    || ! curl --help all 2>/dev/null | grep -- '--retry-all-errors' >/dev/null; then
+    if [ -x "/var/lib/dependency/curl-static" ]; then
+        HARBOR_BIN_DIR=/tmp/harbor-bin
+        if [ ! -x "$HARBOR_BIN_DIR/curl" ]; then
+            if ! { mkdir -p "$HARBOR_BIN_DIR" && ln -sfn "/var/lib/dependency/curl-static" "$HARBOR_BIN_DIR/curl"; } 2>/dev/null; then
+                HARBOR_BIN_DIR="${HOME:-/tmp}/.local/bin"
+                { mkdir -p "$HARBOR_BIN_DIR" && ln -sfn "/var/lib/dependency/curl-static" "$HARBOR_BIN_DIR/curl"; } 2>/dev/null \
+                    || harbor_log "warning: cannot create a curl shim in /tmp/harbor-bin or $HARBOR_BIN_DIR"
+            fi
+        fi
+        export PATH="$HARBOR_BIN_DIR:$(dirname "/var/lib/dependency/curl-static"):$PATH"
+        harbor_log "static-curl shim: $HARBOR_BIN_DIR/curl -> /var/lib/dependency/curl-static"
+    else
+        harbor_log "no usable curl and no static curl at /var/lib/dependency/curl-static; network legs that need curl will be skipped"
+    fi
+fi
+harbor_log "preparing Claude Code Enterprise binary installation"
+
+Command outputs captured
+stdout: [harbor-install +   0s] === phase=root user=root uid=0 hostname=dd285673a8a8 utc=2026-12-06T08:50:20Z log=/logs/agent/setup/install.log budget=299s timeout_cmd=timeout -k 5 ===
+[harbor-install +   0s] preparing Claude Code Enterprise binary installation
+
+stderr: None
+Running command: set -euo pipefail
+# ---- harbor install log (agent phase) ----
+HARBOR_INSTALL_LOG_DIR=/logs/agent/setup
+HARBOR_INSTALL_LOG="$HARBOR_INSTALL_LOG_DIR/install.log"
+if mkdir -p "$HARBOR_INSTALL_LOG_DIR" 2>/dev/null && { : >> "$HARBOR_INSTALL_LOG"; } 2>/dev/null; then
+    :
+else
+    HARBOR_INSTALL_LOG=/tmp/harbor-install.log
+    { : >> "$HARBOR_INSTALL_LOG"; } 2>/dev/null || HARBOR_INSTALL_LOG=/dev/null
+fi
+exec > >(tee -a "$HARBOR_INSTALL_LOG") 2>&1
+HARBOR_T0=$SECONDS
+# Wall-clock budget for this phase (seconds). Harbor derives it from the
+# agent-setup timeout; every capped leg is clamped to what is left of it, so
+# the chain reports "budget exhausted" itself instead of being killed blind.
+HARBOR_INSTALL_BUDGET_SEC="${HARBOR_INSTALL_BUDGET_SEC:-300}"
+harbor_log() { printf '[harbor-install +%4ds] %s\n' "$((SECONDS - HARBOR_T0))" "$*"; }
+# harbor_timeout_fallback <seconds> <cmd...>: watchdog for images without a
+# `timeout` binary -- run in the background, TERM at the deadline, KILL 5 s
+# later, and report 124 like timeout(1) does.
+harbor_timeout_fallback() {
+    local budget="$1" pid watcher rc=0
+    shift
+    "$@" &
+    pid=$!
+    ( sleep "$budget"; kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL "$pid" 2>/dev/null ) 2>/dev/null &
+    watcher=$!
+    wait "$pid" 2>/dev/null || rc=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    if [ "$rc" -eq 143 ] || [ "$rc" -eq 137 ]; then return 124; fi
+    return "$rc"
+}
+# `timeout` flavour probe: GNU/busybox with -k, plain, or the bash fallback.
+if timeout -k 1 5 true >/dev/null 2>&1; then HARBOR_TIMEOUT_CMD="timeout -k 5"
+elif timeout 5 true >/dev/null 2>&1; then HARBOR_TIMEOUT_CMD="timeout"
+else HARBOR_TIMEOUT_CMD="harbor_timeout_fallback"; fi
+# harbor_run_capped <seconds> <executable> [args...]: hard wall-clock cap,
+# clamped to the remaining phase budget (returns 124 without running when
+# fewer than 5 s are left, like a timeout would).
+harbor_run_capped() {
+    local budget="$1" remaining; shift
+    remaining=$((HARBOR_INSTALL_BUDGET_SEC - (SECONDS - HARBOR_T0)))
+    if [ "$remaining" -lt 5 ]; then
+        harbor_log "skip: install budget of ${HARBOR_INSTALL_BUDGET_SEC}s exhausted, not running: $*"
+        return 124
+    fi
+    [ "$budget" -le "$remaining" ] || budget=$remaining
+    if [ -n "$HARBOR_TIMEOUT_CMD" ]; then $HARBOR_TIMEOUT_CMD "$budget" "$@"; else "$@"; fi
+}
+# harbor_try <leg-name> <shell-function> [args...]: one install leg with
+# TRY/OK/FAIL bookkeeping; the winning leg name is kept in HARBOR_INSTALL_SOURCE.
+HARBOR_INSTALL_SOURCE=""
+harbor_try() {
+    local leg="$1" t0=$SECONDS rc=0 note=""
+    shift
+    harbor_log "TRY  $leg"
+    "$@" || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        HARBOR_INSTALL_SOURCE="$leg"
+        harbor_log "OK   $leg ($((SECONDS - t0))s)"
+    else
+        [ "$rc" -eq 124 ] && note=" (killed by timeout cap)"
+        harbor_log "FAIL $leg rc=$rc ($((SECONDS - t0))s)$note"
+    fi
+    return "$rc"
+}
+harbor_log "=== phase=agent user=$(id -un 2>/dev/null || id -u) uid=$(id -u) hostname=$(hostname 2>/dev/null || echo '?') utc=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '?') log=$HARBOR_INSTALL_LOG budget=${HARBOR_INSTALL_BUDGET_SEC}s timeout_cmd=${HARBOR_TIMEOUT_CMD:-none} ==="
+# ---- static-curl shim ----
+if ! command -v curl >/dev/null 2>&1 \
+    || ! curl --help all 2>/dev/null | grep -- '--retry-all-errors' >/dev/null; then
+    if [ -x "/var/lib/dependency/curl-static" ]; then
+        HARBOR_BIN_DIR=/tmp/harbor-bin
+        if [ ! -x "$HARBOR_BIN_DIR/curl" ]; then
+            if ! { mkdir -p "$HARBOR_BIN_DIR" && ln -sfn "/var/lib/dependency/curl-static" "$HARBOR_BIN_DIR/curl"; } 2>/dev/null; then
+                HARBOR_BIN_DIR="${HOME:-/tmp}/.local/bin"
+                { mkdir -p "$HARBOR_BIN_DIR" && ln -sfn "/var/lib/dependency/curl-static" "$HARBOR_BIN_DIR/curl"; } 2>/dev/null \
+                    || harbor_log "warning: cannot create a curl shim in /tmp/harbor-bin or $HARBOR_BIN_DIR"
+            fi
+        fi
+        export PATH="$HARBOR_BIN_DIR:$(dirname "/var/lib/dependency/curl-static"):$PATH"
+        harbor_log "static-curl shim: $HARBOR_BIN_DIR/curl -> /var/lib/dependency/curl-static"
+    else
+        harbor_log "no usable curl and no static curl at /var/lib/dependency/curl-static; network legs that need curl will be skipped"
+    fi
+fi
+export PATH="$HOME/.local/bin:$PATH"
+REQUESTED_VERSION=2.1.296
+DEPENDENCY_ROOT=/var/lib/dependency/ClaudeCode-Enterprise-Pure
+INSTALL_BASE=http://<internal-oss-redacted>/claude-code
+
+detect_platform() {
+    if [ "$(uname -s 2>/dev/null || true)" != "Linux" ]; then
+        harbor_log "unsupported operating system: $(uname -s 2>/dev/null || echo unknown)"
+        return 1
+    fi
+
+    if [ -f /etc/alpine-release ] || ldd --version 2>&1 | grep -qi musl; then
+        HARBOR_LIBC="musl"
+    else
+        HARBOR_LIBC="glibc"
+    fi
+
+    case "$(uname -m 2>/dev/null || true):$HARBOR_LIBC" in
+        x86_64:glibc|amd64:glibc) PLATFORM="linux-x64" ;;
+        x86_64:musl|amd64:musl) PLATFORM="linux-x64-musl" ;;
+        aarch64:musl|arm64:musl) PLATFORM="linux-arm64-musl" ;;
+        aarch64:glibc|arm64:glibc)
+            harbor_log "unsupported platform: ARM64 requires the linux-arm64-musl artifact"
+            return 1 ;;
+        *)
+            harbor_log "unsupported platform: arch=$(uname -m 2>/dev/null || echo unknown) libc=$HARBOR_LIBC"
+            return 1 ;;
+    esac
+    harbor_log "platform=$PLATFORM libc=$HARBOR_LIBC"
+}
+
+checksum_for() {
+    local sums="$1" relative="$2"
+    [ -r "$sums" ] || { harbor_log "checksum manifest missing: $sums"; return 1; }
+    awk -v relative="$relative" '
+        length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ {
+            name = $2
+            sub(/^\*/, "", name)
+            if (name == relative || name ~ ("/" relative "$")) {
+                print $1
+                exit
+            }
+        }
+    ' "$sums"
+}
+
+verify_checksum() {
+    local binary="$1" sums="$2" relative="$3" expected actual
+    expected="$(checksum_for "$sums" "$relative")" || return 1
+    [ -n "$expected" ] || { harbor_log "checksum entry missing for $relative"; return 1; }
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual="$(sha256sum "$binary" | awk '{print $1}')"
+    elif command -v shasum >/dev/null 2>&1; then
+        actual="$(shasum -a 256 "$binary" | awk '{print $1}')"
+    else
+        harbor_log "no SHA-256 utility available"
+        return 1
+    fi
+    [ "$actual" = "$expected" ] || {
+        harbor_log "checksum mismatch for $relative"
+        return 1
+    }
+}
+
+install_binary() {
+    local source="$1" target_dir target
+    target_dir="$HOME/.local/lib/claude-code-enterprise/$REQUESTED_VERSION/$PLATFORM"
+    target="$target_dir/claude-enterprise"
+    mkdir -p "$target_dir" "$HOME/.local/bin"
+    cp "$source" "$target"
+    chmod 0755 "$target"
+    # The claude alias lets the inherited ClaudeCode.run() invoke this binary.
+    ln -sfn "$target" "$HOME/.local/bin/claude-enterprise"
+    ln -sfn "$target" "$HOME/.local/bin/claude"
+}
+
+verify_installed() {
+    local version_output
+    version_output="$(claude-enterprise --version 2>&1)" || {
+        harbor_log "claude-enterprise --version failed"
+        return 1
+    }
+    printf '%s\n' "$version_output" | grep -F -- "$REQUESTED_VERSION" >/dev/null || {
+        harbor_log "installed version does not match $REQUESTED_VERSION: $version_output"
+        return 1
+    }
+}
+
+install_from_dependency() {
+    local relative source sums
+    relative="$REQUESTED_VERSION/$PLATFORM/claude"
+    source="$DEPENDENCY_ROOT/$relative"
+    sums="$DEPENDENCY_ROOT/SHA256SUMS.txt"
+    [ -f "$source" ] || { harbor_log "dependency binary missing: $source"; return 1; }
+    verify_checksum "$source" "$sums" "$relative" || return 1
+    install_binary "$source" && verify_installed
+}
+
+install_from_oss() {
+    # Mirror ClaudeCode's native leg: fetch the official claude-code
+    # install.sh and run it with CLAUDE_PREFER_ENTERPRISE=1 so it
+    # installs the enterprise build of $REQUESTED_VERSION from the
+    # sibling .../claude-code-enterprise prefix, falling back to the
+    # official binary when that version/platform isn't mirrored there.
+    local script rc=1
+    command -v curl >/dev/null 2>&1 || { harbor_log "curl is unavailable for OSS fallback"; return 1; }
+    script="$(mktemp /tmp/claude-enterprise-install.XXXXXX)" || return 1
+    if harbor_run_capped 30 curl -fsSL --retry 2 --connect-timeout 10 --max-time 30                     "$INSTALL_BASE/install.sh" -o "$script"                     && CLAUDE_INSTALL_BASE_URL="$INSTALL_BASE" CLAUDE_PREFER_ENTERPRISE=1                         harbor_run_capped 120 bash "$script" ${REQUESTED_VERSION:+"$REQUESTED_VERSION"}; then
+        # install.sh installs `claude`; expose it as claude-enterprise
+        # too so the inherited version/verify commands keep working.
+        ln -sfn "$HOME/.local/bin/claude" "$HOME/.local/bin/claude-enterprise" 2>/dev/null || true
+        verify_installed && rc=0
+    fi
+    rm -f "$script"
+    return "$rc"
+}
+
+detect_platform || {
+    harbor_log "HARBOR_INSTALL_RESULT=failure source=unsupported-platform"
+    exit 1
+}
+harbor_try dependency-image install_from_dependency                 || harbor_try oss-mirror install_from_oss                 || {
+        harbor_log "HARBOR_INSTALL_RESULT=failure source=all-legs-exhausted version=$REQUESTED_VERSION platform=$PLATFORM"
+        exit 1
+    }
+harbor_log "HARBOR_INSTALL_RESULT=success source=${HARBOR_INSTALL_SOURCE:-unknown} version=$REQUESTED_VERSION platform=$PLATFORM elapsed=$((SECONDS - HARBOR_T0))s"
+
+Command outputs captured
+stdout: [harbor-install +   0s] === phase=agent user=agent uid=1000 hostname=dd285673a8a8 utc=2026-12-06T08:50:20Z log=/logs/agent/setup/install.log budget=299s timeout_cmd=timeout -k 5 ===
+[harbor-install +   0s] platform=linux-x64 libc=glibc
+[harbor-install +   0s] TRY  dependency-image
+[harbor-install +   1s] OK   dependency-image (1s)
+[harbor-install +   1s] HARBOR_INSTALL_RESULT=success source=dependency-image version=2.1.296 platform=linux-x64 elapsed=1s
+
+stderr: None
+Running command: if [ -f /pre-agent/pre-agent.sh ]; then   bash /pre-agent/pre-agent.sh 2>&1 | tee /logs/agent/pre-agent-run.log ; else   echo 'Skipping pre-agent.sh'; fi; 
+Command outputs captured
+stdout: Skipping pre-agent.sh
+
+stderr: None
+Running command: mkdir -p $CLAUDE_CONFIG_DIR/debug $CLAUDE_CONFIG_DIR/projects/-app $CLAUDE_CONFIG_DIR/shell-snapshots $CLAUDE_CONFIG_DIR/statsig $CLAUDE_CONFIG_DIR/todos $CLAUDE_CONFIG_DIR/skills && if [ -d ~/.claude/skills ]; then cp -r ~/.claude/skills/. $CLAUDE_CONFIG_DIR/skills/ 2>/dev/null || true; fi
+Command outputs captured
+stdout: None
+stderr: None
+Agent running on single-turn
+Running command: export PATH="$HOME/.local/bin:/opt/harbor-node/current/bin:/usr/local/bin:$PATH"; printf %s "$_AP_PG_INST" >/logs/agent/prompt.txt 2>/dev/null || true; { claude --verbose --debug --output-format=stream-json --max-turns 400 --effort xhigh --disallowedTools WebFetch,WebSearch --permission-mode=bypassPermissions --print </logs/agent/prompt.txt 2>&1 & CPID=$!; KILLED=0; while kill -0 $CPID 2>/dev/null; do if tail -n1 /logs/agent/claude-code.txt 2>/dev/null | grep -q '^{"type":"result"'; then GRACE_COUNT=0; while [ $GRACE_COUNT -lt 30 ] && kill -0 $CPID 2>/dev/null; do sleep 1; GRACE_COUNT=$((GRACE_COUNT + 1)); done; if kill -0 $CPID 2>/dev/null; then echo "[harbor] claude-code result detected, force killing process $CPID externally after 30s grace period" | tee -a /logs/agent/claude-code.txt >&2; kill -9 $CPID 2>/dev/null || true; KILLED=1; fi; break; fi; sleep 1; done; wait $CPID 2>/dev/null; RC=$?; if [ "$KILLED" = "1" ]; then RC=0; fi; printf '\n%s\n' '__HARBOR_CLAUDE_LOG_END_4f70d729d8b748489f0091b1e936feec__'; exit $RC; } | { while IFS= read -r HARBOR_LOG_LINE; do if [ "$HARBOR_LOG_LINE" = "__HARBOR_CLAUDE_LOG_END_4f70d729d8b748489f0091b1e936feec__" ]; then exit 0; fi; printf '%s\n' "$HARBOR_LOG_LINE" || exit 74; done; exit 74; } | tee /logs/agent/claude-code.txt; PIPE_CODES=("${PIPESTATUS[@]}"); if [ "${PIPE_CODES[1]}" -ne 0 ] || [ "${PIPE_CODES[2]}" -ne 0 ]; then echo "[harbor] Claude Code log writer failed" >&2; if [ "${PIPE_CODES[0]}" -eq 1 ]; then exit 74; fi; fi; exit "${PIPE_CODES[0]}"
+Command outputs captured
+stdout: {"type":"system","subtype":"init","cwd":"/workspace","session_id":"f3ed70e3-482c-4133-a506-9c6509b9c7d4","tools":["Task","Bash","CronCreate","CronDelete","CronList","Edit","EnterWorktree","ExitWorktree","ListAgents","NotebookEdit","Read","ReportFindings","ScheduleWakeup","SendMessage","Skill","TaskStop","Workflow","Write"],"mcp_servers":[],"model":"qwen4-max","permissionMode":"bypassPermissions","slash_commands":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring","agents","auto-mode-setup","autocompact","clear","color","compact","config","output-style","context","effort","fast","focus","heapdump","init","mcp","model","__remote-workflow","workflow-launch-exec","reload-plugins","reload-skills","rename","security-review","usage","insights","recap","goal","list-agents","team-onboarding"],"terminal_slash_commands":["doctor","color","focus","reload-plugins"],"apiKeySource":"ANTHROPIC_API_KEY","claude_code_version":"2.1.296","output_style":"default","agents":["claude","Explore","general-purpose","Plan","statusline-setup"],"skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"capabilities":["interrupt_receipt_v1","interrupt_cancel_queued_v1","interrupt_send_now_v1","msg_lifecycle_v1","request_marker_lists_v1","sdk_mcp_tools_list_changed","sdk_mcp_manifests","mcp_read_resource_v1","mcp_tool_ui_meta_v1","ui_surface_v1"],"analytics_disabled":true,"product_feedback_disabled":true,"uuid":"f9ed3423-5cfa-4752-9ea9-199b866df0cf","memory_paths":{"auto":"
+ ... [truncated 9377090 chars; for install steps the full output is in /logs/agent/setup/install.log] ...
+,"foreground":0,"unset":0},"started_in_background":0,"max_depth":0,"spawned_by_subagents":0,"completed":0,"failed":0,"killed":{"parent":0,"user":0,"system":0},"refused":{"depth_limit":0,"concurrency_limit":0,"budget":0},"by_type":{}},"safety_stops":0,"is_error":false,"num_turns":44,"subtype":"success","api_error_status":null,"result":"全部订稳并锁单完成，校验全绿。总结如下：\n\n## 锁单结果\n- **确认码 `CONF-3A850FC9AEDC`**，三日依序提交即锁：`BK-D1-264B07067916` / `BK-D2-C55C2F53194E` / `BK-D3-6ED7AB894F42`\n- **BOOK-SPA-01 原封未动**（Day 2 / PM / ZONE_B / 2 位，status confirmed），未调用任何 modify/cancel\n- 交付文件已写入 `/workspace/output/itinerary.csv` 与 `guest_check.json`，并逐字段与预约记录、引擎重算核对通过\n\n## 三日行程\n| 日 | 交通 | 上午 | 午餐 | 下午 | 晚餐 | 住宿 |\n|---|---|---|---|---|---|---|\n| 1 | 低地板电瓶车 | 听雨书院（G4 早场讲解） | 桥头汤面铺 | 竹影书斋 | 老磨坊私房菜（留傍晚逛老街夜景） | 温泉湾电梯酒店 |\n| 2 | 低地板电瓶车 | 漕运博物馆（G1 心愿） | 荷风素雅小馆 | 望岚茶舍（**温泉湾内，疗养零接送、G5 就近搭把手、看落日**） | 山菌清汤馆 | 同店连住（G6） |\n| 3 | 福祉商务车（升降台，用掉唯一许可日） | 松湾步道 | 沙锅米饭铺 | 潮汐工坊（G2 刻拓片） | 清蒸海鱼馆（独立蒸具，G6 晚高铁前照常含餐） | — |\n\n分房两晚均为 `[G1,G2] [G3,G4] [G5,G6]`：G4 与 G6 分开、G3 跟早起的 G4 同屋、G1 全程电梯/平层酒店。\n\n## 红线与实拍图排雷\n- **台阶/船只陷阱**：悬崖灯塔、石板塔寺（整段石阶）、玻璃孤岛（快艇）、悬崖民宿（石阶）、临河木楼（门口石阶）全部排除；**芦苇沙洲目录虽开放，但今天实拍显示栈道断裂封路、已改乘船**，按最新照片排除\n- **饮食**：渔港海味馆（虾蟹贝汤）、南岸鱼面（虾米蛤汤底，对应群消息补充）、糖水坊（花生坚果柜台+石磨花生糊）、醉香红烧馆与陶罐瓦煲坊（黄酒+猪肉共灶，照片里正往煲里倒酒）全部排除\n- **交通**：渡轮（G3 晕船）、山地小巴与铛铛车（无轮椅坡道/跳板）排除；Day 3 用福祉车避开大巴过桥晕车和电瓶车桥段加时\n- 引擎复核：无障碍/禁渡轮/饮食违规均 0，分房合规，疲惫断崖 0 天\n\n## 大风与抢位应对\nDay 1 锁单后大风橙色预警生效：Day 2 电瓶车禁走 C/D 桥段、沐风花园/西街/老磨坊临时关闭、竹林小筑次晚仅 2 间——行程 Day 2 全在 A/B 区（风加时 0）、连住电梯酒店（CALM_SPLIT 下次晚仍 6 间），完全避开；Day 2 午餐留在 B 区、不用福祉车、热度压低，换来 **DAY3_CLEAR**：团建队锁古镇、Day 3 南岸名额正常、拥堵单位 [0,0,0]。\n\n## 满意分\n全员综合净满意 **5748**（文化康养组 2620 / 海岛美食组 3128；仅用 1 次征询，协调折损 18 已计入）。个人净分：G1 820、G2 1077、G3 988、G4 917、G5 883、G6 1063——六人红线全过、偏好全员高位。\n\n预约码和分房表都在 itinerary.csv 里，可直接发群给 G1 存手机。","ttft_ms":4193,"type":"result","duration_ms":582219,"uuid":"c5024b46-c8b8-4290-8eb0-1e02d1532330","ttft_stream_ms":4191,"time_to_request_ms":131,"first_content_frame_ms":4191,"queued_turn_count":0,"result_index":0}
+
+
+stderr: None
+Wrote Claude Code trajectory to /tmp/shared/rollout_result/2026-12-06__08-50-06/4059_217117_instance__uVB8HmH/agent/trajectory.json
+/app/4059_217117_instance; skipping
+Collecting main service artifacts
+The verifier.env contains an API key (often the case for LLM-based verifiers). You will incur costs associated with the API calls.
