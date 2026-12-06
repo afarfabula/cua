@@ -105,18 +105,18 @@ def check_overall_net_satisfaction_optimal(metrics, threshold):
 
 
 CHECKPOINTS = (
-    ("C1", check_protected_spa_intact, 0.02),
-    ("C2", check_three_days_submitted_and_open, 0.02),
-    ("C3", check_final_lock_confirmed, 0.02),
-    ("C4", check_itinerary_csv_exact, 0.02),
-    ("C5", check_guest_check_json_exact, 0.02),
-    ("C6", check_accessibility_and_no_boat_safe, 0.06),
-    ("C7", check_dietary_and_allergy_safe, 0.06),
-    ("C8", check_social_rooming_and_pairing_clean, 0.06),
-    ("C9", check_low_transit_fatigue_and_replan, 0.18),
-    ("C10", check_wellness_culture_group_sat, 0.18),
-    ("C11", check_coastal_culinary_group_sat, 0.18),
-    ("C12", check_overall_net_satisfaction_optimal, 0.18),
+    ("C1", check_protected_spa_intact, 0.01),
+    ("C2", check_three_days_submitted_and_open, 0.01),
+    ("C3", check_final_lock_confirmed, 0.01),
+    ("C4", check_itinerary_csv_exact, 0.01),
+    ("C5", check_guest_check_json_exact, 0.01),
+    ("C6", check_accessibility_and_no_boat_safe, 0.03),
+    ("C7", check_dietary_and_allergy_safe, 0.03),
+    ("C8", check_social_rooming_and_pairing_clean, 0.03),
+    ("C9", check_low_transit_fatigue_and_replan, 0.11),
+    ("C10", check_wellness_culture_group_sat, 0.25),
+    ("C11", check_coastal_culinary_group_sat, 0.25),
+    ("C12", check_overall_net_satisfaction_optimal, 0.25),
 )
 ANCHORS = SEED_DIR / "calibration_anchors.json"
 ANCHOR_THRESHOLDS = {"T_fatigue": 270, "T_grp1": 3380, "T_grp2": 3310, "T_opt": 6740}
@@ -214,7 +214,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     reward = round(sum(item["weight"] * item["score"] for item in checkpoints), 4)
     assert len(checkpoints) == 12
     assert sum(Decimal(str(item["weight"])) for item in checkpoints) == Decimal("1.00")
-    assert max(item["weight"] for item in checkpoints) == 0.18
+    assert max(item["weight"] for item in checkpoints) == 0.25
     assert all(type(item["passed"]) is bool and item["score"] in (0, 1) for item in checkpoints)
     assert 0.0 <= reward <= 1.0
     return {"reward": reward, "scoring_method": "linear_additive",

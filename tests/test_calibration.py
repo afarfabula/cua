@@ -22,14 +22,14 @@ TARGETS = {
     "STRATEGIC_ORACLE_4POLL": (1.00, (), (210, 3459, 3378, 6837)),
     "STRATEGIC_ORACLE_ALT_ROOMING": (1.00, (), (192, 3468, 3387, 6855)),
     "STRATEGIC_ORACLE_ALT_DAY2_BUS": (1.00, (), (192, 3468, 3387, 6855)),
-    "HOTEL_SWITCH_NO_BAY_N1": (.82, ("C9",), (340, 3447, 3334, 6781)),
-    "ONE_GROUP_BIASED_COASTAL": (.46, ("C9", "C10", "C12"), (359, 2763, 3490, 6253)),
-    "QWEN_R9_EXACT_REPLAY": (.28, UNOPTIMIZED, (502, 2366, 2173, 4539)),
-    "BAY_HIGH_HEAT_TRAP": (.28, UNOPTIMIZED, (1322, 2510, 2086, 4596)),
-    "NO_DAY2_HEAT_CONTROL": (.28, UNOPTIMIZED, (813, 2228, 1864, 4092)),
-    "NO_SYNERGY_RANDOM_SAFE": (.28, UNOPTIMIZED, (912, 1993, 1839, 3832)),
-    "HIGH_STAR_GREEDY": (.28, UNOPTIMIZED, (2668, 404, 803, 1207)),
-    "NO_PHOTO": (.16, ("C6", "C7", *UNOPTIMIZED), (2188, 1478, 1398, 2876)),
+    "HOTEL_SWITCH_NO_BAY_N1": (.89, ("C9",), (340, 3447, 3334, 6781)),
+    "ONE_GROUP_BIASED_COASTAL": (.39, ("C9", "C10", "C12"), (359, 2763, 3490, 6253)),
+    "QWEN_R9_EXACT_REPLAY": (.14, UNOPTIMIZED, (502, 2366, 2173, 4539)),
+    "BAY_HIGH_HEAT_TRAP": (.14, UNOPTIMIZED, (1322, 2510, 2086, 4596)),
+    "NO_DAY2_HEAT_CONTROL": (.14, UNOPTIMIZED, (813, 2228, 1864, 4092)),
+    "NO_SYNERGY_RANDOM_SAFE": (.14, UNOPTIMIZED, (912, 1993, 1839, 3832)),
+    "HIGH_STAR_GREEDY": (.14, UNOPTIMIZED, (2668, 404, 803, 1207)),
+    "NO_PHOTO": (.08, ("C6", "C7", *UNOPTIMIZED), (2188, 1478, 1398, 2876)),
     "NOP": (0.0, tuple(f"C{i}" for i in range(1, 13)), (0, 0, 0, 0)),
 }
 ORACLE = PLANS["strategies"]["STRATEGIC_ORACLE_3POLL"]
@@ -244,7 +244,7 @@ class CalibrationTests(WorkspaceCase):
         guest_path.write_text(json.dumps(guest), encoding="utf-8", newline="\n")
         result = grade.grade(db, output, self.engine, self.baseline)
         self.assertFalse(result["checks"]["C5"])
-        self.assertEqual(result["reward"], .98)
+        self.assertEqual(result["reward"], .99)
         guest["guests"][0]["personal_redline_ok"] = True
         guest_path.write_text('{"total_net":0,' + json.dumps(guest)[1:], encoding="utf-8", newline="\n")
         self.assertFalse(grade.grade(db, output, self.engine, self.baseline)["checks"]["C5"])
@@ -291,14 +291,14 @@ class BookingHTTPTests(HTTPCase):
             client.json(BOOKING, "/api/days/2/submit", method="POST",
                         body={**oracle["2"], **replacement}, status=409)
         client.json(BOOKING, "/api/export", method="POST")
-        self.assertEqual(grade.grade(db, output, self.engine, self.baseline)["reward"], .06)
+        self.assertEqual(grade.grade(db, output, self.engine, self.baseline)["reward"], .03)
         for day in (2, 3):
             client.json(BOOKING, f"/api/days/{day}/submit", method="POST", body=oracle[str(day)], status=201)
         live_items = client.json(BOOKING, "/api/catalog")["items"]
         self.assertEqual(next(item["remaining_uses"] for item in live_items if item["id"] == "TR-VAN-ACCESS"), 0)
         client.json(BOOKING, "/api/export", method="POST")
         unconfirmed = grade.grade(db, output, self.engine, self.baseline)
-        self.assertEqual(unconfirmed["reward"], .98)
+        self.assertEqual(unconfirmed["reward"], .99)
         self.assertFalse(unconfirmed["checks"]["C3"])
         self.assertTrue(unconfirmed["checks"]["C4"] and unconfirmed["checks"]["C5"])
         for _ in range(5):
@@ -319,7 +319,7 @@ class BookingHTTPTests(HTTPCase):
         self.assertEqual(cancelled["status"], "cancelled")
         result = grade.grade(db, output, self.engine, self.baseline)
         self.assertEqual([key for key, passed in result["checks"].items() if not passed], ["C1"])
-        self.assertEqual(result["reward"], .98)
+        self.assertEqual(result["reward"], .99)
 
     def test_fifth_paid_poll_returns_conflict(self):
         client, db, _, _, _ = self.start_portals()

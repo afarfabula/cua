@@ -264,7 +264,7 @@ class StaticComplianceTests(TestCase):
     def test_rubric_task_and_precise_d11_verifier_links(self):
         rubric = json.loads((ROOT / "rubric.json").read_bytes())
         config = tomllib.loads((ROOT / "task.toml").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.5.0")
+        self.assertEqual(rubric["version"], "0.5.1")
         self.assertEqual(config["task"]["version"], "0.1.0")  # preserve the platform task.toml
         self.assertEqual(config["task"]["name"], "travel-ops/island-town-itinerary")
         self.assertEqual(config["schema_version"], "1.3")
@@ -273,7 +273,7 @@ class StaticComplianceTests(TestCase):
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         weights = rubric["weights"]
-        expected_weights = (.02, .02, .02, .02, .02, .06, .06, .06, .18, .18, .18, .18)
+        expected_weights = (.01, .01, .01, .01, .01, .03, .03, .03, .11, .25, .25, .25)
         self.assertTrue(all(type(weight) in (int, float) for weight in weights.values()))
         self.assertEqual(tuple(weights.values()), expected_weights)
         self.assertEqual(weights, {key: weight for key, _, weight in grade.CHECKPOINTS})
@@ -283,7 +283,7 @@ class StaticComplianceTests(TestCase):
         self.assertLessEqual(rubric["max_single_weight"], .30)
         self.assertEqual(rubric["calibration_targets"], {key: target[0] for key, target in TARGETS.items()})
         for doc in ("README.md", "solution/OPTIMALITY.md", "verifier-checkpoints.md"):
-            self.assertIn("0.5.0", (ROOT / doc).read_text(encoding="utf-8"))
+            self.assertIn("0.5.1", (ROOT / doc).read_text(encoding="utf-8"))
         lines = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
         table = [[column.strip() for column in row.strip("|").split("|")] for row in lines if row.startswith("|")]
         self.assertEqual(len(table), 14)
@@ -350,7 +350,7 @@ class StaticComplianceTests(TestCase):
                 *ROOT.joinpath("environment/services/static").glob("*.html")]
         ban = re.compile(r"只能用\s*UI|禁止\s*API|不能用\s*DOM|\bCDP\b", re.IGNORECASE)
         threshold = re.compile(r"(?<![0-9])(?:270|3380|3310|6740)(?![0-9])")
-        coefficient = re.compile(r"(?<![\d.])(?:0?\.02|0?\.06|0?\.18)0*(?![\d.])")
+        coefficient = re.compile(r"(?<![\d.])(?:0?\.01|0?\.03|0?\.11|0?\.25)0*(?![\d.])")
         seed = json.loads((ROOT / "environment/seed/catalog.json").read_bytes())
         private_items = seed["engine"]["item_redlines"].keys()
         photo_answers = re.compile("|".join(map(re.escape, private_items)) + r"|photo_\d{2}\.png")
