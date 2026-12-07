@@ -17,8 +17,8 @@ from solution.solve import Client
 
 ROOT = data.ROOT
 PLANS = json.loads((ROOT / "tests" / "calibration_plans.json").read_text(encoding="utf-8"))
-PASSWORD = "BlackFriday!2026"
-LOGIN = {"username": "risk_ops", "password": PASSWORD}
+# 场景登录 fixture：与 environment/services/app.py 校验值、workspace README 公布值一致
+LOGIN = {"username": "risk_ops", "password": "BlackFriday!2026"}
 HOST = "http://127.0.0.1"
 ROLES = {8081: "vault", 8082: "decision", 8083: "monitor"}
 BUILD = tempfile.TemporaryDirectory(prefix="fraud4-engine-")

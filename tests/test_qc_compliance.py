@@ -81,7 +81,7 @@ class IntegrityTests(WorkspaceCase):
         markup = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
         rows = [line for line in markup.splitlines() if line.startswith("|")]
         self.assertEqual(len(rows), 13)
-        self.assertTrue(all(len(row.strip("|").split("|")) == 8 for row in rows))
+        self.assertTrue(all(len(row.strip("|").split("|")) == 11 for row in rows))
         self.assertNotIn("?0.", markup)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["version"], "0.2.0")
