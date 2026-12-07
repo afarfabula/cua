@@ -1,21 +1,21 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "total_weight": 1.0,
-  "max_single_weight": 0.20,
+  "max_single_weight": 0.2,
   "weights": {
     "C1": 0.02,
     "C2": 0.02,
     "C3": 0.02,
     "C4": 0.02,
     "C5": 0.02,
-    "C6": 0.10,
+    "C6": 0.1,
     "C7": 0.15,
     "C8": 0.15,
     "C9": 0.15,
     "C10": 0.15,
-    "C11": 0.20
+    "C11": 0.2
   },
   "checkpoints": [
     {
@@ -65,19 +65,19 @@
     },
     {
       "id": "C6",
-      "name": "review_queue_sla_and_capture",
-      "weight": 0.10,
+      "name": "review_queue_sla_and_allocation",
+      "weight": 0.1,
       "evidence": "Replayed stage queues",
-      "passing_condition": "All three stages committed, Stage 3 (100%) overflow_orders == 0, combined 3-stage manual review, congestion, and overflow cost <= 580,000 cents ($5,800.00), and combined 3-stage manual review captures >= 485 fraud orders.",
+      "passing_condition": "All three stages committed, Stage 3 (100%) overflow_orders == 0, combined 3-stage manual review, congestion, and overflow cost <= 410,000 cents ($4,100.00), and combined 3-stage review orders >= 800 orders.",
       "verifier": "tests/grade.py#L180",
       "independence": "Channel and portfolio yields are evaluated separately.",
       "thresholds": {
         "T_queue": {
-          "cents": 580000,
-          "usd": "5800.00"
+          "cents": 410000,
+          "usd": "4100.00"
         },
-        "T_review_caught": {
-          "orders": 485
+        "T_review_min": {
+          "orders": 800
         }
       }
     },
@@ -86,13 +86,13 @@
       "name": "eu_us_micro_net_yield",
       "weight": 0.15,
       "evidence": "Replayed micro-card economics",
-      "passing_condition": "All three stages committed and cumulative EU_US_MICRO net yield >= 2,320,000 cents ($23,200.00).",
+      "passing_condition": "All three stages committed and cumulative EU_US_MICRO net yield >= 2,230,000 cents ($22,300.00).",
       "verifier": "tests/grade.py#L187",
       "independence": "Measured on EU_US_MICRO alone.",
       "thresholds": {
         "T_micro": {
-          "cents": 2320000,
-          "usd": "23200.00"
+          "cents": 2230000,
+          "usd": "22300.00"
         }
       }
     },
@@ -101,13 +101,13 @@
       "name": "apac_high_net_yield",
       "weight": 0.15,
       "evidence": "Replayed high-ticket economics",
-      "passing_condition": "All three stages committed and cumulative APAC_HIGH net yield >= 10,780,000 cents ($107,800.00).",
+      "passing_condition": "All three stages committed and cumulative APAC_HIGH net yield >= 46,960,000 cents ($469,600.00).",
       "verifier": "tests/grade.py#L192",
       "independence": "Measured on APAC_HIGH alone.",
       "thresholds": {
         "T_apac": {
-          "cents": 10780000,
-          "usd": "107800.00"
+          "cents": 46960000,
+          "usd": "469600.00"
         }
       }
     },
@@ -116,13 +116,13 @@
       "name": "digital_gift_net_yield",
       "weight": 0.15,
       "evidence": "Replayed gift-card economics",
-      "passing_condition": "All three stages committed and cumulative DIGITAL_GIFT net yield >= 5,040,000 cents ($50,400.00).",
+      "passing_condition": "All three stages committed and cumulative DIGITAL_GIFT net yield >= 10,800,000 cents ($108,000.00).",
       "verifier": "tests/grade.py#L197",
       "independence": "Measured on DIGITAL_GIFT alone.",
       "thresholds": {
         "T_gift": {
-          "cents": 5040000,
-          "usd": "50400.00"
+          "cents": 10800000,
+          "usd": "108000.00"
         }
       }
     },
@@ -131,28 +131,28 @@
       "name": "sub_renewal_net_yield",
       "weight": 0.15,
       "evidence": "Replayed renewal economics",
-      "passing_condition": "All three stages committed and cumulative SUB_RENEWAL net yield >= 4,950,000 cents ($49,500.00).",
+      "passing_condition": "All three stages committed and cumulative SUB_RENEWAL net yield >= 9,270,000 cents ($92,700.00).",
       "verifier": "tests/grade.py#L202",
       "independence": "Measured on SUB_RENEWAL alone.",
       "thresholds": {
         "T_sub": {
-          "cents": 4950000,
-          "usd": "49500.00"
+          "cents": 9270000,
+          "usd": "92700.00"
         }
       }
     },
     {
       "id": "C11",
       "name": "overall_acquiring_net_yield",
-      "weight": 0.20,
+      "weight": 0.2,
       "evidence": "Replayed portfolio economics",
-      "passing_condition": "All three stages committed and cumulative acquiring net yield after shared congestion, overflow, and shadow probe fees >= 23,225,000 cents ($232,250.00).",
+      "passing_condition": "All three stages committed and cumulative acquiring net yield after shared congestion, overflow, and shadow probe fees >= 69,350,000 cents ($693,500.00).",
       "verifier": "tests/grade.py#L207",
       "independence": "Uses the portfolio total directly.",
       "thresholds": {
         "T_total": {
-          "cents": 23225000,
-          "usd": "232250.00"
+          "cents": 69350000,
+          "usd": "693500.00"
         }
       }
     }

@@ -19,19 +19,25 @@ from grade import CHECKPOINTS, InfraError, channel_yield, grade, load_anchors
 from support import HTTPCase, PLANS, ROOT, WorkspaceCase, as_plan, plans_for_changes
 
 FROZEN = {
+    "task.toml": "1af36291dcf7c602fd5307fab4020b9b1ee32621e0a5017c868e6052aa63bf08",
+    ".gitignore": "f7afe01c13e85a06819d57378060344f91a87e4e0d3542f285111eb05ab7ee96",
+    ".gitattributes": "bd74c942def50797986eebd4f4b0fbd1f8209ac3e2a18e874bde7d04f4e34bf4",
     "instruction.md": "6a3dd036f75985d01a6acd4e55446c7cf5fe006a24a2776e71f862d1c3869ce9",
     "proposal.md": "d979db03cb7887901dd0c2c6ead491650151d725bb1d248cda069ebfaa96148e",
 }
 CHART_HASHES = {
-    "chart_01.png": "ce4750fcefe8adbeaa8128ccc230b3cda312d0963223aeadeca11f94732d6daf",
-    "chart_02.png": "d48b64a043b546370d0609fc17c6c9dd0d1b50acc73723f4075e0541d3e8a87b",
-    "chart_03.png": "2d8d9cf90642ce2d259e417680688287b2bd0b018746a016fd7732c62c0ab6c9",
-    "chart_04.png": "a70a88af27620f096a193c084ad7e0fcc6cca094ab02c1f0c5fa420702f7cee8",
+    "chart_01.png": "c03803226d4e62167a391318f24e952f590a83fcf097dab4080558dfbfcb0be9",
+    "chart_02.png": "e1b8705419103777442a90061aeade8d2f00eeefbf10aaaf6ae0795a2208a3c0",
+    "chart_03.png": "86bc8c7f723e6756ff0d10d693904f2a7d54c6a6658ae1119701c9a9c23c6819",
+    "chart_04.png": "acffa5e21bc8714e0e15ea79e2e7cc3bdb87c8089e7fcdd358c8c662eb34b604",
 }
 PRIVATE_KEYS = {
     "thresholds", "weight", "catch_rates", "friction_rates", "double_friction",
     "renewal_cliff", "split_synergy", "token_bypass", "micro_token_relief", "wave_additions", "branch_upper_bounds_cents",
-    "next_regime", "reachable_optimum_cents",
+    "next_regime", "reachable_optimum_cents", "score_watch", "score_buckets",
+    "blocked_legitimate", "blocked_fraud", "grey_legitimate", "grey_fraud",
+    "served_legitimate", "served_fraud", "review_rejected", "review_caught",
+    "guard_abandoned", "guard_caught", "guard_bypassed", "token_relief", "split_bundle_rate",
 }
 
 
@@ -84,7 +90,7 @@ class IntegrityTests(WorkspaceCase):
         self.assertTrue(all(len(row.strip("|").split("|")) == 11 for row in rows))
         self.assertNotIn("?0.", markup)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.2.0")
+        self.assertEqual(rubric["version"], "0.3.0")
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         self.assertEqual(rubric["weights"], {cid: w for cid, _, w in CHECKPOINTS})
@@ -100,9 +106,9 @@ class IntegrityTests(WorkspaceCase):
                              (check_id, fn.__name__.removeprefix("check_"), weight, link))
             self.assertIn(f"| {rubric_item['passing_condition']} |", row)
             for key, values in rubric_item.get("thresholds", {}).items():
-                if key == "T_review_caught":
+                if key == "T_review_min":
                     self.assertEqual(values, {"orders": thresholds[key]})
-                    self.assertIn(f"{values['orders']:,} fraud orders", row)
+                    self.assertIn(f"{values['orders']:,} orders", row)
                     documented[key] = values["orders"]
                 else:
                     cents = values["cents"]
@@ -213,12 +219,12 @@ class OrthogonalityTests(WorkspaceCase):
             csv.writer(handle, lineterminator="\n").writerows([headers, second, first, *rest])
         self.only_fails("C5")
 
-    def test_C6_review_capture_only(self):
+    def test_C6_review_allocation_only(self):
         result = self.economic_mutation("C6")
         limits = load_anchors()["thresholds"]
         self.assertEqual(result["metrics"][-1]["overflow_orders"], 0)
         self.assertLessEqual(result["queue_cost_cents"], limits["T_queue"])
-        self.assertLess(result["review_caught_total"], limits["T_review_caught"])
+        self.assertLess(result["total_review_orders"], limits["T_review_min"])
 
     def test_C7_micro_yield(self):
         self.check_mutated_channel("C7", 0, "T_micro")
@@ -271,6 +277,15 @@ class OrthogonalityTests(WorkspaceCase):
 
 
 class PublicPortalTests(HTTPCase):
+    def assert_channel_schema(self, metrics):
+        self.assertEqual(set(metrics["channels"]), set(data.CHANNELS))
+        expected = {"legitimate_orders", "fraud_orders", "review_orders", "overflow_orders",
+                    "completed_legitimate", "lost_legitimate", "escaped_fraud", "review_cost_cents",
+                    "net_yield_cents"}
+        for channel in metrics["channels"].values():
+            self.assertEqual(set(channel), expected)
+            self.assertTrue(all(type(value) is int for value in channel.values()))
+
     def test_vault_and_public_disclosure(self):
         self.expect_http(401, 8081, "/api/replays")
         self.expect_http(401, 8082, "/api/state")
@@ -289,12 +304,20 @@ class PublicPortalTests(HTTPCase):
             self.assertEqual((x["total_count"], x["returned"], x["tabs"]),
                              (7, len(ids), {"standard": 5, "urgent_cb": 2}))
             self.assertEqual([i["id"] for i in x["incidents"]], [f"INC-{i:02}" for i in ids])
+            self.assertEqual([i["drill_case"]["id"] for i in x["incidents"]], [f"DRILL-{i:02}" for i in ids])
         result = self.client.request(8081, "/api/replays")
         self.assertEqual(len(result["replays"]), 11)
         self.assertFalse(keys(result) & PRIVATE_KEYS)
+        for replay in result["replays"]:
+            self.assert_channel_schema(replay["metrics"])
         self.assertEqual(len(self.client.request(8081, "/api/bulletins")["bulletins"]), 4)
         charts = self.client.request(8081, "/api/charts")["charts"]
         for chart in charts:
+            channel = self.catalog["channels"][chart["channel"]]
+            self.assertEqual(chart["cohort"], "historical_CARD_TEST_PROBE")
+            self.assertEqual(chart["bucket_bounds"], self.catalog["bucket_bounds"])
+            for series in ("legitimate", "fraud", "normal_burst"):
+                self.assertEqual(chart[series], channel[series])
             packet = self.client.request(8081, chart["url"], binary=True)
             self.assertEqual(packet[:8], b"\x89PNG\r\n\x1a\n")
         channels = self.client.request(8082, "/api/channels")["channels"]
@@ -316,21 +339,27 @@ class PublicPortalTests(HTTPCase):
                 probe = self.client.request(8082, "/api/shadow_probe", {"revision": revision})
                 self.assertEqual(probe["probe_fee_cents"], 25000)
                 self.assertFalse(keys(probe) & PRIVATE_KEYS)
+                self.assert_channel_schema(probe["metrics"])
             if stage == 100:
                 error = self.expect_http(409, 8082, "/api/shadow_probe", {})
                 self.assertIn("allowance", error["detail"])
-            self.client.request(8082, "/api/rollout", {"stage": stage, "revision": revision})
+            committed = self.client.request(8082, "/api/rollout", {"stage": stage, "revision": revision})
+            self.assertFalse(keys(committed) & PRIVATE_KEYS)
+            self.assert_channel_schema(committed)
             self.expect_http(409, 8082, "/api/rollout", {"stage": stage})
             monitor = self.client.request(8083, "/api/monitor")
             appeals = self.client.request(8083, "/api/appeals")
             escapes = self.client.request(8083, "/api/escapes")
-            self.assertEqual(monitor["stage"], stage)
+            self.assertEqual(monitor["stage_percent"], stage)
             self.assertEqual(len(monitor["stage_breakdown"]), index + 1)
             self.assertEqual(appeals["stage"], stage)
             self.assertTrue(appeals["appeals"])
             self.assertTrue(escapes["samples"])
-            self.assertEqual(escapes["observed_regime"], monitor["observed_regime"])
-            live.append(monitor["queued_orders"])
+            self.assertFalse(keys(monitor) & PRIVATE_KEYS)
+            self.assertEqual(monitor["appeals"], appeals["appeals"])
+            self.assertEqual(monitor["escaped_fraud_samples"], escapes["samples"])
+            self.assertEqual(escapes["observed_regime"], monitor["regime"])
+            live.append(monitor["review_orders"])
         self.assertEqual(live, load_anchors()["reference"]["queue_depth"])
         self.expect_http(409, 8082, "/api/shadow_probe", {})
         first = self.client.request(8083, "/api/signoff", {})
@@ -342,8 +371,12 @@ class PublicPortalTests(HTTPCase):
             for name in (data.JSON_NAME, data.CSV_NAME):
                 artifact = self.output / name
                 self.assertTrue(artifact.read_text(encoding="utf-8"))
+                self.assertNotIn(b"\r", artifact.read_bytes())
                 if os.name == "posix":
                     self.assertEqual(stat.S_IMODE(artifact.stat().st_mode), 0o644)
+            doc = json.loads((self.output / data.JSON_NAME).read_text(encoding="utf-8"))
+            self.assertFalse(keys(doc) & PRIVATE_KEYS)
+            self.assert_channel_schema({"channels": doc["channel_summary"]})
         self.assertEqual(self.grade()["reward"], 1.0)
 
     def test_active_single_update_validation_and_protected_batch(self):
@@ -366,10 +399,10 @@ class EngineTests(WorkspaceCase):
         ref = PLANS["reference"]
         first = self.engine.evaluate(0, 0, as_plan(ref[0]))
         self.assertEqual(first["next_regime"], "CONTAINED_SPLIT_WAVE")
-        for micro in ([80, 80, 1], [75, 75, 0]):
+        for micro in ([75, 75, 1], [70, 70, 0]):
             plan = as_plan([micro, *ref[0][1:]])
             self.assertEqual(self.engine.evaluate(0, 0, plan)["next_regime"], "FLOOD_ESCALATION")
-        early_gift = as_plan([*ref[0][:2], [65, 65, 7], ref[0][3]])
+        early_gift = as_plan([*ref[0][:2], [95, 95, 7], ref[0][3]])
         self.assertEqual(self.engine.evaluate(0, 0, early_gift)["next_regime"], "PREMATURE_EVASION")
         split = self.engine.evaluate(1, 3, as_plan(ref[1]))
         self.assertEqual(split["next_regime"], "FINAL_STABILIZED")
@@ -379,15 +412,43 @@ class EngineTests(WorkspaceCase):
             self.assertEqual(self.engine.evaluate(1, 3, as_plan(broken))["next_regime"], "FINAL_BLITZ_SPLIT")
         congested = self.engine.evaluate(1, 3, self.catalog["draft"])
         self.assertGreater(congested["overflow_orders"], 0)
-        self.assertEqual(sum(x["served_fraud"] + x["served_legitimate"] for x in congested["channels"].values()),
-                         congested["capacity"])
+        self.assertEqual(sum(x["review_orders"] - x["overflow_orders"]
+                             for x in congested["channels"].values()), congested["capacity"])
         self.assertEqual(congested["next_regime"], "FINAL_BLITZ_SPLIT")
+        boundary = (
+            (0, 0, [(65, 65, 9), (55, 50, 12), (60, 55, 0), (85, 80, 9)], 102, "CONTAINED_SPLIT_WAVE"),
+            (0, 0, [(65, 65, 9), (55, 50, 12), (90, 80, 0), (75, 70, 9)], 103, "PREMATURE_EVASION"),
+            (1, 3, [(65, 65, 9), (55, 50, 12), (60, 55, 7), (95, 90, 11)], 272, "FINAL_STABILIZED"),
+            (1, 3, [(65, 65, 9), (55, 55, 12), (90, 75, 7), (75, 70, 11)], 273, "FINAL_BLITZ_SPLIT"),
+        )
+        for stage, regime, plan, depth, expected in boundary:
+            with self.subTest(stage=stage, depth=depth):
+                observed = self.engine.evaluate(stage, regime, as_plan(plan))
+                self.assertEqual(observed["review_orders"], depth)
+                self.assertEqual(observed["overflow_orders"], 0)
+                self.assertEqual(observed["next_regime"], expected)
+
+    def test_gift_catch_cap_and_high_cutoff_loss(self):
+        channel = "DIGITAL_GIFT"
+        ref = as_plan(PLANS["reference"][-1])
+        for regime in (3, 4, 5):
+            plan = ref | {channel: data.policy_from_tuple(95, 95, 7)}
+            gift = self.engine.evaluate(2, regime, plan)["channels"][channel]
+            series = self.catalog["channels"][channel]["fraud"]
+            addition = self.catalog["wave_additions"][str(regime)][channel][-1]
+            fraud_at_95 = ((series[-1] + addition) * 600 + 500) // 1000 // 2
+            eligible = gift["fraud_orders"] - fraud_at_95
+            self.assertEqual(gift["escaped_fraud"], eligible - (eligible * 620 + 500) // 1000)
+            self.assertGreater(gift["escaped_fraud"], 170)
+        reference_yield = self.engine.evaluate(2, 4, ref)["channels"][channel]["net_yield_cents"]
+        high_yield = self.engine.evaluate(2, 4, plan)["channels"][channel]["net_yield_cents"]
+        self.assertLess(high_yield, reference_yield - 3_000_000)
 
     def test_queue_counters_conserve_cohorts(self):
         m = self.engine.evaluate(2, 5, self.catalog["draft"])
         for item in m["channels"].values():
             self.assertEqual(item["completed_legitimate"] + item["lost_legitimate"], item["legitimate_orders"])
-            self.assertEqual(item["review_orders"], item["served_legitimate"] + item["served_fraud"] + item["overflow_orders"])
+            self.assertGreaterEqual(item["review_orders"], item["overflow_orders"])
             self.assertGreaterEqual(item["escaped_fraud"], 0)
             self.assertLessEqual(item["escaped_fraud"], item["fraud_orders"])
 

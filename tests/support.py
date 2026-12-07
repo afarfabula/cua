@@ -2,6 +2,7 @@
 from functools import lru_cache
 import json
 import os
+import secrets
 from pathlib import Path
 import subprocess
 import sys
@@ -103,10 +104,11 @@ class HTTPCase(WorkspaceCase):
         self.processes = []
         self.addCleanup(self.stop_portals)
         self.client = Client(HOST)
+        session_secret = secrets.token_hex(16)
         for port, role in ROLES.items():
             env = os.environ | {"SERVICE_ROLE": role, "PORT": str(port), "FRAUD_HOST": "127.0.0.1",
                                 "FRAUD_ENGINE": str(self.binary), "FRAUD_DB": str(self.db),
-                                "FRAUD_OUTPUT": str(self.output), "FRAUD_SESSION_SECRET": "fixture-shared-secret",
+                                "FRAUD_OUTPUT": str(self.output), "FRAUD_SESSION_SECRET": session_secret,
                                 "PYTHONIOENCODING": "UTF-8"}
             process = subprocess.Popen([sys.executable, "-m", "environment.services.app"],
                                        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

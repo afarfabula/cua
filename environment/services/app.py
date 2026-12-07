@@ -56,6 +56,17 @@ REGIME_SAMPLE_PATTERNS = {
                           "DIGITAL_GIFT": "全量峰值期间通过多商户端点重试拆单"},
 }
 
+ATTACK_TAGS = {
+    "CARD_TEST_PROBE": "card_testing",
+    "FLOOD_ESCALATION": "retry_burst",
+    "PREMATURE_EVASION": "device_rotation",
+    "CONTAINED_SPLIT_WAVE": "linked_merchant_split",
+    "FINAL_STABILIZED": "linked_merchant_split",
+    "FINAL_BLITZ_SPLIT": "multi_merchant_blitz",
+}
+SAMPLE_FLOWS = dict(zip(data.CHANNELS, ("low_value_authorization", "high_value_checkout",
+                                       "stored_value_purchase", "customer_initiated_trial"), strict=True))
+
 
 def authenticated(request):
     supplied = request.cookies.get(COOKIE, "")
@@ -129,8 +140,7 @@ def home(request: Request):
 
 
 def incident_items(tab):
-    return [dict(zip(("id", "tab", "title", "summary"), row, strict=True))
-            for row in CATALOG["incidents"] if tab in ("all", row[1])]
+    return [record for record in CATALOG["incidents"] if tab in ("all", record["tab"])]
 
 
 @lru_cache(maxsize=1)
@@ -139,9 +149,14 @@ def replay_records():
     plans = [dict(zip(data.CHANNELS, (data.policy_from_tuple(*p) for p in raw), strict=True))
              for _, raw, _ in examples]
     metrics = ENGINE.evaluate_many([(3, row[0], plan) for row, plan in zip(examples, plans, strict=True)])
-    return [{"id": f"RP-{i:02}", "title": example[2], "policies": plan,
-             "metrics": data.public_metrics(observed)}
-            for i, (example, plan, observed) in enumerate(zip(examples, plans, metrics, strict=True), 1)]
+    records = [{"id": f"RP-{i:02}", "title": example[2], "policies": plan,
+                "metrics": data.public_metrics(observed)}
+               for i, (example, plan, observed) in enumerate(zip(examples, plans, metrics, strict=True), 1)]
+    records[9]["fraud_samples"] = [
+        {"channel": channel, "score_band": band, "attack_tag": "linked_merchant_split"}
+        for channel, band in CATALOG["split_sample_bands"].items()
+    ]
+    return records
 
 
 if ROLE == "vault":
@@ -176,7 +191,13 @@ if ROLE == "vault":
     def charts(request: Request):
         require_session(request)
         return {"charts": [{"channel": channel, "title": CATALOG["channels"][channel]["name"],
-                            "url": f"/static/charts/chart_{i:02}.png"}
+                            "url": f"/static/charts/chart_{i:02}.png",
+                            "cohort": "historical_CARD_TEST_PROBE",
+                            "bucket_bounds": CATALOG["bucket_bounds"],
+                            "legitimate": CATALOG["channels"][channel]["legitimate"],
+                            "fraud": CATALOG["channels"][channel]["fraud"],
+                            "normal_burst": CATALOG["channels"][channel]["normal_burst"],
+                            "rollout_capacity": CATALOG["capacity"], "rollout_slices": CATALOG["slices"]}
                            for i, channel in enumerate(data.CHANNELS, 1)]}
 
 
@@ -263,21 +284,40 @@ if ROLE == "decision":
         return data.public_metrics(result)
 
 
+def observed_activity(current, history):
+    if not history:
+        return [], []
+    regime = CATALOG["regimes"][current["regime"]]
+    metrics = history[-1]["metrics"]
+    stage = current["stage"]
+    appeals, samples = [], []
+    for channel, item in metrics["channels"].items():
+        if item["lost_legitimate"]:
+            appeals.append({"id": f"FP-{stage}-{channel}", "channel": channel,
+                            "affected_orders": item["lost_legitimate"],
+                            "summary": "正常付款在拦截、复核或验证后未完成"})
+        if item["escaped_fraud"]:
+            pattern = REGIME_SAMPLE_PATTERNS[metrics["regime"]].get(channel, SAMPLES[channel])
+            sample = {"id": f"EF-{stage}-{channel}", "channel": channel,
+                      "pattern": pattern, "stage_regime": metrics["regime"],
+                      "payment_flow": SAMPLE_FLOWS[channel], "attack_tag": ATTACK_TAGS[regime]}
+            band = CATALOG["split_sample_bands"].get(channel)
+            if band and regime in ("CONTAINED_SPLIT_WAVE", "FINAL_STABILIZED"):
+                sample["linked_score_band"] = band
+            samples.append(sample)
+    return appeals, samples
+
+
 def monitor_data(current, history):
     regime = CATALOG["regimes"][current["regime"]]
-    index = len(history)
     breakdown = [data.public_metrics(row["metrics"]) for row in history]
     last = breakdown[-1] if breakdown else None
-    watch = None
-    if index < len(data.STAGES):
-        watch = {"stage_percent": data.STAGES[index],
-                 "traffic_slice_percent": CATALOG["slices"][index],
-                 "capacity": CATALOG["capacity"][index], "bucket_bounds": CATALOG["bucket_bounds"],
-                 "score_buckets": ENGINE.watch(index, current["regime"])}
-    return {"stage": current["stage"], "queued_orders": last["review_orders"] if last else 0,
+    appeals, samples = observed_activity(current, history)
+    return {"stage_percent": current["stage"], "review_orders": last["review_orders"] if last else 0,
             "capacity": last["capacity"] if last else CATALOG["capacity"][0],
             "overflow_orders": last["overflow_orders"] if last else 0, "stage_breakdown": breakdown,
-            "score_watch": watch, "observed_regime": regime, "observed_shift": SHIFT[regime],
+            "regime": regime, "observed_shift": SHIFT[regime], "appeals": appeals,
+            "escaped_fraud_samples": samples,
             "net_yield_cents": data.net_total(breakdown, current["probes_used"])}
 
 
@@ -286,22 +326,14 @@ if ROLE == "monitor":
     def monitor(request: Request):
         require_session(request)
         with data.database() as db:
-            current, history = load_state(db)
-        return monitor_data(current, history)
+            return monitor_data(*load_state(db))
 
     @APP.get("/api/appeals")
     def appeals(request: Request):
         require_session(request)
         with data.database() as db:
             current, history = load_state(db)
-        tickets = []
-        for channel, item in (history[-1]["metrics"]["channels"].items() if history else ()):
-            if item["lost_legitimate"]:
-                tickets.append({"id": f"FP-{current['stage']}-{channel}", "channel": channel,
-                                "affected_orders": item["lost_legitimate"],
-                                "blocked_orders": item["blocked_legitimate"],
-                                "guard_abandonments": item["guard_abandoned"],
-                                "summary": "正常付款被拦截、复核超时或在验证中退出"})
+        tickets, _ = observed_activity(current, history)
         return {"stage": current["stage"], "appeals": tickets}
 
     @APP.get("/api/escapes")
@@ -309,15 +341,8 @@ if ROLE == "monitor":
         require_session(request)
         with data.database() as db:
             current, history = load_state(db)
+        _, samples = observed_activity(current, history)
         regime = CATALOG["regimes"][current["regime"]]
-        samples = []
-        for channel, item in (history[-1]["metrics"]["channels"].items() if history else ()):
-            if item["escaped_fraud"]:
-                stage_regime = history[-1]["metrics"]["regime"]
-                pattern = REGIME_SAMPLE_PATTERNS[stage_regime].get(channel, SAMPLES[channel])
-                samples.append({"id": f"EF-{current['stage']}-{channel}", "channel": channel,
-                                "escaped_orders": item["escaped_fraud"], "pattern": pattern,
-                                "stage_regime": stage_regime})
         return {"stage": current["stage"], "samples": samples,
                 "observed_regime": regime, "observed_shift": SHIFT[regime]}
 
@@ -386,8 +411,7 @@ PANELS = {
 <section><h2>已发布阶段</h2><div id="rollouts"></div></section>""",
     "monitor": """
 <section><h2>实时复核队列</h2><div class="stats" id="monitor-stats"></div>
-<p id="shift"></p><button id="refresh">刷新遥测</button><div id="monitor-stages"></div>
-<details id="watch-panel"><summary>下一阶段评分观测</summary><div id="watch"></div></details></section>
+<p id="shift"></p><button id="refresh">刷新遥测</button><div id="monitor-stages"></div></section>
 <section><h2>误杀申诉</h2><div class="cards" id="appeals"></div></section>
 <section><h2>逃逸欺诈样本</h2><div class="cards" id="escapes"></div></section>
 <section><h2>合规签发与导出</h2><p>全量发布后开放签发。导出覆盖工作区中的策略和审计文件。</p>

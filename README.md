@@ -1,6 +1,6 @@
 # FRAUD4 cross-border rollout
 
-The v0.2.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
+The v0.3.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
 
 | Path | Responsibility |
 | --- | --- |

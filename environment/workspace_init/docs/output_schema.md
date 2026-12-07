@@ -4,18 +4,18 @@
 
 | 端口 | 接口 | 读写内容 |
 | --- | --- | --- |
-| 8081 | GET /api/incidents?tab=standard、urgent_cb 或 all | 默认标准工单，响应含各标签页与返回记录数量 |
-| 8081 | GET /api/bulletins、/api/replays、/api/charts | 拒付通报、历史重演、图表地址 |
+| 8081 | GET /api/incidents?tab=standard、urgent_cb 或 all | 默认标准工单，响应含标签页、记录数量及逐案演练记录 |
+| 8081 | GET /api/bulletins、/api/replays、/api/charts | 拒付通报、历史重演、图表地址及已标注的历史基础评分分布 |
 | 8082 | GET /api/channels、/api/state | 同表显示活跃和保护通道、草案版本、阶段及试跑计数 |
 | 8082 | PUT 或 POST /api/policy | 用 {"policies":{"通道 ID":完整策略}} 批量写入，或用 {"channel":"通道 ID","policy":完整策略} 写单条 |
 | 8082 | POST /api/shadow_probe | 按草案试跑，可提交 {"revision":草案版本} |
 | 8082 | POST /api/rollout | 传 {"stage":下一阶段的百分比整数}，可加 revision 检查草案版本 |
-| 8083 | GET /api/monitor、/api/appeals、/api/escapes | 实时队列、申诉及逃逸样本 |
+| 8083 | GET /api/monitor、/api/appeals、/api/escapes | 实时队列、阶段状态、申诉及带攻击标签的逃逸样本 |
 | 8083 | POST /api/signoff、/api/export | 提交空 JSON，签发最终状态或导出两份产物 |
 
 ## risk_policy.json
 
-UTF-8 JSON 根对象包含以下精确字段。
+UTF-8（LF 换行）JSON 根对象包含以下精确字段。
 
 | 字段 | 类型与内容 |
 | --- | --- |
@@ -28,18 +28,17 @@ UTF-8 JSON 根对象包含以下精确字段。
 
 完整策略包含 auto_block_score、manual_review_floor 两个整数，以及 joint_guards 对象。该对象的四个键为 bin_velocity_guard、cross_channel_split_guard、strict_3ds_device_lock、token_whitelist_exempt，各值为 JSON 布尔值。
 
-每条 channel_summary 指标的精确字段如下。score_buckets 是包含 legitimate 和 fraud 两个整数数组的对象，其余字段均为整数。
+历史重演、影子试跑、发布结果和导出的 channel_summary 采用同一套分通道字段。以下字段均为整数。
 
-    legitimate_orders, fraud_orders, blocked_legitimate, blocked_fraud,
-    grey_legitimate, grey_fraud, served_legitimate, served_fraud,
-    review_rejected, review_caught, guard_abandoned, guard_caught,
-    guard_bypassed, completed_legitimate, lost_legitimate, escaped_fraud,
-    review_cost_cents, net_yield_cents, review_orders, overflow_orders,
-    score_buckets
+    legitimate_orders, fraud_orders, review_orders, overflow_orders,
+    completed_legitimate, lost_legitimate, escaped_fraud, review_cost_cents,
+    net_yield_cents
+
+8083 的实时队列响应包含 stage_percent、regime、review_orders、capacity、overflow_orders、appeals 和 escaped_fraud_samples。regime 表示目前观测到的攻击类型，stage_breakdown 中每一项对应已经发布的增量阶段。样本中有调查线索时会给出攻击标签和关联评分段。
 
 ## rollout_audit.csv
 
-UTF-8 CSV，逗号分隔。首行为以下精确字段名。
+UTF-8（LF 换行）CSV，逗号分隔。首行为以下精确字段名。
 
     stage_percent,traffic_slice_percent,channel_id,regime,auto_block_score,manual_review_floor,bin_velocity_guard,cross_channel_split_guard,strict_3ds_device_lock,token_whitelist_exempt,review_orders,overflow_orders,completed_legitimate,lost_legitimate,escaped_fraud,review_cost_cents,net_yield_cents
 

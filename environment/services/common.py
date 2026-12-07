@@ -33,10 +33,8 @@ CSV_HEADER = ("stage_percent", "traffic_slice_percent", "channel_id", "regime",
 QUEUE_KEYS = ("review_orders", "capacity", "overflow_orders", "review_cost_cents",
               "congestion_cost_cents", "overflow_loss_cents", "net_yield_cents")
 CHANNEL_KEYS = (
-    "legitimate_orders", "fraud_orders", "blocked_legitimate", "blocked_fraud",
-    "grey_legitimate", "grey_fraud", "served_legitimate", "served_fraud",
-    "review_rejected", "review_caught", "guard_abandoned", "guard_caught",
-    "guard_bypassed", "completed_legitimate", "lost_legitimate", "escaped_fraud",
+    "legitimate_orders", "fraud_orders", "review_orders", "overflow_orders",
+    "completed_legitimate", "lost_legitimate", "escaped_fraud",
     "review_cost_cents", "net_yield_cents",
 )
 SCHEMA_VERSION = "FRAUD4-db-1"
@@ -98,9 +96,9 @@ class Engine:
         self.catalog = catalog
         self.path = path
         try:
-            config = ["F4V2"]
+            config = ["F4V3"]
             for portion, capacity in zip([*catalog["slices"], 100],
-                                         [*catalog["capacity"], 600], strict=True):
+                                         [*catalog["capacity"], catalog["replay_capacity"]], strict=True):
                 config.extend((portion, capacity))
             for channel in CHANNELS:
                 c = catalog["channels"][channel]
@@ -114,7 +112,7 @@ class Engine:
                 config.extend(c[key] for key in ("double_friction", "renewal_cliff",
                                                 "split_synergy", "token_bypass",
                                                 "base_friction", "wave_split_rate"))
-                config.append(c.get("micro_token_relief", 0))
+                config.extend(c.get(key, 0) for key in ("token_relief", "split_bundle_rate"))
             for regime in range(1, len(catalog["regimes"])):
                 for channel in CHANNELS:
                     config.extend(catalog["wave_additions"][str(regime)][channel])
@@ -151,18 +149,13 @@ class Engine:
             header = lines[i]
             channels = lines[i + 1:i + 5]
             if len(header) != 8 or not 0 <= header[0] < len(names) or any(
-                len(row) != 24 + len(CHANNEL_KEYS) for row in channels
+                len(row) != len(CHANNEL_KEYS) for row in channels
             ):
                 raise InfraError("Malformed FRAUD4 result")
             stage, regime, _ = items[i // 5]
             queue = dict(zip(QUEUE_KEYS, header[1:], strict=True))
-            details = {}
-            for name, row in zip(CHANNELS, channels, strict=True):
-                c = dict(zip(CHANNEL_KEYS, row[24:], strict=True))
-                c["review_orders"] = c["grey_legitimate"] + c["grey_fraud"]
-                c["overflow_orders"] = c["review_orders"] - c["served_legitimate"] - c["served_fraud"]
-                c["score_buckets"] = {"legitimate": row[:12], "fraud": row[12:24]}
-                details[name] = c
+            details = {name: dict(zip(CHANNEL_KEYS, row, strict=True))
+                       for name, row in zip(CHANNELS, channels, strict=True)}
             if (sum(c["review_orders"] for c in details.values()) != queue["review_orders"]
                 or sum(c["overflow_orders"] for c in details.values()) != queue["overflow_orders"]
                 or sum(c["review_cost_cents"] for c in details.values()) != queue["review_cost_cents"]
@@ -178,14 +171,6 @@ class Engine:
 
     def evaluate(self, stage, regime, plan):
         return self.evaluate_many([(stage, regime, plan)])[0]
-
-    def watch(self, stage, regime):
-        lines = self._run([f"W {stage} {regime}"])
-        if len(lines) != 4 or any(len(row) != 24 for row in lines):
-            raise InfraError("Malformed FRAUD4 score watch")
-        return {channel: {"legitimate": row[:12], "fraud": row[12:]}
-                for channel, row in zip(CHANNELS, lines, strict=True)}
-
 
 @contextmanager
 def database(path=DB_PATH, *, write=False, create=False):
@@ -296,8 +281,10 @@ def rollout(db, engine, stage, revision=None):
 
 
 def public_metrics(metrics):
-    # The prospective outcome is released as an observed shift after commitment.
-    return {key: value for key, value in metrics.items() if key != "next_regime"}
+    summary = {key: metrics[key] for key in ("regime", "stage_percent", "traffic_slice_percent", *QUEUE_KEYS)}
+    summary["channels"] = {name: {key: values[key] for key in CHANNEL_KEYS}
+                           for name, values in metrics["channels"].items()}
+    return summary
 
 
 def signoff_snapshot(stage_row, metrics):
@@ -324,7 +311,7 @@ def artifact_values(history, metrics, current):
     latest = history[-1]
     doc = {"schema_version": "1.0", "stage_percent": latest["stage"],
            "policies": latest["policy"], "protected_channel": current["vip"],
-           "channel_summary": metrics[-1]["channels"],
+           "channel_summary": public_metrics(metrics[-1])["channels"],
            "net_yield_cents": net_total(metrics, current["probes_used"])}
     csv_rows = []
     for row, item in zip(history, metrics, strict=True):

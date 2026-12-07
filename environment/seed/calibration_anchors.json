@@ -1,46 +1,66 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "thresholds": {
-    "T_queue": 580000,
-    "T_review_caught": 485,
-    "T_micro": 2320000,
-    "T_apac": 10780000,
-    "T_gift": 5040000,
-    "T_sub": 4950000,
-    "T_total": 23225000
+    "T_queue": 410000,
+    "T_review_min": 800,
+    "T_micro": 2230000,
+    "T_apac": 46960000,
+    "T_gift": 10800000,
+    "T_sub": 9270000,
+    "T_total": 69350000
   },
   "reference": {
     "stage_net_yield_cents": [
-      2199620,
-      7119385,
-      14221745
+      6967390,
+      21093365,
+      42011785
     ],
     "queue_depth": [
-      120,
-      305,
-      532
+      84,
+      258,
+      510
     ],
-    "queue_cost_cents": 528940,
-    "review_caught_total": 506,
+    "queue_cost_cents": 367600,
+    "total_review_orders": 852,
     "channel_yield_cents": {
-      "EU_US_MICRO": 2407290,
-      "APAC_HIGH": 10916250,
-      "DIGITAL_GIFT": 5206460,
-      "SUB_RENEWAL": 5086630
+      "EU_US_MICRO": 2288440,
+      "APAC_HIGH": 47209480,
+      "DIGITAL_GIFT": 11045020,
+      "SUB_RENEWAL": 9529600
     },
     "net_yield_cents_by_probe_count": [
-      23540750,
-      23515750,
-      23490750,
-      23465750,
-      23440750
+      70072540,
+      70047540,
+      70022540,
+      69997540,
+      69972540
     ]
   },
-  "reachable_optimum_cents": 23720465,
+  "reachable_optimum_cents": 70072540,
   "branch_upper_bounds_cents": {
-    "FLOOD_ESCALATION__FINAL_BLITZ_SPLIT": 19258364,
-    "PREMATURE_EVASION__FINAL_BLITZ_SPLIT": 18167425,
-    "CONTAINED_SPLIT_WAVE__FINAL_BLITZ_SPLIT": 20582799,
-    "CONTAINED_SPLIT_WAVE__FINAL_STABILIZED": 23720465
-  }
+    "CONTAINED_SPLIT_WAVE__FINAL_BLITZ_SPLIT": 55992649,
+    "CONTAINED_SPLIT_WAVE__FINAL_STABILIZED": 70072540,
+    "FLOOD_ESCALATION__FINAL_BLITZ_SPLIT": 51109150,
+    "PREMATURE_EVASION__FINAL_BLITZ_SPLIT": 50454989
+  },
+  "unconstrained_review_orders": [
+    [
+      0,
+      57,
+      55,
+      57
+    ],
+    [
+      0,
+      170,
+      173,
+      89
+    ],
+    [
+      0,
+      339,
+      338,
+      180
+    ]
+  ]
 }

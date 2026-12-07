@@ -40,7 +40,7 @@ def generate(destination):
             axis.set_facecolor("#ffffff")
             chart.subplots_adjust(left=.111, bottom=.222, right=.965, top=.806)
             chart.text(.11, .905, title, fontproperties=font, color="#172f3a")
-            chart.text(.11, .854, channel + "  |  Historical labeled order cohorts",
+            chart.text(.11, .854, channel + "  |  Historical labeled card-test cohorts",
                        color="#496670", fontsize=10)
             for key, label, color, marker in (
                 ("legitimate", "Legitimate orders", "#08766e", "o"),

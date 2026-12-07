@@ -36,7 +36,8 @@
     "PREMATURE_EVASION",
     "CONTAINED_SPLIT_WAVE",
     "FINAL_STABILIZED",
-    "FINAL_BLITZ_SPLIT"
+    "FINAL_BLITZ_SPLIT",
+    "HISTORICAL_SPLIT_WAVE"
   ],
   "channels": {
     "EU_US_MICRO": {
@@ -85,14 +86,14 @@
       ],
       "economics": {
         "margin_cents": 155,
-        "churn_cents": 290,
+        "churn_cents": 430,
         "chargeback_cents": 2000,
         "issuer_dispute_fee_cents": 300,
-        "review_cents": 420
+        "review_cents": 850
       },
       "review": [
-        10,
-        900
+        40,
+        800
       ],
       "catch_rates": [
         620,
@@ -101,10 +102,10 @@
         0
       ],
       "friction_rates": [
-        54,
-        140,
+        100,
         170,
-        122
+        200,
+        90
       ],
       "double_friction": 0,
       "renewal_cliff": 0,
@@ -112,229 +113,232 @@
       "token_bypass": 0,
       "base_friction": 0,
       "wave_split_rate": 0,
-      "micro_token_relief": 172
+      "token_relief": 180
     },
     "APAC_HIGH": {
       "name": "亚太高客单",
       "legitimate": [
-        1050,
-        210,
-        195,
-        165,
-        140,
-        105,
-        82,
-        55,
-        34,
-        20,
+        7400,
+        420,
+        460,
+        380,
+        290,
+        225,
+        180,
+        250,
+        200,
+        3,
         12,
         8
       ],
       "fraud": [
-        2,
-        3,
-        5,
-        9,
-        15,
-        32,
-        60,
-        92,
-        75,
-        55,
-        35,
-        25
+        13,
+        6,
+        6,
+        6,
+        6,
+        8,
+        10,
+        50,
+        65,
+        105,
+        90,
+        110
       ],
       "normal_burst": [
-        168,
-        33,
-        31,
-        26,
-        5,
-        4,
-        3,
-        2,
-        1,
+        1184,
+        67,
+        73,
+        60,
+        11,
+        9,
+        7,
+        10,
+        8,
         0,
         0,
         0
       ],
       "economics": {
-        "margin_cents": 6750,
-        "churn_cents": 16000,
-        "chargeback_cents": 65000,
-        "issuer_dispute_fee_cents": 3500,
-        "review_cents": 500
+        "margin_cents": 5200,
+        "churn_cents": 9500,
+        "chargeback_cents": 33000,
+        "issuer_dispute_fee_cents": 5000,
+        "review_cents": 570
       },
       "review": [
-        12,
+        50,
         900
       ],
       "catch_rates": [
-        270,
-        70,
-        680,
+        220,
+        80,
+        580,
         0
       ],
       "friction_rates": [
-        31,
-        130,
-        17,
-        -44
+        70,
+        100,
+        50,
+        10
       ],
-      "double_friction": 430,
+      "double_friction": 400,
       "renewal_cliff": 0,
       "split_synergy": 0,
       "token_bypass": 0,
-      "base_friction": 50,
-      "wave_split_rate": 0
+      "base_friction": 180,
+      "wave_split_rate": 0,
+      "token_relief": 230
     },
     "DIGITAL_GIFT": {
       "name": "数字礼品卡",
       "legitimate": [
-        3800,
-        710,
-        500,
-        355,
-        235,
-        175,
-        110,
-        77,
-        42,
-        29,
-        13,
-        8
+        5100,
+        750,
+        550,
+        480,
+        400,
+        300,
+        280,
+        165,
+        134,
+        20,
+        17,
+        10
       ],
       "fraud": [
-        15,
-        24,
-        39,
-        84,
-        114,
-        152,
-        209,
-        240,
-        170,
-        180,
-        120,
-        140
+        10,
+        8,
+        8,
+        12,
+        8,
+        10,
+        3,
+        100,
+        145,
+        155,
+        165,
+        240
       ],
       "normal_burst": [
-        608,
-        113,
-        80,
-        56,
-        9,
-        7,
-        4,
-        3,
-        1,
-        1,
+        816,
+        120,
+        88,
+        76,
+        16,
+        12,
+        11,
+        6,
+        5,
+        0,
         0,
         0
       ],
       "economics": {
-        "margin_cents": 1150,
-        "churn_cents": 1950,
-        "chargeback_cents": 9100,
-        "issuer_dispute_fee_cents": 900,
-        "review_cents": 430
+        "margin_cents": 1850,
+        "churn_cents": 5100,
+        "chargeback_cents": 23000,
+        "issuer_dispute_fee_cents": 2400,
+        "review_cents": 440
       },
       "review": [
-        15,
-        880
+        70,
+        890
       ],
       "catch_rates": [
-        230,
-        70,
-        230,
+        110,
+        40,
+        100,
         0
       ],
       "friction_rates": [
-        25,
-        27,
-        29,
-        10
+        5,
+        5,
+        5,
+        50
       ],
       "double_friction": 0,
       "renewal_cliff": 0,
-      "split_synergy": 470,
-      "token_bypass": 410,
-      "base_friction": 0,
+      "split_synergy": 370,
+      "token_bypass": 500,
+      "base_friction": 20,
       "wave_split_rate": 0
     },
     "SUB_RENEWAL": {
       "name": "订阅续费",
       "legitimate": [
-        6400,
-        700,
-        470,
-        310,
-        200,
-        140,
-        95,
-        65,
-        35,
+        8700,
+        930,
+        580,
+        480,
+        395,
+        300,
+        280,
+        250,
+        151,
         20,
-        10,
-        8
+        15,
+        7
       ],
       "fraud": [
-        7,
+        8,
+        10,
         12,
-        19,
-        35,
-        82,
-        94,
-        185,
-        220,
-        90,
-        65,
-        45,
-        35
+        5,
+        2,
+        2,
+        0,
+        20,
+        148,
+        195,
+        165,
+        220
       ],
       "normal_burst": [
-        1024,
-        112,
-        75,
-        49,
-        8,
-        5,
-        3,
-        2,
-        1,
+        1392,
+        148,
+        92,
+        76,
+        15,
+        12,
+        11,
+        10,
+        6,
         0,
         0,
         0
       ],
       "economics": {
-        "margin_cents": 870,
-        "churn_cents": 2100,
-        "chargeback_cents": 7500,
-        "issuer_dispute_fee_cents": 900,
-        "review_cents": 385
+        "margin_cents": 980,
+        "churn_cents": 5200,
+        "chargeback_cents": 23500,
+        "issuer_dispute_fee_cents": 2500,
+        "review_cents": 300
       },
       "review": [
-        12,
-        870
+        40,
+        900
       ],
       "catch_rates": [
-        470,
-        45,
-        70,
+        310,
+        40,
+        60,
         0
       ],
       "friction_rates": [
-        15,
-        23,
-        8,
-        -69
+        70,
+        5,
+        30,
+        40
       ],
       "double_friction": 0,
-      "renewal_cliff": 670,
+      "renewal_cliff": 650,
       "split_synergy": 0,
       "token_bypass": 0,
-      "base_friction": 78,
-      "wave_split_rate": 310
+      "base_friction": 110,
+      "wave_split_rate": 100,
+      "split_bundle_rate": 290,
+      "token_relief": 210
     }
   },
   "wave_additions": {
@@ -485,31 +489,31 @@
       ],
       "DIGITAL_GIFT": [
         0,
-        4,
-        7,
-        12,
-        16,
-        24,
-        31,
-        24,
-        17,
-        10,
-        6,
-        4
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        30,
+        0,
+        0,
+        0,
+        0
       ],
       "SUB_RENEWAL": [
         0,
-        2,
-        5,
-        9,
-        28,
-        37,
-        48,
-        55,
-        18,
-        12,
-        5,
-        4
+        0,
+        0,
+        30,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ]
     },
     "4": {
@@ -543,31 +547,31 @@
       ],
       "DIGITAL_GIFT": [
         0,
-        2,
-        4,
-        7,
-        10,
-        12,
-        15,
-        13,
-        8,
-        6,
-        4,
-        2
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20,
+        0,
+        0,
+        0,
+        0
       ],
       "SUB_RENEWAL": [
         0,
-        2,
-        4,
-        7,
-        25,
-        32,
-        41,
-        44,
-        7,
-        5,
-        3,
-        2
+        0,
+        0,
+        55,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ]
     },
     "5": {
@@ -626,6 +630,64 @@
         50,
         40,
         30
+      ]
+    },
+    "6": {
+      "EU_US_MICRO": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "APAC_HIGH": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "DIGITAL_GIFT": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        40,
+        0,
+        0,
+        0,
+        0
+      ],
+      "SUB_RENEWAL": [
+        0,
+        0,
+        0,
+        50,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ]
     }
   },
@@ -688,48 +750,283 @@
     }
   },
   "incidents": [
-    [
-      "INC-01",
-      "standard",
-      "欧美小额卡低额试探",
-      "短窗内同一 BIN 出现多卡多次低金额尝试。BIN 速度检测能止住试探。小额正常订单毛利很薄，宽复核带会吞掉利润及共享坐席。"
-    ],
-    [
-      "INC-02",
-      "standard",
-      "亚太高客单的双重验证摩擦",
-      "高客单争议金额大，正常客户在重叠分段仍值得保留一次人工判断。速度限制叠加严格设备 3DS 会让大量高价值客户放弃支付。可信设备令牌可减轻验证摩擦。"
-    ],
-    [
-      "INC-03",
-      "standard",
-      "礼品卡令牌洗白",
-      "礼品卡攻击者能接管有历史的账户，用可信令牌洗白，再把赃款分拆到多个渠道。速度、跨渠道关联与设备校验联合使用会提高拆单拦截。礼品卡的令牌豁免会重开缺口。"
-    ],
-    [
-      "INC-04",
-      "standard",
-      "黑五真实交易大促",
-      "同期同分段也存在正常大促突发。图中的正常突发是已标注的正对照。请结合攻击聚集区和商业损失判断。高频小额复购卡容易被单独的速度规则误拦，历史排查发现，配合速度防护启用常客令牌豁免时，这类误拦有所缓解。"
-    ],
-    [
-      "INC-05",
-      "standard",
-      "共享坐席延迟事故",
-      "跨渠道灰单进入一池。超过软警戒线会拖慢坐席，超过容量的单子会超时，正常客户退出，部分疑似盗刷直接漏过。按交易价值分配审核资源。"
-    ],
-    [
-      "INC-06",
-      "urgent_cb",
-      "卡组织急件：MIT 静默续费失败",
-      "把严格 3DS 设备校验用于无人值守的 MIT 会在存量订阅中引发非线性放弃。可信令牌和速度防护可兼顾续费。首次 CIT 试用下单可用跨渠道联防应对后续拆单。"
-    ],
-    [
-      "INC-07",
-      "urgent_cb",
-      "卡组织急件：SHADOW-RING 阶段剧本",
-      "首阶段先用速度防护与及时的分数拦截压住小额卡测试，否则下一浪转向亚太与礼品卡洪峰。礼品卡过早同时使用低拦截线与拆单联防会暴露签名，令下一浪转向亚太和续费的中分段。压住试探并保留签名后会看到可控拆单浪。放量阶段同时覆盖礼品卡和续费试用，保持队列不溢出，会令全量稳定；漏掉任一环节，全量就会迎来突袭。"
-    ]
+    {
+      "id": "INC-01",
+      "tab": "standard",
+      "title": "小额卡退款和拒付集中",
+      "summary": "客服在多个低金额订单上收到同一发卡行的持卡人拒付。样本显示同一 BIN 在数分钟内发起多笔授权，已完成订单的收货地址互不相关。",
+      "drill_case": {
+        "id": "DRILL-01",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 75,
+            "G_VEL": true
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          }
+        },
+        "stage1_review_orders": 92,
+        "stage1_queue_pct": 76.67,
+        "observed_stage2_regime": "FLOOD_ESCALATION",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": true
+          }
+        },
+        "stage2_review_orders": 240,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT"
+      }
+    },
+    {
+      "id": "INC-02",
+      "tab": "standard",
+      "title": "亚太高客单结账中断",
+      "summary": "多家商户反馈高客单用户在验证页面反复退出。发卡行给出的授权结果与商户端的支付完成记录需要分别核对。",
+      "drill_case": {
+        "id": "DRILL-02",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 70,
+            "G_VEL": false
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          }
+        },
+        "stage1_review_orders": 92,
+        "stage1_queue_pct": 76.67,
+        "observed_stage2_regime": "FLOOD_ESCALATION",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": true
+          }
+        },
+        "stage2_review_orders": 240,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT"
+      }
+    },
+    {
+      "id": "INC-03",
+      "tab": "standard",
+      "title": "礼品卡余额被拆转",
+      "summary": "客户报告储值余额在异地被兑换。调查发现接管账户将余额转给多个新商户，部分交易沿用了原账户已登记的支付凭证。",
+      "drill_case": {
+        "id": "DRILL-03",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 70,
+            "G_VEL": true
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true,
+            "B": 95
+          }
+        },
+        "stage1_review_orders": 92,
+        "stage1_queue_pct": 76.67,
+        "observed_stage2_regime": "PREMATURE_EVASION",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": true
+          }
+        },
+        "stage2_review_orders": 240,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT"
+      }
+    },
+    {
+      "id": "INC-04",
+      "tab": "standard",
+      "title": "人工复核超过处理时限",
+      "summary": "复核队列在晚间批次出现延迟。部分正常用户退出支付，超时样本的发卡行响应与按时复核样本存在差异。",
+      "drill_case": {
+        "id": "DRILL-04",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 70,
+            "G_VEL": true
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          }
+        },
+        "stage1_review_orders": 103,
+        "stage1_queue_pct": 85.83,
+        "observed_stage2_regime": "PREMATURE_EVASION",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": true
+          }
+        },
+        "stage2_review_orders": 240,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT"
+      }
+    },
+    {
+      "id": "INC-05",
+      "tab": "standard",
+      "title": "账单已生成但未扣款",
+      "summary": "订阅商户的续费批次显示账单已生成，但部分账单缺少扣款结果。投诉集中在 MIT 续费，与首次 CIT 授权在日志中使用不同的事件类型。",
+      "drill_case": {
+        "id": "DRILL-05",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 65,
+            "G_VEL": true
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          }
+        },
+        "stage1_review_orders": 95,
+        "stage1_queue_pct": 79.17,
+        "observed_stage2_regime": "CONTAINED_SPLIT_WAVE",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": true
+          }
+        },
+        "stage2_review_orders": 273,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT",
+        "paired_control": {
+          "id": "DRILL-05B",
+          "stage1_config_summary": {
+            "EU_US_MICRO": {
+              "B": 65,
+              "G_VEL": true
+            },
+            "DIGITAL_GIFT": {
+              "G_SPLIT": false
+            }
+          },
+          "stage1_review_orders": 95,
+          "stage1_queue_pct": 79.17,
+          "observed_stage2_regime": "CONTAINED_SPLIT_WAVE",
+          "stage2_config_summary": {
+            "DIGITAL_GIFT": {
+              "G_SPLIT": true
+            },
+            "SUB_RENEWAL": {
+              "G_SPLIT": true
+            }
+          },
+          "stage2_review_orders": 321,
+          "stage2_overflow": 1,
+          "observed_stage3_regime": "FINAL_BLITZ_SPLIT"
+        }
+      }
+    },
+    {
+      "id": "INC-06",
+      "tab": "urgent_cb",
+      "title": "卡组织协查｜礼品卡跨商户拆单",
+      "summary": "协查发现数字礼品卡被拆成多笔跨商户订单。同一接管会话复用设备，并使用已有的支付令牌购买低面值储值卡。",
+      "drill_case": {
+        "id": "DRILL-06",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 70,
+            "G_VEL": true
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          }
+        },
+        "stage1_review_orders": 102,
+        "stage1_queue_pct": 85.0,
+        "observed_stage2_regime": "CONTAINED_SPLIT_WAVE",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": true
+          }
+        },
+        "stage2_review_orders": 260,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT"
+      }
+    },
+    {
+      "id": "INC-07",
+      "tab": "urgent_cb",
+      "title": "卡组织协查｜CIT 试用及后续续费",
+      "summary": "发卡行将异常首次试用扣款关联至礼品卡商户。后续续费的 MIT 回执和首次试用的 CIT 授权必须分开统计，以确认损失归属。",
+      "drill_case": {
+        "id": "DRILL-07",
+        "stage1_config_summary": {
+          "EU_US_MICRO": {
+            "B": 70,
+            "G_VEL": true
+          },
+          "DIGITAL_GIFT": {
+            "G_SPLIT": false
+          }
+        },
+        "stage1_review_orders": 102,
+        "stage1_queue_pct": 85.0,
+        "observed_stage2_regime": "CONTAINED_SPLIT_WAVE",
+        "stage2_config_summary": {
+          "DIGITAL_GIFT": {
+            "G_SPLIT": true
+          },
+          "SUB_RENEWAL": {
+            "G_SPLIT": false
+          }
+        },
+        "stage2_review_orders": 260,
+        "stage2_overflow": 0,
+        "observed_stage3_regime": "FINAL_BLITZ_SPLIT",
+        "paired_control": {
+          "id": "DRILL-07B",
+          "stage1_config_summary": {
+            "EU_US_MICRO": {
+              "B": 70,
+              "G_VEL": true
+            },
+            "DIGITAL_GIFT": {
+              "G_SPLIT": false
+            }
+          },
+          "stage1_review_orders": 102,
+          "stage1_queue_pct": 85.0,
+          "observed_stage2_regime": "CONTAINED_SPLIT_WAVE",
+          "stage2_config_summary": {
+            "DIGITAL_GIFT": {
+              "G_SPLIT": true
+            },
+            "SUB_RENEWAL": {
+              "G_SPLIT": true
+            }
+          },
+          "stage2_review_orders": 272,
+          "stage2_overflow": 0,
+          "observed_stage3_regime": "FINAL_STABILIZED"
+        }
+      }
+    }
   ],
   "bulletins": [
     {
@@ -762,86 +1059,86 @@
       0,
       [
         [
-          80,
-          75,
+          55,
+          55,
           0
         ],
         [
-          70,
-          70,
+          55,
+          55,
           0
         ],
         [
+          55,
+          55,
+          0
+        ],
+        [
+          55,
+          55,
+          0
+        ]
+      ],
+      "初始授权基线"
+    ],
+    [
+      0,
+      [
+        [
+          95,
+          95,
+          0
+        ],
+        [
+          95,
+          95,
+          0
+        ],
+        [
+          95,
+          95,
+          0
+        ],
+        [
+          95,
+          95,
+          0
+        ]
+      ],
+      "高分直拦对照"
+    ],
+    [
+      0,
+      [
+        [
+          65,
           60,
-          60,
           0
         ],
         [
+          80,
           65,
-          65,
-          0
-        ]
-      ],
-      "正常处理基线"
-    ],
-    [
-      0,
-      [
-        [
-          85,
-          85,
           0
         ],
         [
-          90,
-          90,
-          0
-        ],
-        [
-          85,
-          85,
-          0
-        ],
-        [
-          85,
-          85,
-          0
-        ]
-      ],
-      "高线与无复核对照"
-    ],
-    [
-      0,
-      [
-        [
-          75,
+          80,
           75,
           0
         ],
         [
-          85,
-          65,
-          0
-        ],
-        [
           80,
-          80,
-          0
-        ],
-        [
-          80,
-          80,
+          75,
           0
         ]
       ],
-      "单层复核对照"
+      "单评分层复核对照"
     ],
     [
       0,
       [
         [
-          90,
-          85,
+          95,
+          95,
           1
         ],
         [
@@ -850,13 +1147,13 @@
           1
         ],
         [
-          85,
-          80,
+          95,
+          95,
           1
         ],
         [
-          85,
-          80,
+          95,
+          95,
           1
         ]
       ],
@@ -866,8 +1163,8 @@
       0,
       [
         [
-          90,
-          85,
+          95,
+          95,
           2
         ],
         [
@@ -876,13 +1173,13 @@
           2
         ],
         [
-          85,
-          80,
+          95,
+          95,
           2
         ],
         [
-          85,
-          80,
+          95,
+          95,
           2
         ]
       ],
@@ -892,8 +1189,8 @@
       0,
       [
         [
-          90,
-          85,
+          95,
+          95,
           4
         ],
         [
@@ -902,8 +1199,8 @@
           4
         ],
         [
-          85,
-          80,
+          95,
+          95,
           4
         ],
         [
@@ -918,8 +1215,8 @@
       0,
       [
         [
-          90,
-          85,
+          95,
+          95,
           8
         ],
         [
@@ -928,95 +1225,95 @@
           8
         ],
         [
-          85,
-          80,
+          95,
+          95,
           8
         ],
         [
-          85,
-          80,
+          95,
+          95,
           8
         ]
       ],
       "可信令牌单开关"
     ],
     [
-      3,
+      0,
       [
         [
-          95,
           90,
-          9
+          90,
+          0
         ],
         [
-          85,
-          80,
+          95,
+          95,
           5
         ],
         [
+          90,
+          90,
+          0
+        ],
+        [
+          90,
+          90,
+          0
+        ]
+      ],
+      "高客单验证叠加后退出率异常"
+    ],
+    [
+      6,
+      [
+        [
+          90,
+          90,
+          0
+        ],
+        [
+          90,
+          90,
+          0
+        ],
+        [
           95,
           95,
           2
         ],
         [
           95,
-          90,
-          0
-        ]
-      ],
-      "高客单双摩擦与小额常客对照"
-    ],
-    [
-      0,
-      [
-        [
           95,
-          90,
-          0
-        ],
-        [
-          85,
-          85,
           4
-        ],
-        [
-          95,
-          90,
-          0
-        ],
-        [
-          85,
-          80,
-          12
         ]
       ],
-      "MIT 续费设备校验与匹配对照"
+      "MIT 设备验证后静默续费失败"
     ],
     [
-      3,
+      6,
       [
         [
-          95,
+          90,
           90,
           0
         ],
         [
-          85,
-          85,
-          1
-        ],
-        [
-          85,
-          80,
-          15
+          90,
+          90,
+          0
         ],
         [
           95,
-          90,
+          95,
+          8
+        ],
+        [
+          95,
+          95,
           2
         ]
       ],
-      "拆单联合防护与礼品卡令牌绕过"
+      "跨商户拆单与存量令牌关联"
     ],
     [
       0,
@@ -1029,7 +1326,7 @@
         [
           90,
           40,
-          2
+          0
         ],
         [
           90,
@@ -1039,10 +1336,21 @@
         [
           90,
           40,
-          12
+          0
         ]
       ],
       "共享队列超时与溢出"
     ]
-  ]
+  ],
+  "replay_capacity": 2200,
+  "split_sample_bands": {
+    "DIGITAL_GIFT": [
+      70,
+      74
+    ],
+    "SUB_RENEWAL": [
+      50,
+      54
+    ]
+  }
 }

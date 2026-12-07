@@ -68,9 +68,9 @@ function table(headers, rows) {
     return div;
 }
 function metricsTable(metrics) {
-    return table(["通道", "正常成交", "正常流失", "逃逸欺诈", "灰单", "溢出", "净收益"],
-        Object.entries(metrics.channels).map(([id, x]) => [id, x.completed_legitimate,
-            x.lost_legitimate, x.escaped_fraud, x.review_orders, x.overflow_orders, money(x.net_yield_cents)]));
+    return table(["通道", "正常订单", "欺诈订单", "正常成交", "正常流失", "逃逸欺诈", "灰单", "溢出", "复核费用", "净收益"],
+        Object.entries(metrics.channels).map(([id, x]) => [id, x.legitimate_orders, x.fraud_orders, x.completed_legitimate,
+            x.lost_legitimate, x.escaped_fraud, x.review_orders, x.overflow_orders, money(x.review_cost_cents), money(x.net_yield_cents)]));
 }
 function details(title, content) {
     const panel = node("details");
@@ -85,8 +85,11 @@ async function vault() {
     async function incidents(tab) {
         const response = await api("/api/incidents?tab=" + tab);
         element("incident-count").textContent = "共 " + response.total_count + " 起 · 当前 " + response.returned + " 起";
-        element("incidents").replaceChildren(...response.incidents.map(
-            (x) => card(x.id, x.title, x.summary)));
+        element("incidents").replaceChildren(...response.incidents.map((x) => {
+            const item = card(x.id, x.title, x.summary);
+            item.append(details(x.drill_case.id + " · 历史演练", node("pre", JSON.stringify(x.drill_case, null, 2))));
+            return item;
+        }));
         for (const button of element("tabs").querySelectorAll("button")) {
             button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
         }
@@ -117,6 +120,10 @@ async function vault() {
                 Object.entries(x.policies).map(([id, p]) => [id, p.auto_block_score, p.manual_review_floor,
                     guards.filter((g) => p.joint_guards[g]).join(", ") || "—"])),
             details("完整结果", node("pre", JSON.stringify(x.metrics, null, 2))));
+        if (x.fraud_samples) {
+            body.append(table(["关联样本", "评分分段", "攻击标签"],
+                x.fraud_samples.map((sample) => [sample.channel, sample.score_band.join("–"), sample.attack_tag])));
+        }
         return details(x.id + " · " + x.title + " · " + money(x.metrics.net_yield_cents), body);
     }));
 }
@@ -217,30 +224,22 @@ async function decision() {
 }
 async function monitor() {
     async function refresh() {
-        const [x, appeals, escapes] = await Promise.all(
-            [api("/api/monitor"), api("/api/appeals"), api("/api/escapes")]);
-        statistics(element("monitor-stats"), [["已上线", x.stage + "%"],
-            ["灰单", x.queued_orders + " / " + x.capacity], ["溢出", x.overflow_orders],
+        const x = await api("/api/monitor");
+        statistics(element("monitor-stats"), [["已上线", x.stage_percent + "%"],
+            ["灰单", x.review_orders + " / " + x.capacity], ["溢出", x.overflow_orders],
             ["累计净收益", money(x.net_yield_cents)]]);
-        element("shift").textContent = x.observed_regime + " · " + x.observed_shift;
+        element("shift").textContent = x.regime + " ? " + x.observed_shift;
         element("monitor-stages").replaceChildren(...x.stage_breakdown.map(
             (item) => details(metricLabel(item), metricsTable(item))));
-        element("watch-panel").hidden = x.score_watch === null;
-        if (x.score_watch) {
-            const watch = x.score_watch;
-            element("watch").replaceChildren(...Object.entries(watch.score_buckets).map(([id, bucket]) =>
-                details(id + " · " + watch.stage_percent + "%", table(["分段", "正常", "欺诈"],
-                    bucket.legitimate.map((n, i) => [watch.bucket_bounds[i] + "–"
-                        + (watch.bucket_bounds[i + 1] - 1), n, bucket.fraud[i]])))));
-        }
-        element("appeals").replaceChildren(...appeals.appeals.map((item) =>
+        element("appeals").replaceChildren(...x.appeals.map((item) =>
             card(item.id, "涉及 " + item.affected_orders + " 笔正常订单", item.summary)));
-        element("escapes").replaceChildren(...escapes.samples.map((item) =>
-            card(item.id, "逃逸 " + item.escaped_orders + " 笔", item.pattern + " · " + item.stage_regime)));
-        if (!appeals.appeals.length) element("appeals").append(node("p", "暂无申诉。"));
-        if (!escapes.samples.length) element("escapes").append(node("p", "暂无逃逸样本。"));
-        lock("signoff", x.stage !== 100);
-        lock("export", x.stage === 0);
+        element("escapes").replaceChildren(...x.escaped_fraud_samples.map((item) =>
+            card(item.id, item.channel, [item.pattern, item.payment_flow, item.attack_tag,
+                item.linked_score_band?.join("?")].filter(Boolean).join(" ? "))));
+        if (!x.appeals.length) element("appeals").append(node("p", "暂无申诉。"));
+        if (!x.escaped_fraud_samples.length) element("escapes").append(node("p", "暂无逃逸样本。"));
+        lock("signoff", x.stage_percent !== 100);
+        lock("export", x.stage_percent === 0);
     }
     action("refresh", refresh);
     action("signoff", async () => {

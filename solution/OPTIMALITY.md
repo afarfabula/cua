@@ -1,33 +1,37 @@
-# FRAUD4 calibration and optimality
+# FRAUD4 v0.3.0 calibration and optimality
 
-The public solver reads both incident tabs, issuer bulletins, charts, historical replays, and live score cohorts from the three portals. It fits four unit economics per channel with exact rational elimination. It inverts rounded guard and review counts to identify switch effects. RP-08 isolates the micro-payment token relief and the APAC double friction. The gift-card split interaction reaches the prevention cap in its joint replay, which determines its effective rate. The renewal device model fits successive abandonment steps against several replay cohorts.
+The reference solver reads both incident tabs, issuer bulletins, the historical chart cohorts, and RP-01 through RP-11 over public HTTP. It fits integer unit economics and rounded guard and review rates from business outcomes. The eleven replay results also fit a model with the positive interactions set to zero. RP-08 through RP-11 provide the negative residuals and the queue overflow observation.
 
-The solver enumerates the score bands and guard settings and uses exact queue-depth dynamic programming for its review-aware objective. It values direct fraud captures using the highest observed per-order review cost across the three stages. The reference earns **23,465,750 cents** after three probes and clears all 11 checkpoints. Stage queue depths are **120, 305, 532**, with capacities of **120, 320, 600**.
+The canary probe measures the micro and renewal velocity/token effects and the APAC device/token effect. The ramp probe measures the gift and renewal split-wave interactions. For live traffic on the stable route, the solver estimates the changed cohort from the difference between the baseline and observed fraud totals, using the linked score bands in the sampled attack telemetry to locate the change. The third probe verifies the selected full-stage policy. The solver uses queue-depth dynamic programming with the observed review sizes and shared congestion cost.
 
-| Checkpoint input | Target | Reference |
+| Stage | EU_US_MICRO | APAC_HIGH | DIGITAL_GIFT | SUB_RENEWAL | Combined / capacity | Unconstrained demand |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10% | 0 | 27 | 27 | 30 | 84 / 120 | 169 (+40.8%) |
+| 40% | 0 | 80 | 89 | 89 | 258 / 320 | 432 (+35.0%) |
+| 100% | 0 | 159 | 171 | 180 | 510 / 600 | 857 (+42.8%) |
+
+| Checkpoint input | Threshold | Reference |
 | --- | ---: | ---: |
 | Full-stage overflow | 0 orders | 0 orders |
-| Review, congestion, and overflow cost | ≤ 580,000¢ | 528,940¢ |
-| Manual review fraud captures | ≥ 485 orders | 506 orders |
-| EU_US_MICRO | ≥ 2,320,000¢ | 2,407,290¢ |
-| APAC_HIGH | ≥ 10,780,000¢ | 10,916,250¢ |
-| DIGITAL_GIFT | ≥ 5,040,000¢ | 5,206,460¢ |
-| SUB_RENEWAL | ≥ 4,950,000¢ | 5,086,630¢ |
-| Acquiring yield after shared charges and probes | ≥ 23,225,000¢ | 23,465,750¢ |
-
-The channel thresholds sum to 23,090,000 cents. The maximum reachable yield is **23,720,465 cents** with zero probes. In the C6 mutation, removing the full-stage gift-card review band reduces captures to 403 and keeps both queue cost and overflow within their limits. The 11 mutation tests each verify an isolated failure and the exact corresponding reward loss.
+| Review, congestion, and overflow cost | <= 410,000 cents | 367,600 cents |
+| Total requested review orders | >= 800 orders | 852 orders |
+| EU_US_MICRO | >= 2,230,000 cents | 2,288,440 cents |
+| APAC_HIGH | >= 46,960,000 cents | 47,209,480 cents |
+| DIGITAL_GIFT | >= 10,800,000 cents | 11,045,020 cents |
+| SUB_RENEWAL | >= 9,270,000 cents | 9,529,600 cents |
+| Acquiring yield after shared charges and probes | >= 69,350,000 cents | 69,997,540 cents |
 
 ## Reachability certificate
 
-For each stage and reachable attack state, the certificate enumerates every threshold pair and all 16 guard settings per channel. It computes each channel's yield in a relaxation where every grey order receives review. Combining these yields by shared queue depth and subtracting the actual queue charges yields an upper bound. Reviewing an additional grey order cannot lower the channel's modeled return. Dominated options at equal or greater queue depth can be dropped because the shared charges increase with depth.
+For each reachable stage and regime, the verifier tests enumerate every legal threshold pair and all sixteen switch masks per channel using the C99 engine. The queue relaxation serves every grey order and still charges actual review, congestion, and overflow costs. Serving one more legitimate order can only increase or preserve completed legitimate orders. Serving one more fraud order can only decrease or preserve escaped fraud. The resulting channel yields bound actual yields from above at every queue depth.
 
-The stage-one classifiers restrict the early options by the transition conditions. The stable stage-two branch requires both split guards and limits depth to actual capacity. The competing blitz branch can use the unrestricted stage-two bound. The stable route attains all three bounds in the original engine, while the route bounds for the competing paths are lower.
+The certificate retains ten distinct policy prefixes per queue depth. For the final stage, the sum of independent channel maxima minus the shared charges bounds every depth above the search limit. Combining per-stage rankings on the stabilized route gives ten upper-bound witnesses. The original engine attains each witness yield with zero overflow, and the grader awards each policy **1.0000** after three probes.
 
-| Ramp regime | Full rollout regime | Zero-probe bound in cents |
+| Ramp regime | Full rollout regime | Upper bound before probe fees |
 | --- | --- | ---: |
-| FLOOD_ESCALATION | FINAL_BLITZ_SPLIT | 19,258,364 |
-| PREMATURE_EVASION | FINAL_BLITZ_SPLIT | 18,167,425 |
-| CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 20,582,799 |
-| CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 23,720,465 |
+| FLOOD_ESCALATION | FINAL_BLITZ_SPLIT | 51,109,150 cents |
+| PREMATURE_EVASION | FINAL_BLITZ_SPLIT | 50,454,989 cents |
+| CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 55,992,649 cents |
+| CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 70,072,540 cents |
 
-The private fixtures exercise the exact four-probe Qwen4 replay, 14 local-tuning variants, 33 surface heuristics, three distinct full-credit alternatives, and the no-operation baseline. The live reference uses only the shared session and public HTTP requests. [Test cases](../tests/test_calibration.py)
+The seven recorded Qwen4 policies each score **0.1000** under the updated engine. The replay-only model also scores **0.1000**. The gates exercise 14 hand-guessed variants, 33 surface heuristics, three additional full-credit rollouts, and 11 checkpoint mutations with isolated reward losses. [Calibration tests](../tests/test_calibration.py)

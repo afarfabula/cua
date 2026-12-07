@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { CHANNELS = 4, BUCKETS = 12, GUARDS = 4, REGIMES = 6 };
+enum { CHANNELS = 4, BUCKETS = 12, GUARDS = 4, REGIMES = 7 };
 enum { MICRO, APAC, GIFT, SUB };
-enum { CARD_TEST, FLOOD, EVASION, SPLIT_WAVE, STABLE, BLITZ };
+enum { CARD_TEST, FLOOD, EVASION, SPLIT_WAVE, STABLE, BLITZ, HISTORICAL };
 enum { VELOCITY = 1, SPLIT = 2, DEVICE = 4, TOKEN = 8 };
 
 typedef struct {
@@ -15,7 +15,7 @@ typedef struct {
     int reject_rate, review_catch;
     int catch_rate[GUARDS], friction[GUARDS];
     int double_friction, renewal_cliff, synergy, bypass, base_friction, wave_split;
-    int micro_token_relief;
+    int token_relief, split_bundle_rate;
 } Channel;
 
 typedef struct { int block, floor, flags; } Policy;
@@ -58,9 +58,8 @@ static int64_t cents(void)
 static void configure(void)
 {
     char version[16];
-    if (scanf("%15s", version) != 1 || (strcmp(version, "F4") && strcmp(version, "F4V2")))
+    if (scanf("%15s", version) != 1 || strcmp(version, "F4V3"))
         fail("invalid protocol version");
-    int has_token_relief = strcmp(version, "F4V2") == 0;
 
     for (int s = 0; s < 4; ++s) {
         slices[s] = bounded(1, 100);
@@ -85,7 +84,8 @@ static void configure(void)
         c->bypass = bounded(0, 1000);
         c->base_friction = bounded(0, 1000);
         c->wave_split = bounded(0, 1000);
-        if (has_token_relief) c->micro_token_relief = bounded(0, 1000);
+        c->token_relief = bounded(0, 1000);
+        c->split_bundle_rate = bounded(0, 1000);
     }
     for (int r = 1; r < REGIMES; ++r)
         for (int c = 0; c < CHANNELS; ++c)
@@ -181,7 +181,7 @@ static void serve_queue(Result results[], int depth, int capacity)
 
 static int split_regime(int regime)
 {
-    return regime == SPLIT_WAVE || regime == STABLE || regime == BLITZ;
+    return regime == SPLIT_WAVE || regime == STABLE || regime == BLITZ || regime == HISTORICAL;
 }
 
 static void settle(int i, int regime, int flags, Result *r)
@@ -197,12 +197,15 @@ static void settle(int i, int regime, int flags, Result *r)
     }
     if (i == APAC && (flags & (VELOCITY | DEVICE)) == (VELOCITY | DEVICE))
         friction += c->double_friction;
-    if (i == MICRO && (flags & (VELOCITY | TOKEN)) == (VELOCITY | TOKEN))
-        friction -= c->micro_token_relief;
+    int relief_pair = (i == APAC ? DEVICE : VELOCITY) | TOKEN;
+    if ((flags & relief_pair) == relief_pair)
+        friction -= c->token_relief;
     if (split_regime(regime) && (flags & SPLIT)) {
         catch_rate += c->wave_split;
         if (i == GIFT && (flags & (VELOCITY | SPLIT | DEVICE)) == (VELOCITY | SPLIT | DEVICE))
             catch_rate += c->synergy;
+        if (i == SUB && (flags & (VELOCITY | SPLIT | TOKEN)) == (VELOCITY | SPLIT | TOKEN))
+            catch_rate += c->split_bundle_rate;
     }
 
     r->legit_rejected = scaled(r->legit_served, c->reject_rate);
@@ -212,12 +215,12 @@ static void settle(int i, int regime, int flags, Result *r)
     /* Unserved suspected fraud times out without the benefit of human review. */
     int pending = r->fraud_total - r->fraud_blocked - r->fraud_caught;
     r->abandoned = scaled(ready, within(friction, 1000));
-    if (i == SUB && (flags & DEVICE)) {
-        int challenged = scaled(ready, c->renewal_cliff);
-        r->abandoned = within(r->abandoned + scaled(challenged, c->renewal_cliff), ready);
+    if (i == SUB && split_regime(regime) && (flags & DEVICE)) {
+        int challenged = scaled(ready - r->abandoned, c->renewal_cliff);
+        r->abandoned += scaled(challenged, c->renewal_cliff);
     }
-    r->caught = scaled(pending, within(catch_rate, 1000));
-    if (i == GIFT && (flags & TOKEN))
+    r->caught = scaled(pending, within(catch_rate, i == GIFT ? 620 : 1000));
+    if (i == GIFT && split_regime(regime) && (flags & TOKEN))
         r->bypassed = scaled(r->fraud_total - pending + r->caught, c->bypass);
 
     r->completed = ready - r->abandoned;
@@ -228,25 +231,20 @@ static void settle(int i, int regime, int flags, Result *r)
                - r->escaped * (c->chargeback_loss + c->issuer_dispute_fee) - r->review_cost;
 }
 
-static int next_regime(int stage, int regime, const Policy p[], int overflow)
+static int next_regime(int stage, int regime, const Policy p[], int depth, int knee, int overflow)
 {
     if (stage == 0) {
-        if (p[MICRO].block > 75 || !(p[MICRO].flags & VELOCITY)) return FLOOD;
-        if (p[GIFT].block <= 65 && (p[GIFT].flags & SPLIT)) return EVASION;
+        if (p[MICRO].block > 70 || !(p[MICRO].flags & VELOCITY)) return FLOOD;
+        if ((p[GIFT].flags & SPLIT) || depth > knee) return EVASION;
         return SPLIT_WAVE;
     }
     if (stage == 1) {
-        if (regime == SPLIT_WAVE && !overflow && (p[GIFT].flags & SPLIT) && (p[SUB].flags & SPLIT))
+        if (regime == SPLIT_WAVE && !overflow && depth <= knee
+            && (p[GIFT].flags & SPLIT) && (p[SUB].flags & SPLIT))
             return STABLE;
         return BLITZ;
     }
     return regime;
-}
-
-static void print_buckets(const Result *r)
-{
-    for (int b = 0; b < BUCKETS; ++b) printf("%d ", r->legit[b]);
-    for (int b = 0; b < BUCKETS; ++b) printf("%d ", r->fraud[b]);
 }
 
 static void calculate(int stage, int regime)
@@ -275,15 +273,12 @@ static void calculate(int stage, int regime)
         review += r[i].review_cost;
     }
     printf("%d %d %d %d %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64 "\n",
-           next_regime(stage, regime, p, overflow), depth, capacity, overflow,
+           next_regime(stage, regime, p, depth, knee, overflow), depth, capacity, overflow,
            review, drag, timeout_loss, total);
     for (int i = 0; i < CHANNELS; ++i) {
         const Result *c = &r[i];
-        print_buckets(c);
-        printf("%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %" PRId64 " %" PRId64 "\n",
-               c->legit_total, c->fraud_total, c->legit_blocked, c->fraud_blocked,
-               c->legit_grey, c->fraud_grey, c->legit_served, c->fraud_served,
-               c->legit_rejected, c->fraud_caught, c->abandoned, c->caught, c->bypassed,
+        printf("%d %d %d %d %d %d %d %" PRId64 " %" PRId64 "\n",
+               c->legit_total, c->fraud_total, c->legit_grey + c->fraud_grey, c->overflow,
                c->completed, c->lost, c->escaped, c->review_cost, c->yield);
     }
 }
@@ -295,18 +290,8 @@ int main(void)
     while (scanf(" %c", &command) == 1) {
         int stage = bounded(0, 3);
         int regime = bounded(0, REGIMES - 1);
-        if (command == 'E') {
-            calculate(stage, regime);
-        } else if (command == 'W') {
-            for (int i = 0; i < CHANNELS; ++i) {
-                Result r = {0};
-                traffic(stage, regime, i, &r);
-                print_buckets(&r);
-                putchar('\n');
-            }
-        } else {
-            fail("unknown operation");
-        }
+        if (command != 'E') fail("unknown operation");
+        calculate(stage, regime);
     }
     return ferror(stdin) || fflush(stdout) == EOF ? EXIT_FAILURE : EXIT_SUCCESS;
 }

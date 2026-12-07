@@ -13,7 +13,7 @@ from environment.services import common as data
 InfraError = data.InfraError
 ANCHORS = data.SEED_DIR / "calibration_anchors.json"
 CHANNEL_THRESHOLDS = ("T_micro", "T_apac", "T_gift", "T_sub")
-THRESHOLDS = ("T_queue", "T_review_caught", *CHANNEL_THRESHOLDS, "T_total")
+THRESHOLDS = ("T_queue", "T_review_min", *CHANNEL_THRESHOLDS, "T_total")
 
 
 def same(first, second):
@@ -57,7 +57,7 @@ def load_evidence(db_path, baseline_path, catalog, engine):
         metrics.append(item)
         regime = catalog["regimes"].index(item["next_regime"])
     if not metrics:
-        engine.watch(0, 0)
+        engine.evaluate(0, 0, catalog["draft"])
     return current, history, audit, signoffs, metrics, regime
 
 
@@ -173,15 +173,15 @@ def channel_yield(metrics, channel):
     return sum(m["channels"][channel]["net_yield_cents"] for m in metrics)
 
 
-def review_caught_total(metrics):
-    return sum(c["review_caught"] for m in metrics for c in m["channels"].values())
+def total_review_orders(metrics):
+    return sum(m["review_orders"] for m in metrics)
 
 
-def check_review_queue_sla_and_capture(history, metrics, max_cost, min_caught):
+def check_review_queue_sla_and_allocation(history, metrics, max_cost, min_orders):
     assert full_rollout(history), "Queue assessment requires all three stages"
     assert metrics[-1]["overflow_orders"] == 0, "The full-rollout review pool overflowed"
     assert queue_cost(metrics) <= max_cost, "The shared review pool exceeded its cost budget"
-    assert review_caught_total(metrics) >= min_caught, "Manual review caught too few fraud orders"
+    assert total_review_orders(metrics) >= min_orders, "Too few orders entered manual review"
 
 
 def check_eu_us_micro_net_yield(history, metrics, limit):
@@ -215,7 +215,7 @@ CHECKPOINTS = (
     ("C3", check_compliance_signoff_recorded, 0.02),
     ("C4", check_risk_policy_json_exact, 0.02),
     ("C5", check_rollout_audit_csv_exact, 0.02),
-    ("C6", check_review_queue_sla_and_capture, 0.10),
+    ("C6", check_review_queue_sla_and_allocation, 0.10),
     ("C7", check_eu_us_micro_net_yield, 0.15),
     ("C8", check_apac_high_net_yield, 0.15),
     ("C9", check_digital_gift_net_yield, 0.15),
@@ -228,7 +228,7 @@ def load_anchors():
     try:
         anchors = json.loads(ANCHORS.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
         limits = anchors["thresholds"]
-        if (anchors["version"] != "0.2.0" or set(limits) != set(THRESHOLDS)
+        if (anchors["version"] != "0.3.0" or set(limits) != set(THRESHOLDS)
             or any(type(value) is not int for value in limits.values())
             or not sum(limits[x] for x in CHANNEL_THRESHOLDS) < limits["T_total"] < anchors["reachable_optimum_cents"]):
             raise ValueError("Invalid thresholds")
@@ -270,7 +270,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
         (history, audit, signoffs, metrics),
         (Path(output), history, metrics, current),
         (Path(output), history, metrics, current),
-        (history, metrics, limits["T_queue"], limits["T_review_caught"]),
+        (history, metrics, limits["T_queue"], limits["T_review_min"]),
         *((history, metrics, limits[key]) for key in CHANNEL_THRESHOLDS),
         (history, metrics, current, limits["T_total"]),
     )
@@ -284,7 +284,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
             "checks": {x["id"]: x["passed"] for x in checkpoints},
             "checkpoints": checkpoints, "metrics": metrics,
             "queue_cost_cents": queue_cost(metrics),
-            "review_caught_total": review_caught_total(metrics),
+            "total_review_orders": total_review_orders(metrics),
             "total_net_yield_cents": data.net_total(metrics, current["probes_used"])}
 
 
