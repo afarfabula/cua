@@ -26,8 +26,8 @@ cpus = 4
 memory_mb = 8192
 storage_mb = 10240
 
-rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4059-217117-v3"
-docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4059_217117_instance"
+rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4022-216206-v4"
+docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4022_216206_instance"
 
 [verifier]
 timeout_sec = 1800.0
