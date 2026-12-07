@@ -98,7 +98,7 @@ class Engine:
         self.catalog = catalog
         self.path = path
         try:
-            config = ["F4"]
+            config = ["F4V2"]
             for portion, capacity in zip([*catalog["slices"], 100],
                                          [*catalog["capacity"], 600], strict=True):
                 config.extend((portion, capacity))
@@ -114,6 +114,7 @@ class Engine:
                 config.extend(c[key] for key in ("double_friction", "renewal_cliff",
                                                 "split_synergy", "token_bypass",
                                                 "base_friction", "wave_split_rate"))
+                config.append(c.get("micro_token_relief", 0))
             for regime in range(1, len(catalog["regimes"])):
                 for channel in CHANNELS:
                     config.extend(catalog["wave_additions"][str(regime)][channel])
@@ -341,20 +342,20 @@ def artifact_values(history, metrics, current):
 
 
 def atomic_text(path, body):
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
-                                     dir=path.parent, delete=False) as handle:
-        name = Path(handle.name)
-        try:
+    handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                         dir=path.parent, delete=False)
+    name = Path(handle.name)
+    try:
+        with handle:
             handle.write(body)
             handle.flush()
-            if os.name != "nt":
-                os.fchmod(handle.fileno(), 0o660)
-        except BaseException:
-            handle.close()
-            name.unlink(missing_ok=True)
-            raise
-    try:
+            if os.chmod in os.supports_fd:
+                os.replace(name, path)
+                # Apply permissions to the published inode without following a substituted path.
+                os.chmod(handle.fileno(), 0o644)
+                return
         os.replace(name, path)
+        os.chmod(path, 0o644)
     finally:
         name.unlink(missing_ok=True)
 

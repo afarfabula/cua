@@ -4,9 +4,10 @@ import csv
 from decimal import Decimal
 import hashlib
 import json
-from pathlib import Path
+import os
 import re
 import sqlite3
+import stat
 import subprocess
 import sys
 
@@ -20,19 +21,16 @@ from support import HTTPCase, PLANS, ROOT, WorkspaceCase, as_plan, plans_for_cha
 FROZEN = {
     "instruction.md": "6a3dd036f75985d01a6acd4e55446c7cf5fe006a24a2776e71f862d1c3869ce9",
     "proposal.md": "d979db03cb7887901dd0c2c6ead491650151d725bb1d248cda069ebfaa96148e",
-    "task.toml": "5228cc2d6d6bfd73e6736c9c66fe5573e38cd4edb119d42a33c0457aab3e43d2",
-    ".gitignore": "c52554c88025e23efd914e6c21320daa6da9f91c3bc1390b44594a4e6e64a9d8",
-    ".gitattributes": "bd74c942def50797986eebd4f4b0fbd1f8209ac3e2a18e874bde7d04f4e34bf4",
 }
 CHART_HASHES = {
     "chart_01.png": "ce4750fcefe8adbeaa8128ccc230b3cda312d0963223aeadeca11f94732d6daf",
     "chart_02.png": "d48b64a043b546370d0609fc17c6c9dd0d1b50acc73723f4075e0541d3e8a87b",
     "chart_03.png": "2d8d9cf90642ce2d259e417680688287b2bd0b018746a016fd7732c62c0ab6c9",
-    "chart_04.png": "952b0a8073037dc5834b4fd2bcd4845c4f5d794f4b8d19fe56d6aa1c037821f5",
+    "chart_04.png": "a70a88af27620f096a193c084ad7e0fcc6cca094ab02c1f0c5fa420702f7cee8",
 }
 PRIVATE_KEYS = {
     "thresholds", "weight", "catch_rates", "friction_rates", "double_friction",
-    "renewal_cliff", "split_synergy", "token_bypass", "wave_additions", "branch_upper_bounds_cents",
+    "renewal_cliff", "split_synergy", "token_bypass", "micro_token_relief", "wave_additions", "branch_upper_bounds_cents",
     "next_regime", "reachable_optimum_cents",
 }
 
@@ -78,7 +76,7 @@ class IntegrityTests(WorkspaceCase):
         self.assertEqual(ast.unparse(reward.value),
                          'round(sum((item["weight"] * item["score"] for item in checkpoints)), 4)'.replace('"', "'"))
         self.assertEqual(sum(Decimal(str(row[2])) for row in CHECKPOINTS), Decimal("1.00"))
-        self.assertEqual(max(x[2] for x in CHECKPOINTS), .16)
+        self.assertEqual([x[2] for x in CHECKPOINTS], [0.02] * 5 + [0.10] + [0.15] * 4 + [0.20])
         definitions = {x.name: x.lineno for x in tree.body if isinstance(x, ast.FunctionDef)}
         markup = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
         rows = [line for line in markup.splitlines() if line.startswith("|")]
@@ -86,16 +84,32 @@ class IntegrityTests(WorkspaceCase):
         self.assertTrue(all(len(row.strip("|").split("|")) == 8 for row in rows))
         self.assertNotIn("?0.", markup)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
+        self.assertEqual(rubric["version"], "0.2.0")
+        self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         self.assertEqual(rubric["weights"], {cid: w for cid, _, w in CHECKPOINTS})
         self.assertEqual(Decimal(str(rubric["total_weight"])), Decimal("1.0"))
-        self.assertEqual(rubric["max_single_weight"], .16)
+        self.assertEqual(rubric["max_single_weight"], 0.20)
+        thresholds = load_anchors()["thresholds"]
+        documented = {}
         for row, rubric_item, (check_id, fn, weight) in zip(rows[2:], rubric["checkpoints"], CHECKPOINTS, strict=True):
             link = f"tests/grade.py#L{definitions[fn.__name__]}"
             self.assertIn(link + ")", row)
             self.assertIn(f"| -{weight:.2f} |", row)
             self.assertEqual((rubric_item["id"], rubric_item["name"], rubric_item["weight"], rubric_item["verifier"]),
                              (check_id, fn.__name__.removeprefix("check_"), weight, link))
+            self.assertIn(f"| {rubric_item['passing_condition']} |", row)
+            for key, values in rubric_item.get("thresholds", {}).items():
+                if key == "T_review_caught":
+                    self.assertEqual(values, {"orders": thresholds[key]})
+                    self.assertIn(f"{values['orders']:,} fraud orders", row)
+                    documented[key] = values["orders"]
+                else:
+                    cents = values["cents"]
+                    self.assertEqual(values["usd"], f"{Decimal(cents) / 100:.2f}")
+                    self.assertIn(f"{cents:,} cents (${Decimal(cents) / 100:,.2f})", row)
+                    documented[key] = cents
+        self.assertEqual(documented, thresholds)
 
     def test_clean_baseline_and_engine_failure_are_infrastructure_errors(self):
         corrupted = self.root / "corrupt.db"
@@ -199,10 +213,12 @@ class OrthogonalityTests(WorkspaceCase):
             csv.writer(handle, lineterminator="\n").writerows([headers, second, first, *rest])
         self.only_fails("C5")
 
-    def test_C6_review_sla(self):
+    def test_C6_review_capture_only(self):
         result = self.economic_mutation("C6")
-        self.assertEqual(result["metrics"][-1]["overflow_orders"], 1)
-        self.assertGreater(result["queue_cost_cents"], load_anchors()["thresholds"]["T_queue"])
+        limits = load_anchors()["thresholds"]
+        self.assertEqual(result["metrics"][-1]["overflow_orders"], 0)
+        self.assertLessEqual(result["queue_cost_cents"], limits["T_queue"])
+        self.assertLess(result["review_caught_total"], limits["T_review_caught"])
 
     def test_C7_micro_yield(self):
         self.check_mutated_channel("C7", 0, "T_micro")
@@ -315,7 +331,7 @@ class PublicPortalTests(HTTPCase):
             self.assertTrue(escapes["samples"])
             self.assertEqual(escapes["observed_regime"], monitor["observed_regime"])
             live.append(monitor["queued_orders"])
-        self.assertEqual(live, [118, 268, 497])
+        self.assertEqual(live, load_anchors()["reference"]["queue_depth"])
         self.expect_http(409, 8082, "/api/shadow_probe", {})
         first = self.client.request(8083, "/api/signoff", {})
         second = self.client.request(8083, "/api/signoff", {})
@@ -323,6 +339,11 @@ class PublicPortalTests(HTTPCase):
         self.assertGreater(second["signoff_id"], first["signoff_id"])
         for _ in range(2):
             self.assertEqual(self.client.request(8083, "/api/export", {})["rows"], 12)
+            for name in (data.JSON_NAME, data.CSV_NAME):
+                artifact = self.output / name
+                self.assertTrue(artifact.read_text(encoding="utf-8"))
+                if os.name == "posix":
+                    self.assertEqual(stat.S_IMODE(artifact.stat().st_mode), 0o644)
         self.assertEqual(self.grade()["reward"], 1.0)
 
     def test_active_single_update_validation_and_protected_batch(self):

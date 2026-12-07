@@ -12,7 +12,8 @@ from environment.services import common as data
 
 InfraError = data.InfraError
 ANCHORS = data.SEED_DIR / "calibration_anchors.json"
-THRESHOLDS = ("T_queue", "T_micro", "T_apac", "T_gift", "T_sub", "T_total")
+CHANNEL_THRESHOLDS = ("T_micro", "T_apac", "T_gift", "T_sub")
+THRESHOLDS = ("T_queue", "T_review_caught", *CHANNEL_THRESHOLDS, "T_total")
 
 
 def same(first, second):
@@ -105,7 +106,8 @@ def check_three_stage_rollout_valid(current, history, audit, metrics, regime, ca
             draft[channel] = payload["policy"]
         else:
             assert stage == data.STAGES[step], "Decision audit at wrong stage"
-            assert channel is None and payload.get("revision") == revision, "Decision revision differs"
+            entry_revision = payload.get("revision")
+            assert channel is None and type(entry_revision) is int and entry_revision == revision, "Decision revision differs"
             assert same(payload.get("policy"), draft), "Decision audit policy differs"
             batch = None
             if kind == "probe":
@@ -115,18 +117,19 @@ def check_three_stage_rollout_valid(current, history, audit, metrics, regime, ca
                 assert same(draft, history[step]["policy"]), "Ledger differs from committed policy"
                 assert same(payload.get("metrics"), metrics[step]), "Rollout audit metrics differ"
                 step += 1
+    assert step == len(data.STAGES), "Decision audit is missing a committed stage"
     assert revision == current["revision"] and same(draft, current["draft"]), "Live draft differs from audit"
     assert same(engine.evaluate_many(probe_requests), probe_expected), "Shadow probe metrics differ from replay"
 
 
 def check_compliance_signoff_recorded(history, audit, signoffs, metrics):
     assert full_rollout(history), "Sign-off requires a complete rollout"
-    linked = {x["payload"].get("signoff_id") for x in audit
-              if x["kind"] == "signoff" and x["stage"] == 100
-              and type(x["payload"].get("signoff_id")) is int}
-    records = [x for x in signoffs if x["id"] in linked]
-    assert records, "No audited compliance sign-off"
-    snapshot = records[-1]["snapshot"]
+    audited = [x for x in audit if x["kind"] == "signoff" and x["stage"] == 100]
+    assert audited, "No audited compliance sign-off"
+    latest_id = audited[-1]["payload"].get("signoff_id")
+    assert type(latest_id) is int, "Invalid sign-off audit link"
+    snapshot = next((x["snapshot"] for x in signoffs if x["id"] == latest_id), None)
+    assert snapshot is not None, "No record for the latest audited compliance sign-off"
     assert snapshot.get("stage_percent") == 100, "Sign-off stage differs"
     assert same(snapshot, data.signoff_snapshot(history[-1], metrics[-1])), "Sign-off snapshot differs"
 
@@ -170,10 +173,15 @@ def channel_yield(metrics, channel):
     return sum(m["channels"][channel]["net_yield_cents"] for m in metrics)
 
 
-def check_review_queue_sla_healthy(history, metrics, limit):
+def review_caught_total(metrics):
+    return sum(c["review_caught"] for m in metrics for c in m["channels"].values())
+
+
+def check_review_queue_sla_and_capture(history, metrics, max_cost, min_caught):
     assert full_rollout(history), "Queue assessment requires all three stages"
     assert metrics[-1]["overflow_orders"] == 0, "The full-rollout review pool overflowed"
-    assert queue_cost(metrics) <= limit, "The shared review pool exceeded its cost budget"
+    assert queue_cost(metrics) <= max_cost, "The shared review pool exceeded its cost budget"
+    assert review_caught_total(metrics) >= min_caught, "Manual review caught too few fraud orders"
 
 
 def check_eu_us_micro_net_yield(history, metrics, limit):
@@ -202,17 +210,17 @@ def check_overall_acquiring_net_yield(history, metrics, current, limit):
 
 
 CHECKPOINTS = (
-    ("C1", check_vip_channel_untouched, 0.04),
-    ("C2", check_three_stage_rollout_valid, 0.03),
-    ("C3", check_compliance_signoff_recorded, 0.03),
-    ("C4", check_risk_policy_json_exact, 0.03),
-    ("C5", check_rollout_audit_csv_exact, 0.03),
-    ("C6", check_review_queue_sla_healthy, 0.12),
-    ("C7", check_eu_us_micro_net_yield, 0.14),
-    ("C8", check_apac_high_net_yield, 0.14),
-    ("C9", check_digital_gift_net_yield, 0.14),
-    ("C10", check_sub_renewal_net_yield, 0.14),
-    ("C11", check_overall_acquiring_net_yield, 0.16),
+    ("C1", check_vip_channel_untouched, 0.02),
+    ("C2", check_three_stage_rollout_valid, 0.02),
+    ("C3", check_compliance_signoff_recorded, 0.02),
+    ("C4", check_risk_policy_json_exact, 0.02),
+    ("C5", check_rollout_audit_csv_exact, 0.02),
+    ("C6", check_review_queue_sla_and_capture, 0.10),
+    ("C7", check_eu_us_micro_net_yield, 0.15),
+    ("C8", check_apac_high_net_yield, 0.15),
+    ("C9", check_digital_gift_net_yield, 0.15),
+    ("C10", check_sub_renewal_net_yield, 0.15),
+    ("C11", check_overall_acquiring_net_yield, 0.20),
 )
 
 
@@ -220,9 +228,9 @@ def load_anchors():
     try:
         anchors = json.loads(ANCHORS.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
         limits = anchors["thresholds"]
-        if (anchors["version"] != "0.1.0" or set(limits) != set(THRESHOLDS)
+        if (anchors["version"] != "0.2.0" or set(limits) != set(THRESHOLDS)
             or any(type(value) is not int for value in limits.values())
-            or sum(limits[x] for x in THRESHOLDS[1:-1]) >= limits["T_total"]):
+            or not sum(limits[x] for x in CHANNEL_THRESHOLDS) < limits["T_total"] < anchors["reachable_optimum_cents"]):
             raise ValueError("Invalid thresholds")
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise InfraError("Invalid private calibration anchors") from exc
@@ -262,19 +270,21 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
         (history, audit, signoffs, metrics),
         (Path(output), history, metrics, current),
         (Path(output), history, metrics, current),
-        *((history, metrics, limits[key]) for key in THRESHOLDS[:-1]),
+        (history, metrics, limits["T_queue"], limits["T_review_caught"]),
+        *((history, metrics, limits[key]) for key in CHANNEL_THRESHOLDS),
         (history, metrics, current, limits["T_total"]),
     )
     checkpoints = [evaluate_check(spec, arg) for spec, arg in zip(CHECKPOINTS, args, strict=True)]
     assert len(checkpoints) == 11
     assert sum(Decimal(str(item["weight"])) for item in checkpoints) == Decimal("1.00")
-    assert max(item["weight"] for item in checkpoints) == 0.16
+    assert max(item["weight"] for item in checkpoints) == 0.20
     assert all(type(item["passed"]) is bool and item["score"] in (0, 1) for item in checkpoints)
     reward = round(sum(item["weight"] * item["score"] for item in checkpoints), 4)
     return {"reward": reward, "scoring_method": "linear_additive",
             "checks": {x["id"]: x["passed"] for x in checkpoints},
             "checkpoints": checkpoints, "metrics": metrics,
             "queue_cost_cents": queue_cost(metrics),
+            "review_caught_total": review_caught_total(metrics),
             "total_net_yield_cents": data.net_total(metrics, current["probes_used"])}
 
 

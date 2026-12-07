@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 enum { CHANNELS = 4, BUCKETS = 12, GUARDS = 4, REGIMES = 6 };
 enum { MICRO, APAC, GIFT, SUB };
@@ -14,6 +15,7 @@ typedef struct {
     int reject_rate, review_catch;
     int catch_rate[GUARDS], friction[GUARDS];
     int double_friction, renewal_cliff, synergy, bypass, base_friction, wave_split;
+    int micro_token_relief;
 } Channel;
 
 typedef struct { int block, floor, flags; } Policy;
@@ -56,9 +58,9 @@ static int64_t cents(void)
 static void configure(void)
 {
     char version[16];
-    if (scanf("%15s", version) != 1 ||
-        version[0] != 'F' || version[1] != '4' || version[2] != '\0')
+    if (scanf("%15s", version) != 1 || (strcmp(version, "F4") && strcmp(version, "F4V2")))
         fail("invalid protocol version");
+    int has_token_relief = strcmp(version, "F4V2") == 0;
 
     for (int s = 0; s < 4; ++s) {
         slices[s] = bounded(1, 100);
@@ -83,6 +85,7 @@ static void configure(void)
         c->bypass = bounded(0, 1000);
         c->base_friction = bounded(0, 1000);
         c->wave_split = bounded(0, 1000);
+        if (has_token_relief) c->micro_token_relief = bounded(0, 1000);
     }
     for (int r = 1; r < REGIMES; ++r)
         for (int c = 0; c < CHANNELS; ++c)
@@ -194,6 +197,8 @@ static void settle(int i, int regime, int flags, Result *r)
     }
     if (i == APAC && (flags & (VELOCITY | DEVICE)) == (VELOCITY | DEVICE))
         friction += c->double_friction;
+    if (i == MICRO && (flags & (VELOCITY | TOKEN)) == (VELOCITY | TOKEN))
+        friction -= c->micro_token_relief;
     if (split_regime(regime) && (flags & SPLIT)) {
         catch_rate += c->wave_split;
         if (i == GIFT && (flags & (VELOCITY | SPLIT | DEVICE)) == (VELOCITY | SPLIT | DEVICE))

@@ -1,44 +1,46 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "thresholds": {
-    "T_queue": 560000,
-    "T_micro": 2292000,
-    "T_apac": 10720000,
-    "T_gift": 5050000,
-    "T_sub": 5140000,
-    "T_total": 23375000
+    "T_queue": 580000,
+    "T_review_caught": 485,
+    "T_micro": 2320000,
+    "T_apac": 10780000,
+    "T_gift": 5040000,
+    "T_sub": 4950000,
+    "T_total": 23225000
   },
   "reference": {
     "stage_net_yield_cents": [
-      2209285,
-      7218545,
-      14480095
+      2199620,
+      7119385,
+      14221745
     ],
     "queue_depth": [
-      118,
-      268,
-      497
+      120,
+      305,
+      532
     ],
-    "queue_cost_cents": 439745,
+    "queue_cost_cents": 528940,
+    "review_caught_total": 506,
     "channel_yield_cents": {
-      "EU_US_MICRO": 2384150,
-      "APAC_HIGH": 10984000,
-      "DIGITAL_GIFT": 5261500,
-      "SUB_RENEWAL": 5288515
+      "EU_US_MICRO": 2407290,
+      "APAC_HIGH": 10916250,
+      "DIGITAL_GIFT": 5206460,
+      "SUB_RENEWAL": 5086630
     },
     "net_yield_cents_by_probe_count": [
-      23907925,
-      23882925,
-      23857925,
-      23832925,
-      23807925
+      23540750,
+      23515750,
+      23490750,
+      23465750,
+      23440750
     ]
   },
-  "reachable_optimum_cents": 23907925,
+  "reachable_optimum_cents": 23720465,
   "branch_upper_bounds_cents": {
-    "FLOOD_ESCALATION__FINAL_BLITZ_SPLIT": 19316259,
-    "PREMATURE_EVASION__FINAL_BLITZ_SPLIT": 18199065,
-    "CONTAINED_SPLIT_WAVE__FINAL_BLITZ_SPLIT": 20682709,
-    "CONTAINED_SPLIT_WAVE__FINAL_STABILIZED": 23907925
+    "FLOOD_ESCALATION__FINAL_BLITZ_SPLIT": 19258364,
+    "PREMATURE_EVASION__FINAL_BLITZ_SPLIT": 18167425,
+    "CONTAINED_SPLIT_WAVE__FINAL_BLITZ_SPLIT": 20582799,
+    "CONTAINED_SPLIT_WAVE__FINAL_STABILIZED": 23720465
   }
 }

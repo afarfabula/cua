@@ -37,11 +37,21 @@ def as_plan(raw):
     return dict(zip(data.CHANNELS, (data.policy_from_tuple(*p) for p in raw), strict=True))
 
 
-def plans_for_changes(changes=()):
-    result = [[list(p) for p in stage] for stage in PLANS["reference"]]
+def plans_for_changes(changes=(), *, base=PLANS["reference"]):
+    result = [[list(p) for p in stage] for stage in base]
     for stage, channel, policy in changes:
         result[data.STAGES.index(stage)][data.CHANNELS.index(channel)] = policy
     return result
+
+
+def deliver(db, output, *, signoff=True, export=True):
+    if signoff:
+        data.record_signoff(db)
+    if export:
+        history = data.stages(db)
+        doc, rows = data.artifact_values(history, [r["metrics"] for r in history], data.state(db))
+        data.write_artifacts(output, doc, rows)
+        data.audit(db, "export", history[-1]["stage"])
 
 
 def populate(db_path, output, engine, plans, *, probes=3, signoff=True, export=True):
@@ -53,13 +63,7 @@ def populate(db_path, output, engine, plans, *, probes=3, signoff=True, export=T
             if i == 2 and probes == 4:
                 data.probe(db, engine)
             data.rollout(db, engine, stage)
-        if signoff:
-            data.record_signoff(db)
-        if export:
-            history = data.stages(db)
-            doc, rows = data.artifact_values(history, [r["metrics"] for r in history], data.state(db))
-            data.write_artifacts(output, doc, rows)
-            data.audit(db, "export", history[-1]["stage"])
+        deliver(db, output, signoff=signoff, export=export)
 
 
 class WorkspaceCase(TestCase):

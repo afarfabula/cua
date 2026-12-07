@@ -1,5 +1,6 @@
 """Infer the rollout economics from historical observations and act on live HTTP."""
 import argparse
+from dataclasses import dataclass
 from fractions import Fraction
 from http.cookiejar import CookieJar
 import json
@@ -59,18 +60,21 @@ def identify_unit_values(observations):
     return tuple(map(int, values))
 
 
-def measured_rate(pairs):
-    """Estimate a per-thousand rate from rounded historical event counters."""
+def rate_interval(pairs):
+    """Invert the engine's integer rounding for every observed cohort."""
     low, high = 0, 1000
-    valid = [(n, count) for n, count in pairs if n]
-    if not valid:
-        return 0
-    for n, count in valid:
-        low = max(low, (1000 * count - 500 + n - 1) // n)
-        high = min(high, (1000 * count + 499) // n)
-    if low <= high:
-        return (low + high) // 2
-    return round(1000 * sum(count for _, count in valid) / sum(n for n, _ in valid))
+    for n, count in pairs:
+        if n:
+            low = max(low, (1000 * count - 500 + n - 1) // n)
+            high = min(high, (1000 * count + 499) // n)
+    return low, high
+
+
+def measured_rate(pairs):
+    low, high = rate_interval(pairs)
+    if low > high:
+        raise ValueError("Observed rates have a nonzero residual")
+    return (low + high) // 2
 
 
 def rounded(count, rate):
@@ -81,58 +85,110 @@ def limit(rate):
     return max(0, min(rate, 1000))
 
 
+def split_wave(regime):
+    return "SPLIT" in regime or regime == "FINAL_STABILIZED"
+
+
+def pending(x):
+    return x["fraud_orders"] - x["blocked_fraud"] - x["review_caught"]
+
+
+def ready(x):
+    return x["completed_legitimate"] + x["guard_abandoned"]
+
+
+@dataclass
+class ChannelModel:
+    economics: tuple
+    reject: int
+    review_catch: int
+    friction: tuple
+    prevention: tuple
+    wave_split: int
+    split_synergy: int
+    token_bypass: int
+    renewal_cliff: int
+    double_friction: int
+    micro_token_relief: int
+
+    def abandoned(self, count, mask):
+        loss = rounded(count, self.friction[mask])
+        if mask & DEVICE and self.renewal_cliff:
+            loss += rounded(rounded(count, self.renewal_cliff), self.renewal_cliff)
+        return min(count, loss)
+
+    def caught(self, count, mask, wave):
+        rate = self.prevention[mask]
+        if wave and mask & SPLIT:
+            rate += self.wave_split
+            if mask & (VELOCITY | SPLIT | DEVICE) == (VELOCITY | SPLIT | DEVICE):
+                rate += self.split_synergy
+        return rounded(count, limit(rate))
+
+
+def fit_renewal_device(observations, base, singles):
+    """Fit the device rate and two successive challenge losses together."""
+    trials = [(ready(x), x["guard_abandoned"], base + sum(
+        value for bit, value in singles.items() if bit != DEVICE and mask & bit))
+              for mask, _, x in observations if mask & DEVICE]
+    fits = []
+    for cliff in range(1001):
+        low, high = -1000, 1000
+        for cohort, abandoned, without_device in trials:
+            residual = abandoned - rounded(rounded(cohort, cliff), cliff)
+            left, right = rate_interval([(cohort, residual)])
+            low = max(low, left - without_device)
+            high = min(high, right - without_device)
+        if low <= high:
+            fits.append(((low + high) // 2, cliff))
+    if not fits:
+        raise ValueError("Renewal device trials have a nonzero residual")
+    return fits[len(fits) // 2]
+
+
 def fit_channel(channel, records):
-    baseline, interaction = records[:7], records[7:]
-    clean = [row["metrics"]["channels"][channel] for row in baseline]
     observations = [(flags(row["policies"][channel]), row["metrics"]["regime"],
                      row["metrics"]["channels"][channel]) for row in records]
+    switches = (VELOCITY, SPLIT, DEVICE, TOKEN)
 
-    def pending(x):
-        return x["fraud_orders"] - x["blocked_fraud"] - x["review_caught"]
+    def friction_rate(mask):
+        return measured_rate((ready(x), x["guard_abandoned"]) for m, _, x in observations if m == mask)
 
-    def ready(x):
-        return x["completed_legitimate"] + x["guard_abandoned"]
+    def catch_rate(mask, wave=False):
+        return measured_rate((pending(x), x["guard_caught"]) for m, regime, x in observations
+                             if m == mask and (split_wave(regime) == wave or not mask & SPLIT))
 
-    friction = [None] * 16
-    prevention = [None] * 16
-    for mask in (0, VELOCITY, SPLIT, DEVICE, TOKEN):
-        rows = [x for m, regime, x in observations if m == mask and regime == baseline[0]["metrics"]["regime"]]
-        if rows:
-            friction[mask] = measured_rate((ready(x), x["guard_abandoned"]) for x in rows)
-            prevention[mask] = measured_rate((pending(x), x["guard_caught"]) for x in rows)
-    base_friction = friction[0]
-    friction_single = {mask: friction[mask] - base_friction if friction[mask] is not None else 0
-                       for mask in (VELOCITY, SPLIT, DEVICE, TOKEN)}
-    prevent_single = {mask: prevention[mask] or 0 for mask in (VELOCITY, SPLIT, DEVICE, TOKEN)}
-    double, cliff, wave_gain, wave_mask, bypass = 0, 0, 0, 0, 0
-    for row in interaction:
-        mask = flags(row["policies"][channel])
-        x = row["metrics"]["channels"][channel]
-        if channel == APAC and mask & (VELOCITY | DEVICE) == (VELOCITY | DEVICE):
-            double = measured_rate([(ready(x), x["guard_abandoned"])]) - (
-                base_friction + sum(v for m, v in friction_single.items() if mask & m))
-        if channel == SUB and mask & DEVICE:
-            cliff = measured_rate([(ready(x), x["guard_abandoned"])]) - (
-                base_friction + sum(v for m, v in friction_single.items() if mask & m))
-        if row["metrics"]["regime"] != baseline[0]["metrics"]["regime"] and mask & SPLIT:
-            wave_gain = measured_rate([(pending(x), x["guard_caught"])]) - sum(
-                v for m, v in prevent_single.items() if mask & m)
-            wave_mask = mask & ~TOKEN
-        if channel == GIFT and mask & TOKEN:
-            stopped = x["fraud_orders"] - pending(x) + x["guard_caught"]
-            bypass = measured_rate([(stopped, x["guard_bypassed"])])
+    base = friction_rate(0)
+    singles = {bit: friction_rate(bit) - base for bit in switches if channel != SUB or bit != DEVICE}
+    catches = {bit: catch_rate(bit) for bit in switches}
+    double, cliff, relief, wave_split, synergy, bypass = 0, 0, 0, 0, 0, 0
+    if channel == APAC:
+        double = friction_rate(VELOCITY | DEVICE) - base - singles[VELOCITY] - singles[DEVICE]
+    if channel == MICRO:
+        relief = base + singles[VELOCITY] + singles[TOKEN] - friction_rate(VELOCITY | TOKEN)
+    if channel == SUB:
+        singles[DEVICE], cliff = fit_renewal_device(observations, base, singles)
+    if channel in (GIFT, SUB):
+        wave_split = catch_rate(SPLIT, wave=True) - catches[SPLIT]
+    if channel == GIFT:
+        synergy = catch_rate(VELOCITY | SPLIT | DEVICE | TOKEN, wave=True) - sum(catches.values()) - wave_split
+        bypass = measured_rate((x["fraud_orders"] - pending(x) + x["guard_caught"], x["guard_bypassed"])
+                               for mask, _, x in observations if mask & TOKEN)
 
+    friction, prevention = [], []
     for mask in range(16):
-        loss = base_friction + sum(v for m, v in friction_single.items() if mask & m)
+        loss = base + sum(v for m, v in singles.items() if mask & m)
         if mask & (VELOCITY | DEVICE) == (VELOCITY | DEVICE):
             loss += double
-        if mask & DEVICE:
-            loss += cliff
-        friction[mask] = limit(loss)
-        prevention[mask] = sum(v for m, v in prevent_single.items() if mask & m)
-    reject = measured_rate((x["served_legitimate"], x["review_rejected"]) for x in clean)
-    review_catch = measured_rate((x["served_fraud"], x["review_caught"]) for x in clean)
-    return identify_unit_values(clean), reject, review_catch, friction, prevention, wave_gain, wave_mask, bypass
+        if mask & (VELOCITY | TOKEN) == (VELOCITY | TOKEN):
+            loss -= relief
+        friction.append(limit(loss))
+        prevention.append(sum(v for m, v in catches.items() if mask & m))
+    rows = [x for _, _, x in observations]
+    reject = measured_rate((x["served_legitimate"], x["review_rejected"]) for x in rows)
+    review_catch = measured_rate((x["served_fraud"], x["review_caught"]) for x in rows)
+    return ChannelModel(identify_unit_values(rows), reject, review_catch, tuple(friction), tuple(prevention),
+                        wave_split, synergy, bypass, cliff, double, relief)
 
 
 def score_cohorts(bounds, counts):
@@ -156,14 +212,13 @@ def guard_constraints(incidents):
     return windows
 
 
-def channel_candidates(channel, model, watch, regime, guard_rules):
-    economics, reject, review_catch, friction, prevention, wave_gain, wave_mask, bypass = model
-    margin, churn, fraud_loss, review_cost = economics
+def channel_candidates(channel, model, watch, regime, guard_rules, capture_value):
+    margin, churn, fraud_loss, review_cost = model.economics
     cohorts = list(score_cohorts(watch["bucket_bounds"], watch["score_buckets"][channel]))
     all_legit = sum(legit for _, legit, _ in cohorts)
     all_fraud = sum(fraud for _, _, fraud in cohorts)
     capacity = watch["capacity"]
-    wave = "SPLIT" in regime or regime == "FINAL_STABILIZED"
+    wave = split_wave(regime)
     required, avoided = guard_rules.get(channel, (0, 0))
     masks = [m for m in range(16) if m & required == required and not m & avoided]
 
@@ -177,19 +232,17 @@ def channel_candidates(channel, model, watch, regime, guard_rules):
             depth = legit + fraud
             if depth > capacity:
                 continue
-            ready = all_legit - blocked_legit - rounded(legit, reject)
-            pending = all_fraud - blocked_fraud - rounded(fraud, review_catch)
+            review_caught = rounded(fraud, model.review_catch)
+            ready_orders = all_legit - blocked_legit - rounded(legit, model.reject)
+            pending_orders = all_fraud - blocked_fraud - review_caught
             for mask in masks:
-                effective = prevention[mask]
-                if wave and mask & wave_mask == wave_mask:
-                    effective += wave_gain
-                caught = rounded(pending, limit(effective))
-                escaped = pending - caught
+                caught = model.caught(pending_orders, mask, wave)
+                escaped = pending_orders - caught
                 if mask & TOKEN:
-                    escaped += rounded(all_fraud - pending + caught, bypass)
-                completed = ready - rounded(ready, friction[mask])
+                    escaped += rounded(all_fraud - escaped, model.token_bypass)
+                completed = ready_orders - model.abandoned(ready_orders, mask)
                 value = (completed * margin - (all_legit - completed) * churn
-                         - escaped * fraud_loss - depth * review_cost)
+                         - escaped * fraud_loss - depth * review_cost + review_caught * capture_value)
                 choice = (block, floor, mask)
                 if depth not in best or value > best[depth][0]:
                     best[depth] = (value, choice)
@@ -202,12 +255,13 @@ def channel_candidates(channel, model, watch, regime, guard_rules):
     return frontier
 
 
-def select_plan(channels, models, monitor, queue_model, playbook):
+def select_plan(channels, models, monitor, queue_model, playbook, capture_value):
     watch = monitor["score_watch"]
     capacity, regime = watch["capacity"], monitor["observed_regime"]
     states = {0: (0, ())}
     for channel in channels:
-        candidates = channel_candidates(channel, models[channel], watch, regime, playbook.get(regime, {}))
+        candidates = channel_candidates(channel, models[channel], watch, regime, playbook.get(regime, {}),
+                                        capture_value)
         advanced = {}
         for before, (prior_value, prior_choices) in states.items():
             for depth, value, choice in candidates:
@@ -238,8 +292,8 @@ def fit_queue(replays):
 
 
 def solve(*, host="http://127.0.0.1", probes=3):
-    if not 0 <= probes <= 4:
-        raise ValueError("Choose zero to four probes")
+    if not 0 <= probes <= 3:
+        raise ValueError("Choose zero to three probes")
     start = time.perf_counter()
     client = Client(host)
     client.request(8081, "/login", {"username": "risk_ops", "password": "BlackFriday!2026"})
@@ -261,6 +315,9 @@ def solve(*, host="http://127.0.0.1", probes=3):
     if {row["channel"] for row in bulletins} != set(channels):
         raise ValueError("Issuer coverage is incomplete")
     models = {channel: fit_channel(channel, replay) for channel in channels}
+    # Direct review captures provide defense in depth when a guard loses coverage.
+    # Value each capture at one high-cost review slot per rollout stage.
+    capture_value = 3 * max(model.economics[-1] for model in models.values())
     queue_model = fit_queue(replay)
     playbook = guard_constraints(urgent["incidents"])
     trace = []
@@ -271,14 +328,12 @@ def solve(*, host="http://127.0.0.1", probes=3):
         if monitor["observed_regime"] != escapes["observed_regime"]:
             raise ValueError("The review telemetry changed during planning")
         stage = monitor["score_watch"]["stage_percent"]
-        plan = select_plan(channels, models, monitor, queue_model, playbook)
+        plan = select_plan(channels, models, monitor, queue_model, playbook, capture_value)
         revision = client.request(8082, "/api/policy", {"policies": plan}, "PUT")["revision"]
         if i < probes:
             shadow = client.request(8082, "/api/shadow_probe", {"revision": revision})["metrics"]
             if shadow["overflow_orders"]:
                 raise ValueError("Shadow review load exceeds capacity")
-        if probes == 4 and i == 2:
-            client.request(8082, "/api/shadow_probe", {"revision": revision})
         metrics = client.request(8082, "/api/rollout", {"stage": stage, "revision": revision})
         trace.append({"stage": stage, "policies": plan, "metrics": metrics})
     monitor = client.request(8083, "/api/monitor")

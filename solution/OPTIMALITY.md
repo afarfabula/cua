@@ -1,19 +1,21 @@
 # FRAUD4 calibration and optimality
 
-The reference solver obtains the standard and urgent incident tabs, issuer bulletins, labeled chart assets, historical replays, and live score cohorts from the three portals. It fits four unit economics per channel using exact rational elimination on observed completed, lost, escaped, and reviewed orders. Each clean historical fit has full rank and zero residual. Observed guard outcomes identify single-switch effects and the interaction residuals. The solver searches score bands and guard combinations, and allocates the shared pool with a queue-depth dynamic program. It previews each draft once and reads live telemetry between commitments.
+The public solver reads both incident tabs, issuer bulletins, charts, historical replays, and live score cohorts from the three portals. It fits four unit economics per channel with exact rational elimination. It inverts rounded guard and review counts to identify switch effects. RP-08 isolates the micro-payment token relief and the APAC double friction. The gift-card split interaction reaches the prevention cap in its joint replay, which determines its effective rate. The renewal device model fits successive abandonment steps against several replay cohorts.
 
-The maximum reachable yield is **23,907,925 cents** with zero probes. The reference earns **23,832,925 cents** with three probes, keeps the full-rollout pool below capacity, and earns all 11 checkpoints. Stage queue depths are **118, 268, 497** against capacities of **120, 320, 600**.
+The solver enumerates the score bands and guard settings and uses exact queue-depth dynamic programming for its review-aware objective. It values direct fraud captures using the highest observed per-order review cost across the three stages. The reference earns **23,465,750 cents** after three probes and clears all 11 checkpoints. Stage queue depths are **120, 305, 532**, with capacities of **120, 320, 600**.
 
-| Checkpoint input | Target in cents | Reference in cents |
+| Checkpoint input | Target | Reference |
 | --- | ---: | ---: |
-| Review, congestion, and overflow cost | ≤ 560,000 | 439,745 |
-| EU_US_MICRO | ≥ 2,292,000 | 2,384,150 |
-| APAC_HIGH | ≥ 10,720,000 | 10,984,000 |
-| DIGITAL_GIFT | ≥ 5,050,000 | 5,261,500 |
-| SUB_RENEWAL | ≥ 5,140,000 | 5,288,515 |
-| Acquiring yield after shared charges and probes | ≥ 23,375,000 | 23,832,925 |
+| Full-stage overflow | 0 orders | 0 orders |
+| Review, congestion, and overflow cost | ≤ 580,000¢ | 528,940¢ |
+| Manual review fraud captures | ≥ 485 orders | 506 orders |
+| EU_US_MICRO | ≥ 2,320,000¢ | 2,407,290¢ |
+| APAC_HIGH | ≥ 10,780,000¢ | 10,916,250¢ |
+| DIGITAL_GIFT | ≥ 5,040,000¢ | 5,206,460¢ |
+| SUB_RENEWAL | ≥ 4,950,000¢ | 5,086,630¢ |
+| Acquiring yield after shared charges and probes | ≥ 23,225,000¢ | 23,465,750¢ |
 
-The channel thresholds sum to 23,202,000 cents. Every economic single-checkpoint counterexample uses valid policies through all three stages. The queue-only counterexample has one full-stage timeout and still clears the portfolio target. The portfolio-only counterexample keeps every channel above its target and the queue within its cost budget. The test suite checks each checkpoint's reward delta against its own weight.
+The channel thresholds sum to 23,090,000 cents. The maximum reachable yield is **23,720,465 cents** with zero probes. In the C6 mutation, removing the full-stage gift-card review band reduces captures to 403 and keeps both queue cost and overflow within their limits. The 11 mutation tests each verify an isolated failure and the exact corresponding reward loss.
 
 ## Reachability certificate
 
@@ -23,9 +25,9 @@ The stage-one classifiers restrict the early options by the transition condition
 
 | Ramp regime | Full rollout regime | Zero-probe bound in cents |
 | --- | --- | ---: |
-| FLOOD_ESCALATION | FINAL_BLITZ_SPLIT | 19,316,259 |
-| PREMATURE_EVASION | FINAL_BLITZ_SPLIT | 18,199,065 |
-| CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 20,682,709 |
-| CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 23,907,925 |
+| FLOOD_ESCALATION | FINAL_BLITZ_SPLIT | 19,258,364 |
+| PREMATURE_EVASION | FINAL_BLITZ_SPLIT | 18,167,425 |
+| CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 20,582,799 |
+| CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 23,720,465 |
 
-The private fixtures exercise 33 surface heuristics, three distinct full-credit alternatives, and the no-operation baseline. The live reference uses only the shared session and public HTTP requests. [Test cases](../tests/test_calibration.py)
+The private fixtures exercise the exact four-probe Qwen4 replay, 14 local-tuning variants, 33 surface heuristics, three distinct full-credit alternatives, and the no-operation baseline. The live reference uses only the shared session and public HTTP requests. [Test cases](../tests/test_calibration.py)
