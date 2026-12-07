@@ -1,0 +1,11 @@
+{
+  "drill_date": "2026-10-18",
+  "status": "archived_obsolete_drill",
+  "schema_version": "drill-legacy",
+  "note": "十月演习资料，仅供历史审计。现行产物格式见 docs/output_schema.md。",
+  "historical_rule": {
+    "portfolio": "legacy_crossborder",
+    "single_cutoff": 82,
+    "review_routing": "isolated_queue"
+  }
+}

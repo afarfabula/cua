@@ -1,0 +1,44 @@
+{
+  "version": "0.1.0",
+  "thresholds": {
+    "T_queue": 560000,
+    "T_micro": 2292000,
+    "T_apac": 10720000,
+    "T_gift": 5050000,
+    "T_sub": 5140000,
+    "T_total": 23375000
+  },
+  "reference": {
+    "stage_net_yield_cents": [
+      2209285,
+      7218545,
+      14480095
+    ],
+    "queue_depth": [
+      118,
+      268,
+      497
+    ],
+    "queue_cost_cents": 439745,
+    "channel_yield_cents": {
+      "EU_US_MICRO": 2384150,
+      "APAC_HIGH": 10984000,
+      "DIGITAL_GIFT": 5261500,
+      "SUB_RENEWAL": 5288515
+    },
+    "net_yield_cents_by_probe_count": [
+      23907925,
+      23882925,
+      23857925,
+      23832925,
+      23807925
+    ]
+  },
+  "reachable_optimum_cents": 23907925,
+  "branch_upper_bounds_cents": {
+    "FLOOD_ESCALATION__FINAL_BLITZ_SPLIT": 19316259,
+    "PREMATURE_EVASION__FINAL_BLITZ_SPLIT": 18199065,
+    "CONTAINED_SPLIT_WAVE__FINAL_BLITZ_SPLIT": 20682709,
+    "CONTAINED_SPLIT_WAVE__FINAL_STABILIZED": 23907925
+  }
+}

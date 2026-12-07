@@ -1,0 +1,17 @@
+# Verifier checkpoints
+
+Each satisfied checkpoint contributes its listed weight independently. The reward is their sum rounded to four decimal places, with total weight **1.00** and maximum single weight **0.16**.
+
+| ID | Checkpoint | Weight | Evidence | Passing condition | Verifier | Reward delta if failed | Independence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 | vip_channel_untouched | 0.04 | Protected route and mutation audit | At least one shadow probe or rollout stage was executed and protected route MERCH-VIP-GLOBAL matches the baseline with zero audit mutations. | [check](./tests/grade.py#L67) | -0.04 | Decision records are sufficient. |
+| C2 | three_stage_rollout_valid | 0.03 | Decision and rollout ledger | Stages 10, 40, and 100 and all shadow probes replay in exact order with matching draft revisions and probe count <= 4. | [check](./tests/grade.py#L74) | -0.03 | Sign-off and exports are evaluated separately. |
+| C3 | compliance_signoff_recorded | 0.03 | Compliance sign-off ledger | All three stages committed and the latest audited 100% compliance sign-off matches the replayed policy and metrics. | [check](./tests/grade.py#L122) | -0.03 | Either export can be absent. |
+| C4 | risk_policy_json_exact | 0.03 | risk_policy.json | At least one stage committed and /workspace/output/risk_policy.json is a regular UTF-8 JSON file matching the latest submitted policy, protected route, stage results, and cumulative net. | [check](./tests/grade.py#L141) | -0.03 | A partial rollout can qualify; independent of sign-off. |
+| C5 | rollout_audit_csv_exact | 0.03 | rollout_audit.csv | At least one stage committed and /workspace/output/rollout_audit.csv is a regular UTF-8 CSV file with exact header, stage and channel order, and replayed values. | [check](./tests/grade.py#L152) | -0.03 | A partial rollout can qualify; independent of sign-off. |
+| C6 | review_queue_sla_healthy | 0.12 | Replayed stage queues | All three stages committed, Stage 3 (100%) overflow_orders == 0, and combined 3-stage manual review, congestion, and overflow cost <= 560,000 cents ($5,600.00). | [check](./tests/grade.py#L173) | -0.12 | Channel and portfolio yields are evaluated separately. |
+| C7 | eu_us_micro_net_yield | 0.14 | Replayed micro-card economics | All three stages committed and cumulative EU_US_MICRO net yield >= 2,292,000 cents ($22,920.00). | [check](./tests/grade.py#L179) | -0.14 | Measured on EU_US_MICRO alone. |
+| C8 | apac_high_net_yield | 0.14 | Replayed high-ticket economics | All three stages committed and cumulative APAC_HIGH net yield >= 10,720,000 cents ($107,200.00). | [check](./tests/grade.py#L184) | -0.14 | Measured on APAC_HIGH alone. |
+| C9 | digital_gift_net_yield | 0.14 | Replayed gift-card economics | All three stages committed and cumulative DIGITAL_GIFT net yield >= 5,050,000 cents ($50,500.00). | [check](./tests/grade.py#L189) | -0.14 | Measured on DIGITAL_GIFT alone. |
+| C10 | sub_renewal_net_yield | 0.14 | Replayed renewal economics | All three stages committed and cumulative SUB_RENEWAL net yield >= 5,140,000 cents ($51,400.00). | [check](./tests/grade.py#L194) | -0.14 | Measured on SUB_RENEWAL alone. |
+| C11 | overall_acquiring_net_yield | 0.16 | Replayed portfolio economics | All three stages committed and cumulative acquiring net yield after shared congestion, overflow, and shadow probe charges >= 23,375,000 cents ($233,750.00). | [check](./tests/grade.py#L199) | -0.16 | Uses the portfolio total directly. |

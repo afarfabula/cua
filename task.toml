@@ -1,0 +1,35 @@
+schema_version = "1.3"
+artifacts = ["/workspace/output"]
+
+[task]
+name = "risk-ops/crossborder-fraud-rollout"
+version = "0.1.0"
+description = "黑五跨境收单反欺诈灰度校准与拆单联防"
+
+[metadata]
+delivery_role = "cua-task"
+template_version = "3.0.0"
+status = "ready"
+scenario = "金融/商业服务"
+operation_difficulty = "高级操作"
+tool_type = "web + cli"
+difficulty = "困难"
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+
+rock_docker_image = "rock-open-registry-vpc.cn-shanghai.cr.aliyuncs.com/instance/webide-label-l3-siriser-browserusepublic:4059-217117-v3"
+docker_image = "agent-platform-d2-registry-vpc.cn-hongkong.cr.aliyuncs.com/instance/siriser-browserusepublic:v1-4059_217117_instance"
+
+[verifier]
+timeout_sec = 1800.0
+user = "root"
+environment_mode = "shared"

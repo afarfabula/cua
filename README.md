@@ -1,0 +1,38 @@
+# FRAUD4 cross-border rollout
+
+Task `risk-ops/crossborder-fraud-rollout` v0.1.0 simulates a Black Friday fraud response on four active acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
+
+| Path | Responsibility |
+| --- | --- |
+| `environment/engine/` | Deterministic C99 score routing, review settlement, and syndicate transitions |
+| `environment/seed/` | Cohorts, historical evidence, private calibration anchors, initialization, and chart rendering |
+| `environment/services/` | Authenticated portals, shared SQLite ledger, charts, and export |
+| `environment/workspace_init/` | Operator runbook, schemas, and marked obsolete drill |
+| `solution/` | Public HTTP reference solver and private optimality notes |
+| `tests/` | Replay-based verifier, live HTTP tests, and calibration fixtures |
+
+## Build and run
+
+```bash
+docker build -f environment/Dockerfile -t fraud4 environment
+docker run --rm --name fraud4 -p 8081:8081 -p 8082:8082 -p 8083:8083 fraud4
+```
+
+Use the shared `risk_ops` login with `BlackFriday!2026`. Port 8081 hosts incidents, issuer bulletins, historical replays, and charts. Port 8082 hosts policy drafts, shadow probes, and rollout. Port 8083 hosts telemetry, sign-off, and export. For a clean scenario, run `docker exec fraud4 /usr/local/bin/reset.sh`.
+
+## Windows verification
+
+The commands use GCC, Python 3.12, FastAPI and Uvicorn in `.local/deps`, and installed copies of Matplotlib and Pillow.
+
+```powershell
+$env:PYTHONPATH = '.local/deps;.'
+gcc -std=c99 -O2 -Wall -Wextra -Werror environment/engine/fraud_engine.c -o .local/fraud_engine.exe
+python -m environment.seed.generate_charts
+python -m unittest discover -s tests -v
+```
+
+The HTTP tests launch and stop all three portals against fresh databases. Use `bash solution/solve.sh` against a running clean instance. Use `bash tests/test.sh` to grade the session and write verifier logs.
+
+- [Operator runbook](environment/workspace_init/README.md)
+- [Rubric](rubric.json) and [verifier checkpoints](verifier-checkpoints.md)
+- [Calibration and optimality](solution/OPTIMALITY.md)
