@@ -1,0 +1,273 @@
+{
+  "schema_version": "1.0",
+  "stage_percent": 100,
+  "policies": {
+    "APAC_HIGH": {
+      "auto_block_score": 85,
+      "joint_guards": {
+        "bin_velocity_guard": false,
+        "cross_channel_split_guard": false,
+        "strict_3ds_device_lock": true,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": 55
+    },
+    "DIGITAL_GIFT": {
+      "auto_block_score": 70,
+      "joint_guards": {
+        "bin_velocity_guard": true,
+        "cross_channel_split_guard": true,
+        "strict_3ds_device_lock": true,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": 70
+    },
+    "EU_US_MICRO": {
+      "auto_block_score": 60,
+      "joint_guards": {
+        "bin_velocity_guard": true,
+        "cross_channel_split_guard": false,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": true
+      },
+      "manual_review_floor": 60
+    },
+    "SUB_RENEWAL": {
+      "auto_block_score": 70,
+      "joint_guards": {
+        "bin_velocity_guard": true,
+        "cross_channel_split_guard": true,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": true
+      },
+      "manual_review_floor": 70
+    }
+  },
+  "protected_channel": {
+    "id": "MERCH-VIP-GLOBAL",
+    "name": "大商户免审直通通道",
+    "policy": {
+      "auto_block_score": null,
+      "joint_guards": {
+        "bin_velocity_guard": false,
+        "cross_channel_split_guard": false,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": null
+    },
+    "protected": true,
+    "routing": "direct_pass_through"
+  },
+  "channel_summary": {
+    "APAC_HIGH": {
+      "blocked_fraud": 36,
+      "blocked_legitimate": 12,
+      "completed_legitimate": 1148,
+      "escaped_fraud": 10,
+      "fraud_orders": 244,
+      "grey_fraud": 197,
+      "grey_legitimate": 261,
+      "guard_abandoned": 82,
+      "guard_bypassed": 0,
+      "guard_caught": 21,
+      "legitimate_orders": 1245,
+      "lost_legitimate": 97,
+      "net_yield_cents": 5283000,
+      "overflow_orders": 0,
+      "review_caught": 177,
+      "review_cost_cents": 229000,
+      "review_orders": 458,
+      "review_rejected": 3,
+      "score_buckets": {
+        "fraud": [
+          1,
+          2,
+          3,
+          5,
+          9,
+          19,
+          36,
+          55,
+          45,
+          33,
+          21,
+          15
+        ],
+        "legitimate": [
+          630,
+          126,
+          117,
+          99,
+          84,
+          63,
+          49,
+          33,
+          20,
+          12,
+          7,
+          5
+        ]
+      },
+      "served_fraud": 197,
+      "served_legitimate": 261
+    },
+    "DIGITAL_GIFT": {
+      "blocked_fraud": 530,
+      "blocked_legitimate": 101,
+      "completed_legitimate": 3245,
+      "escaped_fraud": 0,
+      "fraud_orders": 942,
+      "grey_fraud": 0,
+      "grey_legitimate": 0,
+      "guard_abandoned": 286,
+      "guard_bypassed": 0,
+      "guard_caught": 412,
+      "legitimate_orders": 3632,
+      "lost_legitimate": 387,
+      "net_yield_cents": 2977100,
+      "overflow_orders": 0,
+      "review_caught": 0,
+      "review_cost_cents": 0,
+      "review_orders": 0,
+      "review_rejected": 0,
+      "score_buckets": {
+        "fraud": [
+          9,
+          16,
+          26,
+          55,
+          74,
+          98,
+          134,
+          152,
+          107,
+          112,
+          74,
+          85
+        ],
+        "legitimate": [
+          2280,
+          426,
+          300,
+          213,
+          141,
+          105,
+          66,
+          46,
+          25,
+          17,
+          8,
+          5
+        ]
+      },
+      "served_fraud": 0,
+      "served_legitimate": 0
+    },
+    "EU_US_MICRO": {
+      "blocked_fraud": 708,
+      "blocked_legitimate": 282,
+      "completed_legitimate": 10333,
+      "escaped_fraud": 27,
+      "fraud_orders": 779,
+      "grey_fraud": 0,
+      "grey_legitimate": 0,
+      "guard_abandoned": 41,
+      "guard_bypassed": 0,
+      "guard_caught": 44,
+      "legitimate_orders": 10656,
+      "lost_legitimate": 323,
+      "net_yield_cents": 1445845,
+      "overflow_orders": 0,
+      "review_caught": 0,
+      "review_cost_cents": 0,
+      "review_orders": 0,
+      "review_rejected": 0,
+      "score_buckets": {
+        "fraud": [
+          3,
+          4,
+          7,
+          15,
+          42,
+          72,
+          132,
+          144,
+          108,
+          102,
+          78,
+          72
+        ],
+        "legitimate": [
+          8400,
+          900,
+          540,
+          336,
+          198,
+          126,
+          72,
+          42,
+          19,
+          12,
+          6,
+          5
+        ]
+      },
+      "served_fraud": 0,
+      "served_legitimate": 0
+    },
+    "SUB_RENEWAL": {
+      "blocked_fraud": 309,
+      "blocked_legitimate": 83,
+      "completed_legitimate": 4755,
+      "escaped_fraud": 57,
+      "fraud_orders": 636,
+      "grey_fraud": 0,
+      "grey_legitimate": 0,
+      "guard_abandoned": 234,
+      "guard_bypassed": 0,
+      "guard_caught": 270,
+      "legitimate_orders": 5072,
+      "lost_legitimate": 317,
+      "net_yield_cents": 2992350,
+      "overflow_orders": 0,
+      "review_caught": 0,
+      "review_cost_cents": 0,
+      "review_orders": 0,
+      "review_rejected": 0,
+      "score_buckets": {
+        "fraud": [
+          4,
+          8,
+          14,
+          25,
+          64,
+          76,
+          136,
+          158,
+          58,
+          42,
+          29,
+          22
+        ],
+        "legitimate": [
+          3840,
+          420,
+          282,
+          186,
+          120,
+          84,
+          57,
+          39,
+          21,
+          12,
+          6,
+          5
+        ]
+      },
+      "served_fraud": 0,
+      "served_legitimate": 0
+    }
+  },
+  "net_yield_cents": 20493965
+}
