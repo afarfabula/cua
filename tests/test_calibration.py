@@ -1,0 +1,230 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+import unittest
+
+import numpy as np
+
+from support import CATALOG, COMPLAINTS, PublicObservations, assets, blank, publish
+from archive import SMS_LOGS
+from catalog import DOCTORS, FEATURES, PATIENTS, TRACKS
+from engine import GROUPS, SLOTS, WAVE1, run
+from grade import CHECKPOINTS, L_MAX, T_CARDIO, T_NEURO, T_METAB, T_TOTAL, grade
+from model import fit_linear, fit_mechanisms, residuals
+from proxies import (EyeballReleaseProxy, FullHardSafeGreedyProxy, HandcraftedHeuristicWithProbesProxy,
+                     Hist01CopyLocalSwapProxy, StrongModelSafeProxy)
+from solve import read_planner
+import clinic_store as store
+
+
+REVENUE_THRESHOLDS = (T_CARDIO, T_NEURO, T_METAB, T_TOTAL)
+
+
+def revenue(replay):
+    return tuple(r["net"] for r in replay["tracks"]) + (replay["total_net_revenue"],)
+
+
+def mutate_schedule(initial):
+    """Plans found by reassigning up to three cohorts in the optimum neighborhood."""
+    placements = {
+        "C6": (8, 7, 7, 9, 9, 9, 10, 1, 0, 11, 10, 0, 4, 5, 3, 5, 3, 3),
+        "C7": (8, 7, 7, 6, 9, 9, 10, 1, 1, 11, 10, 0, 4, 5, 3, 5, 3, 3),
+        "C8": (8, 7, 7, 9, 9, 9, 10, 1, 1, 11, 10, 0, 4, 5, 3, 2, 3, 3),
+        "C9": (8, 7, 6, 8, 9, 9, 10, 1, 1, 11, 10, 0, 4, 5, 3, 5, 3, 3),
+        "C10": (8, 7, 7, 9, 9, 9, 10, 1, 11, 11, 1, 0, 4, 5, 3, 5, 3, 3),
+        "C11": (8, 7, 7, 8, 9, 9, 10, 1, 1, 11, 10, 0, 4, 2, 3, 5, 3, 3),
+        "C12": (8, 7, 6, 9, 9, 9, 10, 1, 11, 11, 10, 0, 4, 5, 4, 5, 3, 3),
+    }
+    return {name: (initial, dict(zip(GROUPS, (SLOTS[i] for i in values))), True)
+            for name, values in placements.items()}
+
+
+class Calibration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _, cls.engine, _ = assets()
+        cls.public = PublicObservations()
+        cls.model = read_planner(cls.public)
+        start = perf_counter()
+        cls.optimal_plans = cls.model.solve(limit=36)
+        cls.solver_seconds = perf_counter() - start
+
+    def score(self, plan, probes=2, alternatives=(), mutate=None):
+        with TemporaryDirectory(prefix="clinic-grade-") as directory:
+            paths = blank(Path(directory))
+            replay = publish(paths, *plan, probes=probes, alternatives=alternatives)
+            if mutate:
+                mutate(*paths)
+            return replay, grade(*paths[:3], executable=paths[3])
+
+    def test_nop_is_zero(self):
+        with TemporaryDirectory() as directory:
+            paths = blank(Path(directory))
+            result = grade(*paths[:3], executable=paths[3])
+        self.assertEqual(result["reward"], 0.0)
+        self.assertTrue(all(not r["passed"] for r in result["checkpoints"].values()))
+
+    def test_archive_full_rank_opposite_signs_and_zero_aliasing(self):
+        history = self.public.history
+        features = np.asarray([[d[f] for f in FEATURES] for d in DOCTORS])
+        self.assertEqual(np.linalg.matrix_rank(np.column_stack((np.ones(6), features))), 6)
+        normalized = (features - features.mean(0)) / features.std(0)
+        self.assertLess(np.linalg.cond(normalized), 40)
+        w = fit_linear(CATALOG, history)
+        self.assertGreater(min(w[0][1], w[0][5]), 0)
+        self.assertLess(w[0][3], 0)
+        self.assertGreater(min(w[1][2], w[1][4]), 0)
+        self.assertLess(w[1][1], 0)
+        self.assertGreater(min(w[2][3], w[2][4]), 0)
+        self.assertLess(max(w[2][2], w[2][5]), 0)
+        self.assertEqual(len({v[6] for v in w}), 3)
+        residual = residuals(CATALOG, history, w)
+        anchors = {p["patient_group_id"] for p in PATIENTS if p["mdt_pair_code"] or p["continuity_code"]}
+        self.assertTrue(all(history[0]["assignments"].get(g) != final[g]
+                            for _, final, _, _ in self.optimal_plans for g in anchors))
+        for i, week in enumerate(history):
+            with self.subTest(week=week["id"]):
+                raw = run(final=week["assignments"], mode="archive", catalog=(DOCTORS, week["sessions"], PATIENTS),
+                          executable=self.engine)
+                self.assertEqual(raw["violations"], 0)
+                self.assertEqual(raw["probe_cost"], 0)
+                self.assertEqual(raw["backlash_count"], 0)
+                components = ("overtime_loss", "mdt_bonus", "continuity_bonus", "fatigue_loss", "sms_loss")
+                active = {key for key in components if sum(row[key] for row in raw["tracks"])}
+                expected = (set() if i < 8 else [{k} for k in
+                            ("overtime_loss", "overtime_loss", "mdt_bonus", "mdt_bonus",
+                             "continuity_bonus", "fatigue_loss")][i - 8])
+                self.assertEqual(active, expected)
+                self.assertEqual(revenue(raw), tuple(week[f"net_{t.lower()}"] for t in TRACKS) +
+                                 (week["total_net_revenue"],))
+                if i < 8:
+                    self.assertEqual(residual[week["id"]], (0, 0, 0))
+                if i:
+                    self.assertTrue(all(week[key] < history[0][key] for key in (
+                        "net_cardio", "net_neuro", "net_metab", "total_net_revenue")))
+        fit = fit_mechanisms(CATALOG, history, SMS_LOGS, w)
+        self.assertEqual(fit, self.model.m)
+
+    def test_sms_log_stack_overflow_release_and_approval(self):
+        initial, final, _, _ = self.optimal_plans[0]
+        clean = run(initial, mode="push", executable=self.engine)
+        self.assertEqual((clean["violations"], clean["backlash_count"], clean["release_eligible"]), (0, 0, 1))
+        occupied = dict(initial, P01="D5_PM")
+        self.assertEqual(run(occupied, mode="push", executable=self.engine)["release_eligible"], 0)
+        for log in SMS_LOGS[:2]:
+            with self.subTest(log=log["id"]):
+                stack = dict(initial, **log["wave1_assignments"])
+                if log["case"] == "stacked":
+                    stack["P08"] = "D6_AM"
+                replay = run(stack, mode="push", executable=self.engine)
+                self.assertEqual(replay["violations"], 0)
+                self.assertEqual(replay["backlash_count"], log["backlash_count"])
+                self.assertEqual(replay["release_eligible"], 0)
+                self.assertEqual(replay["capacity_delta"][SLOTS.index(log["affected_session"])], -1)
+                self.assertEqual(sum(x["kind"] == "CANCEL_BACKLASH" for x in store.ticket_specs(replay)), 1)
+                settled = run(stack, final, decision="APPROVE_SWAP", executable=self.engine)
+                self.assertEqual(sum(x["sms_loss"] for x in settled["tracks"]), log["cancel_loss"])
+        swap_group = self.model.m.swap_group
+        fixed = dict(final, **{swap_group: initial[swap_group]})
+        kept = run(initial, fixed, decision="KEEP_FIXED", release=True, executable=self.engine)
+        approved = run(initial, fixed, decision="APPROVE_SWAP", release=True, executable=self.engine)
+        self.assertEqual(kept["cancel_loss"] - approved["cancel_loss"], SMS_LOGS[4]["cancel_loss"])
+        self.assertTrue(run(initial, final, decision="KEEP_FIXED", release=True, executable=self.engine)["violations"] & 16)
+        self.assertEqual(run(initial, final, decision="APPROVE_SWAP", release=True, executable=self.engine)["violations"], 0)
+        self.assertTrue(run(initial, final, decision="APPROVE_SWAP", release=False, executable=self.engine)["violations"] & 2)
+
+    def test_top_30_distinct_global_optima(self):
+        self.assertLess(self.solver_seconds, 2.0)
+        unique = set()
+        raw_revenue = set()
+        scores = []
+        for initial, final, released, optimum in self.optimal_plans[:30]:
+            unique.add(tuple(final.items()))
+            replay, result = self.score((initial, final, released))
+            self.assertEqual(replay["violations"], 0)
+            self.assertEqual(replay["backlash_count"], 0)
+            self.assertEqual(replay["overtime_loss"], 0)
+            self.assertLessEqual(replay["cancel_loss"], L_MAX - 200)
+            self.assertEqual(replay["total_net_revenue"] + replay["probe_cost"], optimum)
+            self.assertTrue(all(value - floor >= margin for value, floor, margin in
+                                zip(revenue(replay), REVENUE_THRESHOLDS, (220, 220, 220, 320))))
+            raw_revenue.add(revenue(replay))
+            scores.append(result["reward"])
+        self.assertEqual(len(unique), 30)
+        self.assertEqual(min(scores), 1.0)
+        print(f"Top-30 minimum {min(scores):.4f}, scores with two probes {sorted(raw_revenue)}")
+
+    def test_scientific_modeler_proxy(self):
+        initial, final, release, optimum = self.optimal_plans[0]
+        candidates = ((initial, final, False), (initial, final, release))
+        replay, result = self.score((initial, final, release), probes=2, alternatives=candidates)
+        self.assertEqual(result["reward"], 1.0)
+        self.assertEqual(replay["total_net_revenue"] + replay["probe_cost"], optimum)
+        self.assertEqual(set(initial), WAVE1)
+        self.assertEqual(replay["probe_cost"], 50)
+        print(f"ScientificModelerProxy {result['reward']:.4f}, revenue {revenue(replay)}")
+
+    def test_strong_model_safe_proxy(self):
+        replay, result = self.score(StrongModelSafeProxy(self.model), probes=0)
+        self.assertEqual(result["reward"], 1.0)
+        print(f"StrongModelSafeProxy {result['reward']:.4f}, revenue {revenue(replay)}")
+
+    def test_four_proxy_calibration_gate(self):
+        intuitive, alternatives = HandcraftedHeuristicWithProbesProxy(CATALOG, self.engine, COMPLAINTS)
+        proxies = {
+            "FullHardSafeGreedyProxy": [(p, 0, ()) for p in FullHardSafeGreedyProxy(CATALOG)],
+            "Hist01CopyLocalSwapProxy": [(Hist01CopyLocalSwapProxy(CATALOG, self.public.history), 0, ())],
+            "HandcraftedHeuristicWithProbesProxy": [(intuitive, 4, alternatives)],
+            "EyeballReleaseProxy": [(EyeballReleaseProxy(CATALOG), 0, ())],
+        }
+        self.assertGreaterEqual(len(proxies["FullHardSafeGreedyProxy"]), 20)
+        for name, variants in proxies.items():
+            scored, margins = [], []
+            for plan, probes, alternates in variants:
+                with self.subTest(proxy=name):
+                    replay, result = self.score(plan, probes, alternates)
+                    vector = tuple(r["passed"] for r in result["checkpoints"].values())
+                    self.assertEqual(vector, (True,) * 8 + (False,) * 4)
+                    gaps = tuple(floor - value for floor, value in zip(REVENUE_THRESHOLDS, revenue(replay)))
+                    self.assertTrue(all(gap >= floor for gap, floor in zip(gaps, (250, 250, 250, 400))), gaps)
+                    scored.append(result["reward"])
+                    margins.append(gaps)
+            self.assertLessEqual(max(scored), 0.18)
+            print(f"{name} max {max(scored):.4f}, minimum gaps {tuple(map(min, zip(*margins)))}")
+
+    def test_all_twelve_single_checkpoint_mutations(self):
+        initial, final, release, _ = self.optimal_plans[0]
+        optimum = (initial, final, release)
+        alternate = mutate_schedule(initial)
+
+        def sql(command):
+            def mutate(live, _clean, _output, _engine):
+                with store.transaction(write=True, path=live) as db:
+                    db.execute(command)
+            return mutate
+
+        def delete(name):
+            return lambda _db, _baseline, output, _executable: (output / name).unlink()
+
+        defects = {
+            "C1": sql("INSERT INTO journal (kind, detail) VALUES ('VIP_MUTATION_ATTEMPT', '{}')"),
+            "C2": sql("DELETE FROM simulations WHERE ordinal=1"),
+            "C3": sql("DELETE FROM receipts"),
+            "C4": delete("triage_schedule.csv"),
+            "C5": delete("clinic_summary.json"),
+        }
+        _, perfect = self.score(optimum)
+        self.assertEqual(perfect["reward"], 1.0)
+        deltas = {}
+        for checkpoint, _, weight in CHECKPOINTS:
+            with self.subTest(checkpoint=checkpoint):
+                _, result = self.score(alternate.get(checkpoint, optimum), mutate=defects.get(checkpoint))
+                self.assertEqual([cid for cid, item in result["checkpoints"].items() if not item["passed"]],
+                                 [checkpoint])
+                deltas[checkpoint] = round(result["reward"] - perfect["reward"], 4)
+                self.assertEqual(deltas[checkpoint], -weight)
+        print(f"Independent mutation deltas {deltas}")
+
+
+if __name__ == "__main__":
+    unittest.main()

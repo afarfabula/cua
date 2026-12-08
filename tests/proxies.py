@@ -1,0 +1,154 @@
+"""Surface baselines used by the four-proxy calibration gate."""
+from itertools import combinations, permutations
+from random import Random
+
+from catalog import FEATURES, TRACKS
+from engine import GROUPS, SLOTS, WAVE1, run
+
+
+class Surface:
+    def __init__(self, catalog, doctor_weights, half_bonus, home_bonus, *, hub_bonus=0,
+                 history=None, history_bonus=0, seed=0):
+        self.catalog = catalog
+        self.patients = catalog["patients"]
+        self.mins = [p["consult_mins"] for p in self.patients]
+        self.caps = [s["session_cap"] + (s["session_id"] == "D5_PM") for s in catalog["sessions"]]
+        self.budgets = [s["base_minutes"] + (45 if s["session_id"] == "D5_PM" else 0)
+                        for s in catalog["sessions"]]
+        self.choices = []
+        self.weights = []
+        self.order = list(range(18))
+        Random(seed).shuffle(self.order)
+        for i, p in enumerate(self.patients):
+            choices = []
+            weights = []
+            for j, s in enumerate(catalog["sessions"]):
+                d = catalog["doctors"][j // 2]
+                if not ((p["fragile_mobility"] and d["room_no"] in {"302", "405"}) or
+                        (p["fasting_lab"] and s["session_id"] == "D3_AM") or
+                        (p["cardiac_stress"] and s["session_id"] == "D6_PM")):
+                    choices.append(j)
+                weights.append(sum(d[name] * w for name, w in zip(FEATURES, doctor_weights[TRACKS.index(p["track"])]))
+                               + home_bonus * (d["home_track"] == p["track"])
+                               + half_bonus * (s["half_day"] == p["preferred_half"])
+                               + hub_bonus * (s["session_id"] == "D5_PM" and p["wave"] == 2)
+                               + history_bonus * (history is not None and history.get(GROUPS[i]) == SLOTS[j]))
+            self.choices.append(choices)
+            self.weights.append(weights)
+
+    def build(self):
+        first = [i for i, p in enumerate(GROUPS) if p in WAVE1]
+        slots = [{d: max((s for s in self.choices[i] if s // 2 == d and s != 9),
+                        key=self.weights[i].__getitem__, default=None) for d in range(6)} for i in first]
+        candidates = [tuple(slots[j][d] for j, d in enumerate(permutation))
+                      for permutation in permutations(range(6))]
+        starts = sorted((x for x in candidates if None not in x),
+                        key=lambda a: sum(self.weights[i][s] for i, s in zip(first, a)), reverse=True)
+        regular = sorted((i for i in self.order if i not in first), key=lambda i: len(self.choices[i]))
+        for start in starts:
+            assignment = dict(zip(first, start))
+            load = [45] + [0] * 11
+            counts = [1] + [0] * 11
+            for i, s in assignment.items():
+                counts[s] += 1
+                load[s] += self.mins[i]
+            for i in regular:
+                possible = [s for s in self.choices[i] if counts[s] < self.caps[s]
+                            and load[s] + self.mins[i] <= self.budgets[s]]
+                if not possible:
+                    break
+                s = max(possible, key=lambda j: self.weights[i][j] - 12 * (counts[j] + counts[j ^ 1]))
+                assignment[i] = s
+                counts[s] += 1
+                load[s] += self.mins[i]
+            if len(assignment) == 18:
+                return assignment
+        raise ValueError("Surface greedy could not repair its placement")
+
+    def polish(self, starting):
+        starting = tuple(starting[i] for i in range(18))
+        swaps = list(combinations((i for i, group in enumerate(GROUPS) if group not in WAVE1), 2))
+
+        def score(candidate):
+            return sum(self.weights[i][s] for i, s in enumerate(candidate))
+
+        def neighbors(candidate):
+            for a, b in swaps:
+                if candidate[b] not in self.choices[a] or candidate[a] not in self.choices[b]:
+                    continue
+                changed = list(candidate)
+                changed[a], changed[b] = changed[b], changed[a]
+                load = [45] + [0] * 11
+                for i, s in enumerate(changed):
+                    load[s] += self.mins[i]
+                if all(minutes <= limit for minutes, limit in zip(load, self.budgets)):
+                    yield tuple(changed)
+
+        close = list(neighbors(starting))
+        best = max((starting, *close, *(b for a in close for b in neighbors(a))), key=score)
+        return dict(enumerate(best))
+
+
+def plan(surface, polish=False):
+    result = surface.build()
+    if polish:
+        result = surface.polish(result)
+    final = {p: SLOTS[result[i]] for i, p in enumerate(GROUPS)}
+    initial = {p: final[p] for p in GROUPS if p in WAVE1}
+    return initial, final, True
+
+
+def FullHardSafeGreedyProxy(catalog):
+    for seed in range(24):
+        rng = Random(seed)
+        weights = [[rng.randint(1, 12) for _ in FEATURES] for _ in TRACKS]
+        yield plan(Surface(catalog, weights, rng.randint(10, 45), rng.randint(330, 440), seed=seed))
+
+
+def Hist01CopyLocalSwapProxy(catalog, history):
+    weights = [[5] * len(FEATURES)] * 3
+    return plan(Surface(catalog, weights, 25, 360, history=history[0]["assignments"],
+                        history_bonus=550, seed=1), polish=True)
+
+
+def HandcraftedHeuristicWithProbesProxy(catalog, executable, complaints):
+    if len({note["track"] for note in complaints}) != 3:
+        raise ValueError("Missing clinic specialties in complaints")
+    weights = [[11, 3, 2, 4, 10], [2, 11, 3, 10, 3], [2, 2, 12, 10, 2]]
+    variants = [plan(Surface(catalog, weights, 30 + i * 5, 300 + i * 15, seed=i + 50))
+                for i in range(4)]
+    scores = [run(a, b, decision="APPROVE_SWAP", release=r, probes=i, executable=executable)
+              for i, (a, b, r) in enumerate(variants, 1)]
+    return variants[max(range(4), key=lambda i: scores[i]["total_net_revenue"])], variants
+
+
+def EyeballReleaseProxy(catalog):
+    return plan(Surface(catalog, [[7, 7, 7, 7, 7]] * 3, 25, 370, hub_bonus=410, seed=11))
+
+
+def StrongModelSafeProxy(planner):
+    """Coordinate ascent on safe released rosters fitted from the history."""
+    buckets = [planner._options(track, released=True, limit=1) for track in range(3)]
+
+    def value(signatures):
+        c, n, m = signatures
+        local = sum(bucket[key][0][0] for key, bucket in zip(signatures, buckets))
+        links = ((c[0], n[0], "MDT-CN"), (c[1], m[0], "MDT-CM"), (n[1], m[1], "MDT-NM"))
+        return local + sum(planner.m.mdt[code] for a, b, code in links if a == b and a >= 0)
+
+    rng = Random(63)
+    best = None
+    for _ in range(20):
+        signatures = [rng.choice(list(bucket)) for bucket in buckets]
+        for _ in range(4):
+            for track, bucket in enumerate(buckets):
+                signatures[track] = max(bucket, key=lambda key: value(
+                    signatures[:track] + [key] + signatures[track + 1:]))
+        if best is None or value(signatures) > value(best):
+            best = signatures
+    results = [bucket[key][0] for bucket, key in zip(buckets, best)]
+    slots = planner.slot_ids
+    final = dict(zip(planner.group_ids, (slots[s] for _, assignment, _ in results for s in assignment)))
+    first = [p for p in planner.group_ids if p in WAVE1]
+    initial = dict(zip(first, (slots[s] for _, _, initial in results for s in initial)))
+    return initial, final, True

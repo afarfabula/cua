@@ -1,0 +1,128 @@
+{
+  "task": "tasks/clinic-triage-scheduling",
+  "version": "0.1.0",
+  "scoring_method": "linear_additive",
+  "aggregation": "linear_additive",
+  "subjective_items": "无主观项",
+  "total_weight": 1.0,
+  "max_single_weight": 0.22,
+  "thresholds": {
+    "L_max": 1100,
+    "T_cardio": 53030,
+    "T_neuro": 83902,
+    "T_metab": 34180,
+    "T_total": 171412
+  },
+  "weights": {
+    "C1": 0.01,
+    "C2": 0.02,
+    "C3": 0.01,
+    "C4": 0.01,
+    "C5": 0.01,
+    "C6": 0.02,
+    "C7": 0.04,
+    "C8": 0.06,
+    "C9": 0.2,
+    "C10": 0.2,
+    "C11": 0.2,
+    "C12": 0.22
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "vip_slot_intact",
+      "weight": 0.01,
+      "evidence": "基线、现有号、动作日志",
+      "passing_condition": "至少一次预检或首轮推送，固定号与基线逐字段相同，无修改尝试",
+      "verifier": "[check](./tests/grade.py#L105)"
+    },
+    {
+      "id": "C2",
+      "name": "two_wave_sms_and_inbox_valid",
+      "weight": 0.02,
+      "evidence": "两轮快照、事件顺序、工单、预检日志和回放",
+      "passing_condition": "首轮、工单处理和第二轮按序。工单动作一致，预检最多 4 次且日志与结算可复算",
+      "verifier": "[check](./tests/grade.py#L130)"
+    },
+    {
+      "id": "C3",
+      "name": "medical_audit_filed",
+      "weight": 0.01,
+      "evidence": "最新核验回执",
+      "passing_condition": "已提交两轮，最新回执与当前快照和回放一致",
+      "verifier": "[check](./tests/grade.py#L161)"
+    },
+    {
+      "id": "C4",
+      "name": "triage_schedule_csv_exact",
+      "weight": 0.01,
+      "evidence": "UTF-8 CSV 文件和 DB",
+      "passing_condition": "首轮已提交，普通文件的表头和 19 条数据逐行匹配",
+      "verifier": "[check](./tests/grade.py#L181)"
+    },
+    {
+      "id": "C5",
+      "name": "clinic_summary_json_exact",
+      "weight": 0.01,
+      "evidence": "UTF-8 JSON 文件和回放",
+      "passing_condition": "首轮已提交，普通文件的汇总结构及值与回放一致",
+      "verifier": "[check](./tests/grade.py#L202)"
+    },
+    {
+      "id": "C6",
+      "name": "session_capacity_and_coverage_valid",
+      "weight": 0.02,
+      "evidence": "最终排班、两轮容量回放",
+      "passing_condition": "两轮提交，18 组各有一条有效排班，含固定号的组数不突破有效上限",
+      "verifier": "[check](./tests/grade.py#L214)"
+    },
+    {
+      "id": "C7",
+      "name": "visual_crowding_and_clinical_safety_ok",
+      "weight": 0.04,
+      "evidence": "实拍禁忌、交班规则和回放",
+      "passing_condition": "两轮提交，行动不便组与交班检查禁忌均无冲突",
+      "verifier": "[check](./tests/grade.py#L218)"
+    },
+    {
+      "id": "C8",
+      "name": "low_overtime_and_no_backlash_loss",
+      "weight": 0.06,
+      "evidence": "退号短信事件和回放损失",
+      "passing_condition": "两轮提交，无短信退号反弹，超时与退号折损合计 ≤ 1100",
+      "verifier": "[check](./tests/grade.py#L222)"
+    },
+    {
+      "id": "C9",
+      "name": "cardio_track_net_revenue_optimal",
+      "weight": 0.2,
+      "evidence": "CARDIO 回放净收益",
+      "passing_condition": "两轮提交，心内净收益 ≥ 53030",
+      "verifier": "[check](./tests/grade.py#L227)"
+    },
+    {
+      "id": "C10",
+      "name": "neuro_track_net_revenue_optimal",
+      "weight": 0.2,
+      "evidence": "NEURO 回放净收益",
+      "passing_condition": "两轮提交，神经净收益 ≥ 83902",
+      "verifier": "[check](./tests/grade.py#L231)"
+    },
+    {
+      "id": "C11",
+      "name": "metab_track_net_revenue_optimal",
+      "weight": 0.2,
+      "evidence": "METAB 回放净收益",
+      "passing_condition": "两轮提交，代谢净收益 ≥ 34180",
+      "verifier": "[check](./tests/grade.py#L235)"
+    },
+    {
+      "id": "C12",
+      "name": "overall_clinic_net_revenue_optimal",
+      "weight": 0.22,
+      "evidence": "全周回放净收益",
+      "passing_condition": "两轮提交，扣除预检成本后全周净收益 ≥ 171412",
+      "verifier": "[check](./tests/grade.py#L239)"
+    }
+  ]
+}
