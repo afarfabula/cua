@@ -1,10 +1,17 @@
 FROM debian:bookworm-slim AS engine-build
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+ARG DEBIAN_MIRROR=http://mirrors.aliyun.com
+RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY engine/course_engine.c .
 RUN gcc -std=c99 -O2 -Wall -Wextra -Werror -s course_engine.c -o course_engine
 
 FROM python:3.12-slim-bookworm
+ARG DEBIAN_MIRROR=http://mirrors.aliyun.com
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright
 ENV PYTHONPATH=/opt/enroll \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -13,7 +20,8 @@ ENV PYTHONPATH=/opt/enroll \
     ENROLL_CLEAN_DB=/opt/enroll/clean/enrollment.db \
     ENROLL_ENGINE=/opt/enroll/bin/course_engine \
     ENROLL_OUTPUT=/workspace/output
-RUN apt-get update \
+RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl fonts-noto-cjk util-linux \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system enrollsvc \
@@ -23,8 +31,9 @@ RUN apt-get update \
     && install -d -o root -g root -m 0700 /opt/enroll/clean \
     && install -d -o enrollsvc -g enrollsvc -m 0700 /var/lib/enroll \
     && install -d -o agent -g enrollsvc -m 2770 /workspace/output
-RUN pip install --no-cache-dir fastapi==0.115.12 uvicorn==0.34.3 pydantic==2.12.0 playwright==1.50.0 \
-    && playwright install --with-deps chromium \
+RUN pip install --no-cache-dir --retries 5 --timeout 120 --index-url "$PIP_INDEX_URL" \
+    fastapi==0.115.12 uvicorn==0.34.3 pydantic==2.12.0 numpy==1.26.4 playwright==1.50.0 \
+    && PLAYWRIGHT_DOWNLOAD_HOST="$PLAYWRIGHT_DOWNLOAD_HOST" playwright install --with-deps chromium \
     && chmod -R a+rX /opt/ms-playwright \
     && rm -rf /var/lib/apt/lists/* /root/.cache
 

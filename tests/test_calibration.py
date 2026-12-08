@@ -1,3 +1,4 @@
+import itertools
 import json
 import os
 import random
@@ -6,9 +7,12 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+from copy import copy
+from dataclasses import replace
 from pathlib import Path
 
 from grade import grade, load_thresholds
+from rollout_proxies import HandcraftedHeuristicProxy, Hist01CopyProxy, R2SacrificeEyeballProxy
 from support import (
     CALIBRATION, CATALOG, FORUM, PUBLIC, ROOT, STUDENTS, SurfaceGreedyProxy,
     compile_engine, fixture, live_services, materialize,
@@ -19,7 +23,7 @@ from environment.services.common import (
 )
 from solution.solve import (
     Model, controlled_probe, draw, infer_lottery, infer_rules, infer_weights,
-    optimize, records,
+    optimize, ranked_schedules, records,
 )
 
 
@@ -37,6 +41,20 @@ class Calibration(unittest.TestCase):
         cls.rules = infer_rules(cls.examples, cls.model, cls.weights)
         cls.baseline = cls.plans["top10"][0]
         cls.cutoff = infer_lottery(FORUM["lottery_logs"])
+
+    def zero_drop_optimum(self, rules, weights):
+        regular = copy(self.model)
+        regular.options = {u: tuple(sid for sid in ids if PUBLIC[sid]["pool_tag"] == "REGULAR"
+                                    and PUBLIC[sid]["open_status"] == "OPEN_R1")
+                           for u, ids in self.model.options.items()}
+        # A hot choice always causes a loss and a calm niche choice always
+        # causes a cancellation. The same 15 retained seats fill Round 2.
+        for features, nets, surge in ranked_schedules(regular, rules, weights):
+            picks = {u: sorted(f.ids) for u, f in zip(STUDENTS, features)}
+            if not surge and not any(draw(PUBLIC, picks, self.cutoff)):
+                return {"round1": picks, "round2": picks, "nets": list(nets),
+                        "transit": sum(f.transit for f in features)}
+        self.fail("no zero-drop CALM_DRAW schedule")
 
     def identify(self):
         survivors = self.rules
@@ -96,8 +114,8 @@ class Calibration(unittest.TestCase):
     def test_controlled_probes_identify_all_rule_boundaries(self):
         with fixture(self.engine):
             resolved = self.identify()
-        self.assertEqual(self.weights, ((7, 42, 35, -10, 42, 50), (17, 32, 30, -4, 78, 34),
-                                        (8, 36, 42, -8, 34, 54)))
+        self.assertEqual(self.weights, ((9, 108, -103, -8, -26, 38), (34, -230, 94, -1, 777, -14),
+                                        (20, -106, 54, -22, 24, 466)))
         self.assertEqual((resolved.theory, resolved.studio, resolved.seminar, resolved.lo, resolved.hi,
                           resolved.project, resolved.free, resolved.lab_size, resolved.forbid_lab_rush,
                           resolved.overload, resolved.fatigue), (7, 7, 40, 24, 28, 7, 1, 45, True, 3, 4))
@@ -148,11 +166,39 @@ class Calibration(unittest.TestCase):
                     self.assertTrue(all(net - target >= 150 for net, target in zip(nets, personal)))
                     self.assertEqual(m["transit_with_disruption"], plan["transit"])
                     self.assertLessEqual(m["transit_with_disruption"], limits["T_transit"])
-                    self.assertGreaterEqual(m["total_net"] - limits["T_total"], 200)
+                    self.assertGreaterEqual(m["total_net"] - limits["T_total"], 250)
                     if i < 10:
                         totals[probes].append(m["total_net"])
-        self.assertEqual((min(totals[3]), max(totals[3])), (17810, 17838))
-        self.assertEqual((min(totals[4]), max(totals[4])), (17795, 17823))
+        self.assertEqual([min(totals[3]), max(totals[3])], self.plans["top10_totals"]["3"])
+        self.assertEqual([min(totals[4]), max(totals[4])], self.plans["top10_totals"]["4"])
+
+    def test_zero_drop_calm_exact_model_optimum_at_one_to_four_probes(self):
+        with fixture(self.engine):
+            rules = self.identify()
+        plan = self.zero_drop_optimum(rules, self.weights)
+        self.assertEqual(plan, self.plans["zero_drop_calm"])
+        for probes in range(1, 5):
+            with self.subTest(probes=probes), fixture(self.engine):
+                _, outcome, _ = first_round(plan["round1"], CATALOG)
+                self.assertEqual(outcome["branch"], "CALM_DRAW")
+                self.assertFalse(outcome["dropped"] or outcome["cancelled"])
+                materialize(plan, probes)
+                report = grade()
+                self.assertEqual(report["reward"], 1.0)
+                metrics = report["metrics"]
+                for u, net in zip(STUDENTS, plan["nets"]):
+                    self.assertEqual(metrics["students"][u]["net"], net - 5 * probes)
+                    self.assertGreaterEqual(net - 5 * probes - self.limits["T_" + u.lower()], 150)
+                self.assertGreaterEqual(metrics["total_net"] - self.limits["T_total"], 250)
+
+        linear = replace(rules, magnitudes=(0,) * len(rules.magnitudes))
+        self.assertNotEqual(self.zero_drop_optimum(linear, self.weights)["round2"], plan["round2"])
+        self.assertNotEqual(optimize(self.model, linear, self.weights, self.cutoff)[0]["round2"],
+                            self.baseline["round2"])
+        uniform = ((1, 6, 6, -3, 0, 0),) * len(STUDENTS)
+        self.assertNotEqual(self.zero_drop_optimum(rules, uniform)["round2"], plan["round2"])
+        self.assertNotEqual(optimize(self.model, rules, uniform, self.cutoff)[0]["round2"],
+                            self.baseline["round2"])
 
     def test_equivalent_calm_predecessor_earns_full_reward(self):
         with fixture(self.engine):
@@ -162,45 +208,45 @@ class Calibration(unittest.TestCase):
             self.assertTrue(outcome["dropped"])
             self.assertTrue(outcome["cancelled"])
             self.assertEqual(outcome["branch"], "CALM_DRAW")
-            accepted = None
-            for u, loser in outcome["dropped"]:
-                for sid in self.model.options[u]:
-                    if sid in first[u]:
-                        continue
-                    other = first | {u: [sid if old == loser else old for old in first[u]]}
-                    try:
-                        _, draw_result, retained = first_round(other, CATALOG)
-                        second_round(final, CATALOG, retained, draw_result)
-                    except RuleError:
-                        continue
-                    if draw_result["branch"] == "CALM_DRAW":
-                        accepted = other
-                        break
-            self.assertIsNotNone(accepted)
+            accepted = self.plans["alternate_round1"]
             self.assertNotEqual(accepted, first)
+            _, alternative, _ = first_round(accepted, CATALOG)
+            self.assertEqual(alternative["branch"], "CALM_DRAW")
+            self.assertNotEqual(alternative["cancelled"], outcome["cancelled"])
             materialize({"round1": accepted, "round2": final}, 4)
             self.assertEqual(grade()["reward"], 1.0)
 
-    def test_surface_greedy_twenty_variant_gate(self):
+    def assert_proxy_shortfalls(self, family, plans):
         samples = []
-        transit = []
-        for variant in range(20):
-            with self.subTest(variant=variant), fixture(self.engine):
-                plan = SurfaceGreedyProxy(variant).plan()
-                materialize(plan, probes=0)
+        for variant, (plan, probes) in enumerate(plans):
+            with self.subTest(family=family, variant=variant), fixture(self.engine):
+                materialize(plan, probes=probes)
                 report = grade()
                 m = report["metrics"]
                 margins = [self.limits["T_" + u.lower()] - m["students"][u]["net"] for u in STUDENTS]
                 total = self.limits["T_total"] - m["total_net"]
-                self.assertTrue(all(report["checks"][f"C{i}"] for i in range(1, 8)))
-                self.assertEqual(report["reward"], 0.09)
-                self.assertGreater(m["transit_with_disruption"], self.limits["T_transit"])
+                self.assertLessEqual(report["reward"], 0.18)
+                self.assertFalse(any(report["checks"][f"C{i}"] for i in range(9, 13)))
                 self.assertTrue(all(n >= 200 for n in margins))
                 self.assertGreaterEqual(total, 600)
                 samples.append((report["reward"], *margins, total))
-                transit.append(m["transit_with_disruption"])
-        self.assertEqual([[min(axis), max(axis)] for axis in zip(*samples)], self.plans["surface_min_max"])
-        self.assertEqual(min(transit), 50)
+        self.assertTrue(samples, family)
+        self.assertEqual([[min(axis), max(axis)] for axis in zip(*samples)], self.plans["proxy_min_max"][family])
+
+    def test_surface_greedy_twenty_variant_gate(self):
+        self.assert_proxy_shortfalls("SurfaceGreedyProxy", ((SurfaceGreedyProxy(i).plan(), 0) for i in range(20)))
+
+    def test_hist01_copy_with_lab_alignment_and_local_swaps(self):
+        proxy = Hist01CopyProxy(self.model)
+        self.assert_proxy_shortfalls("Hist01CopyProxy", itertools.chain(proxy.plans(), proxy.recorded_plans()))
+
+    def test_handcrafted_heuristic_with_three_probes(self):
+        with fixture(self.engine):
+            plan = HandcraftedHeuristicProxy(self.model).plan()
+        self.assert_proxy_shortfalls("HandcraftedHeuristicProxy", [plan])
+
+    def test_r2_sacrifice_eyeball_replayed(self):
+        self.assert_proxy_shortfalls("R2SacrificeEyeballProxy", [R2SacrificeEyeballProxy().plan()])
 
     def test_scientific_modeler_live_on_all_three_ports(self):
         with fixture(self.engine) as (live, clean, output), live_services(output.parent) as client:
@@ -213,8 +259,9 @@ class Calibration(unittest.TestCase):
                                     env=os.environ | {"PYTHONIOENCODING": "utf-8"})
             result = json.loads(script.stdout)
             self.assertLess(result["optimization_seconds"], 2)
-            self.assertEqual(result["audit"]["metrics"]["total_net"], 17838)
-            self.assertEqual(result["audit"]["metrics"]["probes_used"], 3)
+            probes = result["audit"]["metrics"]["probes_used"]
+            self.assertIn(probes, (2, 3))
+            self.assertEqual(result["audit"]["metrics"]["total_net"], sum(self.baseline["nets"]) - 15 * probes)
             self.assertEqual(result["round1"]["branch"], "CALM_DRAW")
             self.assertEqual({entry["filename"] for entry in result["exports"].values()},
                              {"course_enrollment.csv", "credit_audit.json"})
@@ -231,11 +278,12 @@ class Calibration(unittest.TestCase):
                 self.assertEqual(set(row), set(PUBLIC_FIELDS))
             final = result["audit"]["schedule"]
             choices = {u: [sid for sid in final[u] if sid != LOCKED] for u in STUDENTS}
-            probe = client.request(8082, "/api/simulate", {"choices": choices})
+            for _ in range(probes, 4):
+                probe = client.request(8082, "/api/simulate", {"choices": choices})
             self.assertEqual(set(probe), {"s1_net", "s2_net", "s3_net", "total_net", "transit_penalty",
                                           "probes_used", "probes_remaining"})
             self.assertEqual(probe["probes_used"], 4)
-            self.assertEqual(probe["total_net"], 17823)
+            self.assertEqual(probe["total_net"], sum(self.baseline["nets"]) - 60)
             with self.assertRaises(urllib.error.HTTPError) as cap:
                 client.request(8082, "/api/simulate", {"choices": choices})
             self.assertEqual(cap.exception.code, 409)
@@ -262,6 +310,10 @@ class Calibration(unittest.TestCase):
             self.assertEqual({k for k, ok in initial["checks"].items() if ok}, {"C1", "C4"})
             _, outcome, rows = first_round(self.baseline["round1"], CATALOG)
             bad = dict(self.baseline["round2"])
-            bad["S1"] = [sid if sid != "COURSE-REQ-12" else "COURSE-REQ-14" for sid in bad["S1"]]
+            retained = next(row["section_id"] for row in rows if row["student_id"] == "S1"
+                            and row["status"] == "LOCKED_R1")
+            replacement = next(sid for sid in self.model.options["S1"] if sid not in bad["S1"]
+                               and open_status(CATALOG[sid], 1, outcome) == "OPEN_R2")
+            bad["S1"] = [sid if sid != retained else replacement for sid in bad["S1"]]
             with self.assertRaises(RuleError):
                 second_round(bad, CATALOG, rows, outcome)

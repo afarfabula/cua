@@ -19,9 +19,9 @@ typedef struct {
 typedef struct { int student, id, heat, pool; } Entry;
 
 static const int weights[STUDENTS][6] = {
-    {7, 42, 35, -10, 42, 50},
-    {17, 32, 30, -4, 78, 34},
-    {8, 36, 42, -8, 34, 54}
+    {9, 108, -103, -8, -26, 38},
+    {34, -230, 94, -1, 777, -14},
+    {20, -106, 54, -22, 24, 466}
 };
 
 /* North A/B, South A/B, and East Lab. Only the short breaks count. */

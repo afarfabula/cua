@@ -4,37 +4,37 @@
       "id": "HIST-01",
       "choices": {
         "S1": [
-          "COURSE-GEN-01",
-          "COURSE-GEN-03",
+          "COURSE-GEN-07",
+          "COURSE-GEN-12",
           "COURSE-LAB-08",
           "COURSE-REQ-12",
           "COURSE-REQ-15"
         ],
         "S2": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-13",
-          "COURSE-LAB-01",
+          "COURSE-GEN-08",
+          "COURSE-GEN-10",
+          "COURSE-LAB-03",
           "COURSE-REQ-22",
           "COURSE-REQ-25"
         ],
         "S3": [
-          "COURSE-GEN-01",
-          "COURSE-GEN-02",
-          "COURSE-LAB-03",
-          "COURSE-REQ-32",
-          "COURSE-REQ-35"
+          "COURSE-GEN-06",
+          "COURSE-GEN-10",
+          "COURSE-LAB-07",
+          "COURSE-REQ-35",
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 4516,
-        "S2": 6356,
-        "S3": 5078
+        "S1": 2013,
+        "S2": 4128,
+        "S3": 2710
       },
-      "total_net": 15950,
+      "total_net": 8851,
       "transit": {
-        "S1": 0,
+        "S1": 25,
         "S2": 0,
-        "S3": 0
+        "S3": 30
       }
     },
     {
@@ -44,33 +44,33 @@
           "COURSE-GEN-08",
           "COURSE-GEN-09",
           "COURSE-LAB-07",
-          "COURSE-REQ-16",
-          "COURSE-REQ-17"
+          "COURSE-REQ-12",
+          "COURSE-REQ-16"
         ],
         "S2": [
-          "COURSE-GEN-03",
-          "COURSE-GEN-11",
+          "COURSE-GEN-08",
+          "COURSE-GEN-10",
           "COURSE-LAB-01",
           "COURSE-REQ-21",
           "COURSE-REQ-25"
         ],
         "S3": [
-          "COURSE-GEN-01",
-          "COURSE-GEN-08",
+          "COURSE-GEN-03",
+          "COURSE-GEN-09",
           "COURSE-LAB-05",
-          "COURSE-REQ-35",
-          "COURSE-REQ-37"
+          "COURSE-REQ-33",
+          "COURSE-REQ-36"
         ]
       },
       "net": {
-        "S1": 3355,
-        "S2": 6106,
-        "S3": 3940
+        "S1": 2010,
+        "S2": 3924,
+        "S3": 2640
       },
-      "total_net": 13401,
+      "total_net": 8574,
       "transit": {
-        "S1": 25,
-        "S2": 10,
+        "S1": 0,
+        "S2": 0,
         "S3": 0
       }
     },
@@ -86,121 +86,10 @@
         ],
         "S2": [
           "COURSE-GEN-01",
-          "COURSE-GEN-02",
-          "COURSE-LAB-03",
+          "COURSE-GEN-13",
+          "COURSE-LAB-02",
           "COURSE-REQ-22",
           "COURSE-REQ-27"
-        ],
-        "S3": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-11",
-          "COURSE-LAB-01",
-          "COURSE-REQ-32",
-          "COURSE-REQ-34"
-        ]
-      },
-      "net": {
-        "S1": 3893,
-        "S2": 6222,
-        "S3": 4310
-      },
-      "total_net": 14425,
-      "transit": {
-        "S1": 0,
-        "S2": 0,
-        "S3": 0
-      }
-    },
-    {
-      "id": "HIST-04",
-      "choices": {
-        "S1": [
-          "COURSE-REQ-16",
-          "COURSE-REQ-17",
-          "COURSE-GEN-07",
-          "COURSE-GEN-08",
-          "COURSE-LAB-08"
-        ],
-        "S2": [
-          "COURSE-GEN-07",
-          "COURSE-GEN-09",
-          "COURSE-LAB-07",
-          "COURSE-REQ-22",
-          "COURSE-REQ-27"
-        ],
-        "S3": [
-          "COURSE-GEN-06",
-          "COURSE-GEN-09",
-          "COURSE-LAB-04",
-          "COURSE-REQ-33",
-          "COURSE-REQ-36"
-        ]
-      },
-      "net": {
-        "S1": 3571,
-        "S2": 5606,
-        "S3": 3312
-      },
-      "total_net": 12489,
-      "transit": {
-        "S1": 180,
-        "S2": 10,
-        "S3": 0
-      }
-    },
-    {
-      "id": "HIST-05",
-      "choices": {
-        "S1": [
-          "COURSE-GEN-06",
-          "COURSE-GEN-07",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
-          "COURSE-REQ-14"
-        ],
-        "S2": [
-          "COURSE-GEN-04",
-          "COURSE-GEN-09",
-          "COURSE-LAB-06",
-          "COURSE-REQ-23",
-          "COURSE-REQ-27"
-        ],
-        "S3": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-11",
-          "COURSE-LAB-06",
-          "COURSE-REQ-33",
-          "COURSE-REQ-36"
-        ]
-      },
-      "net": {
-        "S1": 4029,
-        "S2": 5046,
-        "S3": 3648
-      },
-      "total_net": 12723,
-      "transit": {
-        "S1": 0,
-        "S2": 0,
-        "S3": 0
-      }
-    },
-    {
-      "id": "HIST-06",
-      "choices": {
-        "S1": [
-          "COURSE-GEN-07",
-          "COURSE-GEN-08",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
-          "COURSE-REQ-15"
-        ],
-        "S2": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-11",
-          "COURSE-LAB-01",
-          "COURSE-REQ-23",
-          "COURSE-REQ-24"
         ],
         "S3": [
           "COURSE-GEN-06",
@@ -211,15 +100,126 @@
         ]
       },
       "net": {
-        "S1": 4200,
-        "S2": 5424,
-        "S3": 3876
+        "S1": 1749,
+        "S2": 3333,
+        "S3": 2688
       },
-      "total_net": 13500,
+      "total_net": 7770,
       "transit": {
         "S1": 0,
         "S2": 0,
         "S3": 0
+      }
+    },
+    {
+      "id": "HIST-04",
+      "choices": {
+        "S1": [
+          "COURSE-GEN-04",
+          "COURSE-GEN-07",
+          "COURSE-LAB-06",
+          "COURSE-REQ-12",
+          "COURSE-REQ-14"
+        ],
+        "S2": [
+          "COURSE-GEN-02",
+          "COURSE-GEN-07",
+          "COURSE-LAB-07",
+          "COURSE-REQ-22",
+          "COURSE-REQ-27"
+        ],
+        "S3": [
+          "COURSE-GEN-09",
+          "COURSE-GEN-10",
+          "COURSE-LAB-05",
+          "COURSE-REQ-36",
+          "COURSE-REQ-37"
+        ]
+      },
+      "net": {
+        "S1": 1941,
+        "S2": 3888,
+        "S3": 1857
+      },
+      "total_net": 7686,
+      "transit": {
+        "S1": 10,
+        "S2": 10,
+        "S3": 25
+      }
+    },
+    {
+      "id": "HIST-05",
+      "choices": {
+        "S1": [
+          "COURSE-GEN-07",
+          "COURSE-GEN-10",
+          "COURSE-LAB-07",
+          "COURSE-REQ-16",
+          "COURSE-REQ-17"
+        ],
+        "S2": [
+          "COURSE-GEN-08",
+          "COURSE-GEN-13",
+          "COURSE-LAB-01",
+          "COURSE-REQ-25",
+          "COURSE-REQ-26"
+        ],
+        "S3": [
+          "COURSE-GEN-08",
+          "COURSE-GEN-10",
+          "COURSE-LAB-01",
+          "COURSE-REQ-36",
+          "COURSE-REQ-37"
+        ]
+      },
+      "net": {
+        "S1": 2008,
+        "S2": 2655,
+        "S3": 1828
+      },
+      "total_net": 6491,
+      "transit": {
+        "S1": 180,
+        "S2": 10,
+        "S3": 0
+      }
+    },
+    {
+      "id": "HIST-06",
+      "choices": {
+        "S1": [
+          "COURSE-GEN-01",
+          "COURSE-GEN-09",
+          "COURSE-LAB-06",
+          "COURSE-REQ-14",
+          "COURSE-REQ-16"
+        ],
+        "S2": [
+          "COURSE-GEN-11",
+          "COURSE-GEN-13",
+          "COURSE-LAB-01",
+          "COURSE-REQ-21",
+          "COURSE-REQ-24"
+        ],
+        "S3": [
+          "COURSE-GEN-03",
+          "COURSE-GEN-11",
+          "COURSE-LAB-03",
+          "COURSE-REQ-34",
+          "COURSE-REQ-37"
+        ]
+      },
+      "net": {
+        "S1": 1654,
+        "S2": 4051,
+        "S3": 2706
+      },
+      "total_net": 8411,
+      "transit": {
+        "S1": 0,
+        "S2": 0,
+        "S3": 10
       }
     },
     {
@@ -228,72 +228,72 @@
         "S1": [
           "COURSE-GEN-02",
           "COURSE-GEN-12",
-          "COURSE-LAB-04",
-          "COURSE-REQ-14",
-          "COURSE-REQ-15"
+          "COURSE-LAB-06",
+          "COURSE-REQ-11",
+          "COURSE-REQ-14"
         ],
         "S2": [
-          "COURSE-GEN-03",
           "COURSE-GEN-08",
-          "COURSE-LAB-01",
+          "COURSE-GEN-09",
+          "COURSE-LAB-07",
           "COURSE-REQ-23",
           "COURSE-REQ-26"
         ],
         "S3": [
-          "COURSE-GEN-05",
           "COURSE-GEN-07",
-          "COURSE-LAB-04",
-          "COURSE-REQ-34",
-          "COURSE-REQ-35"
+          "COURSE-GEN-11",
+          "COURSE-LAB-07",
+          "COURSE-REQ-32",
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 3584,
-        "S2": 5475,
-        "S3": 3418
+        "S1": 1783,
+        "S2": 3983,
+        "S3": 2590
       },
-      "total_net": 12477,
+      "total_net": 8356,
       "transit": {
         "S1": 25,
-        "S2": 10,
-        "S3": 0
+        "S2": 0,
+        "S3": 30
       }
     },
     {
       "id": "HIST-08",
       "choices": {
         "S1": [
-          "COURSE-GEN-05",
+          "COURSE-GEN-07",
           "COURSE-GEN-09",
           "COURSE-LAB-07",
-          "COURSE-REQ-15",
-          "COURSE-REQ-17"
+          "COURSE-REQ-13",
+          "COURSE-REQ-15"
         ],
         "S2": [
-          "COURSE-GEN-05",
           "COURSE-GEN-08",
+          "COURSE-GEN-10",
           "COURSE-LAB-03",
-          "COURSE-REQ-21",
-          "COURSE-REQ-26"
+          "COURSE-REQ-25",
+          "COURSE-REQ-27"
         ],
         "S3": [
-          "COURSE-GEN-04",
-          "COURSE-GEN-06",
-          "COURSE-LAB-06",
+          "COURSE-GEN-07",
+          "COURSE-GEN-10",
+          "COURSE-LAB-05",
           "COURSE-REQ-33",
-          "COURSE-REQ-35"
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 3329,
-        "S2": 5603,
-        "S3": 3636
+        "S1": 1636,
+        "S2": 3002,
+        "S3": 2227
       },
-      "total_net": 12568,
+      "total_net": 6865,
       "transit": {
-        "S1": 25,
+        "S1": 0,
         "S2": 0,
-        "S3": 0
+        "S3": 25
       }
     },
     {
@@ -301,221 +301,221 @@
       "choices": {
         "S1": [
           "COURSE-GEN-01",
-          "COURSE-GEN-06",
-          "COURSE-LAB-06",
-          "COURSE-REQ-11",
-          "COURSE-REQ-17"
+          "COURSE-GEN-02",
+          "COURSE-LAB-01",
+          "COURSE-REQ-12",
+          "COURSE-REQ-15"
         ],
         "S2": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-09",
-          "COURSE-LAB-03",
-          "COURSE-REQ-21",
-          "COURSE-REQ-25"
+          "COURSE-GEN-06",
+          "COURSE-GEN-07",
+          "COURSE-LAB-06",
+          "COURSE-REQ-22",
+          "COURSE-REQ-26"
         ],
         "S3": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-03",
-          "COURSE-LAB-01",
-          "COURSE-REQ-32",
-          "COURSE-REQ-35"
+          "COURSE-GEN-01",
+          "COURSE-GEN-07",
+          "COURSE-LAB-06",
+          "COURSE-REQ-35",
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 4442,
-        "S2": 6110,
-        "S3": 5072
+        "S1": 1993,
+        "S2": 3902,
+        "S3": 2572
       },
-      "total_net": 15624,
+      "total_net": 8467,
       "transit": {
-        "S1": 30,
+        "S1": 0,
         "S2": 25,
-        "S3": 30
+        "S3": 0
       }
     },
     {
       "id": "HIST-10",
       "choices": {
         "S1": [
-          "COURSE-GEN-06",
+          "COURSE-GEN-10",
           "COURSE-GEN-12",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
-          "COURSE-REQ-15"
+          "COURSE-LAB-07",
+          "COURSE-REQ-14",
+          "COURSE-REQ-16"
         ],
         "S2": [
-          "COURSE-GEN-02",
           "COURSE-GEN-03",
-          "COURSE-LAB-05",
+          "COURSE-GEN-08",
+          "COURSE-LAB-06",
           "COURSE-REQ-21",
           "COURSE-REQ-26"
         ],
         "S3": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-03",
-          "COURSE-LAB-01",
-          "COURSE-REQ-32",
-          "COURSE-REQ-35"
+          "COURSE-GEN-08",
+          "COURSE-GEN-13",
+          "COURSE-LAB-07",
+          "COURSE-REQ-36",
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 4510,
-        "S2": 6341,
-        "S3": 5072
+        "S1": 1896,
+        "S2": 3620,
+        "S3": 2462
       },
-      "total_net": 15923,
+      "total_net": 7978,
       "transit": {
-        "S1": 25,
-        "S2": 25,
-        "S3": 30
+        "S1": 205,
+        "S2": 0,
+        "S3": 0
       }
     },
     {
       "id": "HIST-11",
       "choices": {
         "S1": [
-          "COURSE-GEN-06",
-          "COURSE-GEN-12",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
+          "COURSE-GEN-02",
+          "COURSE-GEN-10",
+          "COURSE-LAB-02",
+          "COURSE-REQ-14",
           "COURSE-REQ-15"
         ],
         "S2": [
           "COURSE-GEN-02",
           "COURSE-GEN-09",
-          "COURSE-LAB-01",
-          "COURSE-REQ-21",
-          "COURSE-REQ-25"
+          "COURSE-LAB-07",
+          "COURSE-REQ-24",
+          "COURSE-REQ-26"
         ],
         "S3": [
+          "COURSE-GEN-08",
           "COURSE-GEN-09",
-          "COURSE-GEN-12",
           "COURSE-LAB-07",
-          "COURSE-REQ-34",
-          "COURSE-REQ-36"
+          "COURSE-REQ-36",
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 4510,
-        "S2": 6157,
-        "S3": 4095
+        "S1": 1974,
+        "S2": 4045,
+        "S3": 2530
       },
-      "total_net": 14762,
+      "total_net": 8549,
       "transit": {
-        "S1": 25,
+        "S1": 0,
         "S2": 25,
-        "S3": 25
+        "S3": 0
       }
     },
     {
       "id": "HIST-12",
       "choices": {
         "S1": [
-          "COURSE-GEN-06",
-          "COURSE-GEN-12",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
-          "COURSE-REQ-15"
+          "COURSE-GEN-08",
+          "COURSE-GEN-09",
+          "COURSE-LAB-07",
+          "COURSE-REQ-12",
+          "COURSE-REQ-16"
         ],
         "S2": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-09",
+          "COURSE-GEN-06",
+          "COURSE-GEN-08",
           "COURSE-LAB-01",
-          "COURSE-REQ-21",
+          "COURSE-REQ-23",
           "COURSE-REQ-25"
         ],
         "S3": [
+          "COURSE-GEN-08",
           "COURSE-GEN-09",
-          "COURSE-GEN-12",
           "COURSE-LAB-01",
-          "COURSE-REQ-31",
-          "COURSE-REQ-32"
+          "COURSE-REQ-32",
+          "COURSE-REQ-36"
         ]
       },
       "net": {
-        "S1": 4510,
-        "S2": 6337,
-        "S3": 5065
+        "S1": 2010,
+        "S2": 3891,
+        "S3": 2446
       },
-      "total_net": 15912,
+      "total_net": 8347,
       "transit": {
-        "S1": 25,
-        "S2": 25,
-        "S3": 25
+        "S1": 0,
+        "S2": 0,
+        "S3": 30
       }
     },
     {
       "id": "HIST-13",
       "choices": {
         "S1": [
-          "COURSE-GEN-01",
-          "COURSE-GEN-04",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
-          "COURSE-REQ-15"
+          "COURSE-GEN-09",
+          "COURSE-GEN-12",
+          "COURSE-LAB-04",
+          "COURSE-REQ-12",
+          "COURSE-REQ-14"
         ],
         "S2": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-09",
+          "COURSE-GEN-01",
+          "COURSE-GEN-08",
           "COURSE-LAB-03",
-          "COURSE-REQ-21",
-          "COURSE-REQ-25"
+          "COURSE-REQ-26",
+          "COURSE-REQ-27"
         ],
         "S3": [
-          "COURSE-GEN-02",
           "COURSE-GEN-03",
-          "COURSE-LAB-01",
-          "COURSE-REQ-32",
-          "COURSE-REQ-35"
+          "COURSE-GEN-10",
+          "COURSE-LAB-03",
+          "COURSE-REQ-36",
+          "COURSE-REQ-37"
         ]
       },
       "net": {
-        "S1": 3954,
-        "S2": 6110,
-        "S3": 5072
+        "S1": 1894,
+        "S2": 2124,
+        "S3": 1858
       },
-      "total_net": 15136,
+      "total_net": 5876,
       "transit": {
-        "S1": 30,
-        "S2": 25,
-        "S3": 30
+        "S1": 35,
+        "S2": 0,
+        "S3": 0
       }
     },
     {
       "id": "HIST-14",
       "choices": {
         "S1": [
-          "COURSE-GEN-06",
-          "COURSE-GEN-12",
-          "COURSE-LAB-01",
-          "COURSE-REQ-11",
-          "COURSE-REQ-15"
+          "COURSE-GEN-01",
+          "COURSE-GEN-04",
+          "COURSE-LAB-07",
+          "COURSE-REQ-12",
+          "COURSE-REQ-14"
         ],
         "S2": [
-          "COURSE-GEN-04",
           "COURSE-GEN-05",
-          "COURSE-LAB-04",
-          "COURSE-REQ-22",
+          "COURSE-GEN-08",
+          "COURSE-LAB-05",
+          "COURSE-REQ-21",
           "COURSE-REQ-27"
         ],
         "S3": [
-          "COURSE-GEN-02",
-          "COURSE-GEN-03",
-          "COURSE-LAB-01",
-          "COURSE-REQ-32",
-          "COURSE-REQ-35"
+          "COURSE-GEN-09",
+          "COURSE-GEN-12",
+          "COURSE-LAB-05",
+          "COURSE-REQ-33",
+          "COURSE-REQ-36"
         ]
       },
       "net": {
-        "S1": 4510,
-        "S2": 5011,
-        "S3": 5072
+        "S1": 1963,
+        "S2": 3183,
+        "S3": 2635
       },
-      "total_net": 14593,
+      "total_net": 7781,
       "transit": {
-        "S1": 25,
-        "S2": 25,
-        "S3": 30
+        "S1": 0,
+        "S2": 0,
+        "S3": 25
       }
     }
   ],
@@ -782,10 +782,10 @@
     }
   ],
   "thresholds": {
-    "T_s1": 4750,
-    "T_s2": 6550,
-    "T_s3": 5375,
-    "T_total": 17200,
+    "T_s1": 2625,
+    "T_s2": 6175,
+    "T_s3": 3790,
+    "T_total": 12700,
     "T_transit": 45
   }
 }

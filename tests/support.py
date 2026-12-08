@@ -55,9 +55,12 @@ def fixture(engine=None):
 def materialize(plan, probes=3, *, verify=True, make_csv=True, make_json=True):
     with database(write=True) as db:
         picks, outcome, rows = first_round(plan["round1"], CATALOG)
+        drafts = plan.get("probe_choices", [picks] * probes)
+        if len(drafts) != probes:
+            raise ValueError("replay probe count disagrees with its draft history")
+        for i, choices in enumerate(drafts, 1):
+            journal(db, "probe", {"number": i, "choices": choices})
         journal(db, "round1", {"choices": picks, "outcome": outcome, "rows": rows})
-        for i in range(probes):
-            journal(db, "probe", {"number": i + 1, "choices": picks})
         stage = 1
         if "round2" in plan:
             picks, rows = second_round(plan["round2"], CATALOG, rows, outcome)

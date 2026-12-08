@@ -12,7 +12,7 @@
 | C6 | 在三人学分结构全部达标 | 客观 | `credit_structure_and_no_conflict` | 0.02 | COURSE5 学分与冲突 | 两轮已提交；三人各六门不同课程，必修、通识、实验、总学分分别不少于 8、4、2、14，无撞课。 | [check](./tests/grade.py#L241) | −0.02 | 独立 | 已覆盖 |
 | C7 | 记清三人的个性要求，像校队训练时间、避开全英文闭卷课、和室友同班上实验课，再翻学长帖避开隐性先修挂科雷区 | 客观 | `personal_constraints_and_prereq_safe` | 0.02 | COURSE5 约束、班次号 | 两轮已提交；S1 无最新训练冲突，S2 无全英文闭卷，S2 与 S3 同一实验班号，三人无先修缺失。 | [check](./tests/grade.py#L250) | −0.02 | 独立 | 已覆盖 |
 | C8 | 顺带看校园步行图，别把南北校区排成连堂跑不过去 | 客观 | `campus_transit_safe_and_low_rush` | 0.09 | COURSE5 赶课与抽签折损 | 两轮已提交；南北短课间超时为零，赶课与抽签折损总和不超过 45。 | [check](./tests/grade.py#L256) | −0.09 | 独立 | 已覆盖 |
-| C9 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `student_s1_net_satisfaction` | 0.20 | COURSE5 S1 净分 | 两轮已提交并且 S1 净分达到 4750。 | [check](./tests/grade.py#L261) | −0.20 | 独立 | 已覆盖 |
-| C10 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `student_s2_net_satisfaction` | 0.20 | COURSE5 S2 净分 | 两轮已提交并且 S2 净分达到 6550。 | [check](./tests/grade.py#L265) | −0.20 | 独立 | 已覆盖 |
-| C11 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `student_s3_net_satisfaction` | 0.20 | COURSE5 S3 净分 | 两轮已提交并且 S3 净分达到 5375。 | [check](./tests/grade.py#L269) | −0.20 | 独立 | 已覆盖 |
-| C12 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `overall_net_satisfaction_optimal` | 0.22 | COURSE5 总净分 | 两轮已提交并且三人总净分达到 17200。 | [check](./tests/grade.py#L273) | −0.22 | 独立 | 已覆盖 |
+| C9 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `student_s1_net_satisfaction` | 0.20 | COURSE5 S1 净分 | 两轮已提交并且 S1 净分达到 2625。 | [check](./tests/grade.py#L261) | −0.20 | 独立 | 已覆盖 |
+| C10 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `student_s2_net_satisfaction` | 0.20 | COURSE5 S2 净分 | 两轮已提交并且 S2 净分达到 6175。 | [check](./tests/grade.py#L265) | −0.20 | 独立 | 已覆盖 |
+| C11 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `student_s3_net_satisfaction` | 0.20 | COURSE5 S3 净分 | 两轮已提交并且 S3 净分达到 3790。 | [check](./tests/grade.py#L269) | −0.20 | 独立 | 已覆盖 |
+| C12 | 尽量做高选课综合满意分（偏好与口碑分扣减赶课折损） | 客观 | `overall_net_satisfaction_optimal` | 0.22 | COURSE5 总净分 | 两轮已提交并且三人总净分达到 12700。 | [check](./tests/grade.py#L273) | −0.22 | 独立 | 已覆盖 |

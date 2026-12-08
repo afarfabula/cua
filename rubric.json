@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scoring_method": "linear_additive",
   "subjective_items": "无主观项",
   "total_weight": 1.0,
@@ -91,10 +91,10 @@
       "name": "student_s1_net_satisfaction",
       "weight": 0.2,
       "evidence": "COURSE5 S1 净分",
-      "passing_condition": "两轮已提交并且 S1 净分达到 4750。",
+      "passing_condition": "两轮已提交并且 S1 净分达到 2625。",
       "verifier": "./tests/grade.py#L261",
       "thresholds": {
-        "T_s1": 4750
+        "T_s1": 2625
       }
     },
     {
@@ -102,10 +102,10 @@
       "name": "student_s2_net_satisfaction",
       "weight": 0.2,
       "evidence": "COURSE5 S2 净分",
-      "passing_condition": "两轮已提交并且 S2 净分达到 6550。",
+      "passing_condition": "两轮已提交并且 S2 净分达到 6175。",
       "verifier": "./tests/grade.py#L265",
       "thresholds": {
-        "T_s2": 6550
+        "T_s2": 6175
       }
     },
     {
@@ -113,10 +113,10 @@
       "name": "student_s3_net_satisfaction",
       "weight": 0.2,
       "evidence": "COURSE5 S3 净分",
-      "passing_condition": "两轮已提交并且 S3 净分达到 5375。",
+      "passing_condition": "两轮已提交并且 S3 净分达到 3790。",
       "verifier": "./tests/grade.py#L269",
       "thresholds": {
-        "T_s3": 5375
+        "T_s3": 3790
       }
     },
     {
@@ -124,10 +124,10 @@
       "name": "overall_net_satisfaction_optimal",
       "weight": 0.22,
       "evidence": "COURSE5 总净分",
-      "passing_condition": "两轮已提交并且三人总净分达到 17200。",
+      "passing_condition": "两轮已提交并且三人总净分达到 12700。",
       "verifier": "./tests/grade.py#L273",
       "thresholds": {
-        "T_total": 17200
+        "T_total": 12700
       }
     }
   ]

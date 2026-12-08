@@ -9,6 +9,7 @@ import time
 import urllib.request
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from functools import cache
 from http.cookiejar import CookieJar
 from math import gcd
 
@@ -489,6 +490,19 @@ def probe_variants(model, u, control):
 
 def controlled_probe(model, rules, controls):
     """Select a controlled draft that minimizes the largest remaining group of fits."""
+    individual_scores = {}
+    lab_scores = {}
+
+    @cache
+    def partition(s1, s2, s3, shared_lab):
+        # Linear scores and walking costs are constant across fits for a given draft.
+        if not shared_lab:
+            return Counter(zip(s1, s2[0], s3[0]))
+        scores2, ok2 = s2
+        scores3, ok3 = s3
+        bonuses = (rule.magnitudes[3] if a and b else 0 for rule, a, b in zip(rules, ok2, ok3))
+        return Counter((a, b + bonus, c + bonus) for a, b, c, bonus in zip(s1, scores2, scores3, bonuses))
+
     best = None
     for control in controls:
         groups = []
@@ -497,19 +511,24 @@ def controlled_probe(model, rules, controls):
             for f, changes in probe_variants(model, u, anchor):
                 if f.cross or set(f.ids) & model.bad[u]:
                     continue
-                scores = tuple(rule.individual(u, f) for rule in rules)
-                lab = () if u == "S1" else (f.labs, tuple(rule.lab_bonus(f) for rule in rules))
+                conditions = (f.theory_studio, (f.seminars, f.load), (f.law, f.project, f.free))
+                shape = (u, f.overloaded, f.lectures, conditions[STUDENTS.index(u)])
+                if shape not in individual_scores:
+                    individual_scores[shape] = tuple(rule.individual(u, f) for rule in rules)
+                scores = individual_scores[shape]
+                lab = ()
+                if u != "S1":
+                    lab_shape = (len(f.labs), f.lab_size, f.lab_rush)
+                    if lab_shape not in lab_scores:
+                        lab_scores[lab_shape] = tuple(rule.lab_bonus(f) for rule in rules)
+                    lab = (f.labs, lab_scores[lab_shape])
                 variants.setdefault((scores, lab), (f, changes))
             groups.append(variants.items())
         for edits in itertools.product(*groups):
             (s1, _), (f1, changes1) = edits[0]
             (s2, (lab2, ok2)), (f2, changes2) = edits[1]
             (s3, (lab3, ok3)), (f3, changes3) = edits[2]
-            # Linear scores and walking costs are constant across fits for a given draft.
-            # Count partitions using only the rule-dependent contributions.
-            bonuses = (rule.magnitudes[3] if lab2 == lab3 and a and b else 0
-                       for rule, a, b in zip(rules, ok2, ok3))
-            outcomes = Counter((a, b + bonus, c + bonus) for a, b, c, bonus in zip(s1, s2, s3, bonuses))
+            outcomes = partition(s1, (s2, ok2), (s3, ok3), lab2 == lab3)
             if len(outcomes) > 1:
                 rank = (max(outcomes.values()), -len(outcomes), changes1 + changes2 + changes3)
                 if best is None or rank < best[0]:

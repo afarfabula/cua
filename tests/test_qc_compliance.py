@@ -73,13 +73,14 @@ class QCCompliance(unittest.TestCase):
         limit_names = dict(zip(("C8", "C9", "C10", "C11", "C12"), ("T_transit", "T_s1", "T_s2", "T_s3", "T_total")))
         instruction = (ROOT / "instruction.md").read_text(encoding="utf-8")
         self.assertEqual(rub["scoring_method"], "linear_additive")
+        self.assertEqual(rub["version"], "0.2.0")
         self.assertEqual(rub["subjective_items"], "无主观项")
         self.assertEqual(rub["total_weight"], 1.0)
         self.assertEqual(rub["max_single_weight"], 0.22)
         self.assertEqual(rub["weights"], {key: float(weight) for key, weight, _ in grade.CHECKPOINTS})
         self.assertEqual(sum(Decimal(str(weight)) for weight in rub["weights"].values()), Decimal("1.0"))
         self.assertEqual(max(rub["weights"].values()), rub["max_single_weight"])
-        self.assertEqual(limits, {"T_transit": 45, "T_s1": 4750, "T_s2": 6550, "T_s3": 5375, "T_total": 17200})
+        self.assertEqual(limits, {"T_transit": 45, "T_s1": 2625, "T_s2": 6175, "T_s3": 3790, "T_total": 12700})
         self.assertEqual(len(cells), 12)
         for spec, mapping, columns in zip(rub["checkpoints"], grade.CHECKPOINTS, cells, strict=True):
             key, weight, check = mapping
@@ -113,6 +114,13 @@ class QCCompliance(unittest.TestCase):
                     self.assertEqual({int(n) for n in re.findall(r"\b\d+\b", passing)},
                                      set(spec["thresholds"].values()))
                     self.assertNotRegex(passing, r"T_(?:transit|s[123]|total)")
+
+    def test_dockerfile_declares_stage_mirror_args(self):
+        dockerfile = (ROOT / "environment" / "Dockerfile").read_text(encoding="utf-8")
+        build, runtime = re.split(r"^FROM ", dockerfile, flags=re.MULTILINE)[1:]
+        self.assertRegex(build, r"(?m)^ARG DEBIAN_MIRROR=")
+        for name in ("DEBIAN_MIRROR", "PIP_INDEX_URL", "PLAYWRIGHT_DOWNLOAD_HOST"):
+            self.assertRegex(runtime, rf"(?m)^ARG {name}=")
 
     def test_live_forum_contains_evidence_without_answer_keys(self):
         with fixture(self.engine) as (_, _, out), live_services(out.parent) as client:
@@ -255,7 +263,7 @@ class QCCompliance(unittest.TestCase):
                 self.assertEqual(Decimal(str(r["reward"])) - Decimal("1.0000"), -weight)
                 if key == "C8":
                     self.assertEqual(r["metrics"]["cross_campus_rush_violations"], 0)
-                    self.assertEqual(r["metrics"]["transit_with_disruption"], 55)
+                    self.assertEqual(r["metrics"]["transit_with_disruption"], 50)
                     self.assertGreater(r["metrics"]["transit_with_disruption"], grade.load_thresholds()["T_transit"])
 
     def test_historical_zero_residual_and_double_desensitization(self):
@@ -274,7 +282,14 @@ class QCCompliance(unittest.TestCase):
         for i in range(3):
             matrix = np.asarray([fs[i].weights for fs, _ in consensus], dtype=float)
             self.assertEqual(np.linalg.matrix_rank(matrix), 6)
-            self.assertLess(np.linalg.cond(matrix / np.linalg.norm(matrix, axis=0)), 55)
+            self.assertLess(np.linalg.cond(matrix / np.linalg.norm(matrix, axis=0)), 60)
+            observed = np.asarray([nets[i] + fs[i].transit for fs, nets in examples[:8]])
+            fitted = np.linalg.lstsq(matrix, observed, rcond=None)[0]
+            np.testing.assert_allclose(fitted, weights[i], atol=1e-9, rtol=0)
+            np.testing.assert_array_equal(matrix.astype(int) @ np.rint(fitted).astype(int), observed)
+            self.assertGreater(min(dot(f.weights, weights[i]) for f in model.pool(STUDENTS[i])), 0)
+        for f in examples[0][0][1:]:
+            self.assertGreater(f.lab_size, 45)
         want = [(0, 0, 0)] * 8 + [(340, 0, 0), (0, 360, 0), (0, 0, 380),
                                     (0, 180, 180), (-220, 0, 0), (0, -190, 0)]
         with fixture(self.engine):
