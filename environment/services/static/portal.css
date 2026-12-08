@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light;
+  --navy: #162d4d;
+  --muted: #486279;
+  --blue: #24588b;
+  --paper: #f3f6fa;
+  --line: #d8e1eb;
+  --white: #fff;
+  --green: #136349;
+  --orange: #8d4619;
+  font-family: "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--navy);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--blue); text-underline-offset: .2em; }
+button, input, select { font: inherit; }
+button, .download {
+  padding: .6rem .95rem; border-radius: .38rem; border: 1px solid var(--blue);
+  background: var(--blue); color: var(--white); cursor: pointer;
+}
+button:hover, .download:hover { background: var(--navy); }
+button.secondary { background: var(--white); color: var(--blue); }
+button.secondary:hover { background: #e9f1fa; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 3px solid #d99a3b; outline-offset: 3px;
+}
+input, select { padding: .47rem .65rem; border: 1px solid #a4b6ca; border-radius: .32rem; color: var(--navy); background: white; }
+input[type=checkbox] { accent-color: var(--blue); }
+.shell { max-width: 1320px; margin: 0 auto; padding-inline: clamp(1rem, 3vw, 3rem); }
+header { background: var(--navy); color: white; }
+.mast { min-height: 74px; display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; padding-block: .8rem; }
+.mast small { display: block; color: #c9d9e9; margin-top: .2rem; }
+.seal { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #9bb4d0; border-radius: 50%; font-size: 1.2rem; }
+nav { display: flex; gap: .3rem; margin-left: auto; flex-wrap: wrap; }
+nav a { color: #dceafb; text-decoration: none; padding: .45rem .75rem; border-radius: .35rem; }
+nav a:hover, nav a[aria-current] { background: #29496f; color: white; }
+main { padding-bottom: 3rem; }
+.intro { margin: 2rem 0 1.1rem; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0; line-height: 1.2; }
+h2 { font-size: 1.2rem; margin: 0 0 .8rem; }
+h3 { font-size: 1.04rem; margin: 0 0 .55rem; }
+p { margin: .45rem 0 .75rem; color: var(--muted); line-height: 1.65; }
+section, .panel { background: white; padding: 1.1rem; border: 1px solid var(--line); border-radius: .65rem; margin: 0 0 1rem; }
+.columns, .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: .85rem; }
+article { border: 1px solid var(--line); border-radius: .45rem; padding: .9rem; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: .4rem; border: 1px solid var(--line); }
+figcaption { margin-top: .4rem; color: var(--muted); }
+label { display: inline-flex; align-items: center; gap: .4rem; }
+form, .tools { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; }
+.actions { margin-top: .85rem; }
+.journal { margin: .5rem 0; color: var(--muted); }
+#message:not(:empty) { display: block; padding: .75rem 1rem; margin-bottom: .8rem; border: 1px solid #a4cdb9; border-radius: .35rem; background: #eaf7ef; color: var(--green); }
+#message.error { background: #fff3e7; border-color: #eac2a0; color: var(--orange); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { padding: .46rem .58rem; border-bottom: 1px solid var(--line); text-align: left; }
+thead { background: #eaf0f7; }
+tbody tr:hover { background: #f6f9fd; }
+.table-wrap { overflow: auto; }
+.numbers { font-variant-numeric: tabular-nums; }
+.status { color: var(--green); font-size: .86rem; }
+.warn { color: var(--orange); }
+caption { text-align: left; font-weight: 700; padding-bottom: .6rem; }
+details { border-top: 1px solid var(--line); padding: .48rem 0; }
+details summary { cursor: pointer; line-height: 1.65; }
+details .table-wrap { padding: .5rem 0; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: .85em; }
+@media (max-width: 670px) {
+  nav { margin-left: 0; width: 100%; }
+  section, .panel { padding: .8rem; }
+  th, td { white-space: nowrap; }
+}

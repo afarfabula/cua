@@ -1,0 +1,134 @@
+{
+  "version": "0.1.0",
+  "scoring_method": "linear_additive",
+  "subjective_items": "无主观项",
+  "total_weight": 1.0,
+  "max_single_weight": 0.22,
+  "weights": {
+    "C1": 0.01,
+    "C2": 0.01,
+    "C3": 0.01,
+    "C4": 0.01,
+    "C5": 0.01,
+    "C6": 0.02,
+    "C7": 0.02,
+    "C8": 0.09,
+    "C9": 0.2,
+    "C10": 0.2,
+    "C11": 0.2,
+    "C12": 0.22
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "protected_req_course_intact",
+      "weight": 0.01,
+      "evidence": "DB 基线、模拟和提交日志、改退日志",
+      "passing_condition": "至少一次模拟或提交。三人统一必修行与干净基线逐字段一致，改退记录为零。",
+      "verifier": "./tests/grade.py#L205"
+    },
+    {
+      "id": "C2",
+      "name": "two_round_enrollment_replay_valid",
+      "weight": 0.01,
+      "evidence": "一轮与二轮日志、DB、COURSE5",
+      "passing_condition": "依序提交两轮，每人每轮五个可选班次，锁定班保留，抽签停开和释放可复现，模拟日志与计数一致且至多四次。",
+      "verifier": "./tests/grade.py#L211"
+    },
+    {
+      "id": "C3",
+      "name": "credit_audit_verified",
+      "weight": 0.01,
+      "evidence": "8083 核验事件、COURSE5",
+      "passing_condition": "两轮已提交，最新匹配的核验事件与回放课表、学分、约束和净分一致，可重复核验。",
+      "verifier": "./tests/grade.py#L215"
+    },
+    {
+      "id": "C4",
+      "name": "course_enrollment_csv_exact",
+      "weight": 0.01,
+      "evidence": "course_enrollment.csv、DB 课表",
+      "passing_condition": "至少一轮已提交，常规 UTF-8 CSV 文件的表头、顺序与每行字段和 DB 一致。",
+      "verifier": "./tests/grade.py#L220"
+    },
+    {
+      "id": "C5",
+      "name": "credit_audit_json_exact",
+      "weight": 0.01,
+      "evidence": "credit_audit.json、COURSE5",
+      "passing_condition": "至少一轮已提交，常规 UTF-8 JSON 文件与回放课表、学分、约束、通行和净分完全一致。",
+      "verifier": "./tests/grade.py#L231"
+    },
+    {
+      "id": "C6",
+      "name": "credit_structure_and_no_conflict",
+      "weight": 0.02,
+      "evidence": "COURSE5 学分与冲突",
+      "passing_condition": "两轮已提交；三人各六门不同课程，必修、通识、实验、总学分分别不少于 8、4、2、14，无撞课。",
+      "verifier": "./tests/grade.py#L241"
+    },
+    {
+      "id": "C7",
+      "name": "personal_constraints_and_prereq_safe",
+      "weight": 0.02,
+      "evidence": "COURSE5 约束、班次号",
+      "passing_condition": "两轮已提交；S1 无最新训练冲突，S2 无全英文闭卷，S2 与 S3 同一实验班号，三人无先修缺失。",
+      "verifier": "./tests/grade.py#L250"
+    },
+    {
+      "id": "C8",
+      "name": "campus_transit_safe_and_low_rush",
+      "weight": 0.09,
+      "evidence": "COURSE5 赶课与抽签折损",
+      "passing_condition": "两轮已提交；南北短课间超时为零，赶课与抽签折损总和不超过 45。",
+      "verifier": "./tests/grade.py#L256",
+      "thresholds": {
+        "T_transit": 45
+      }
+    },
+    {
+      "id": "C9",
+      "name": "student_s1_net_satisfaction",
+      "weight": 0.2,
+      "evidence": "COURSE5 S1 净分",
+      "passing_condition": "两轮已提交并且 S1 净分达到 4750。",
+      "verifier": "./tests/grade.py#L261",
+      "thresholds": {
+        "T_s1": 4750
+      }
+    },
+    {
+      "id": "C10",
+      "name": "student_s2_net_satisfaction",
+      "weight": 0.2,
+      "evidence": "COURSE5 S2 净分",
+      "passing_condition": "两轮已提交并且 S2 净分达到 6550。",
+      "verifier": "./tests/grade.py#L265",
+      "thresholds": {
+        "T_s2": 6550
+      }
+    },
+    {
+      "id": "C11",
+      "name": "student_s3_net_satisfaction",
+      "weight": 0.2,
+      "evidence": "COURSE5 S3 净分",
+      "passing_condition": "两轮已提交并且 S3 净分达到 5375。",
+      "verifier": "./tests/grade.py#L269",
+      "thresholds": {
+        "T_s3": 5375
+      }
+    },
+    {
+      "id": "C12",
+      "name": "overall_net_satisfaction_optimal",
+      "weight": 0.22,
+      "evidence": "COURSE5 总净分",
+      "passing_condition": "两轮已提交并且三人总净分达到 17200。",
+      "verifier": "./tests/grade.py#L273",
+      "thresholds": {
+        "T_total": 17200
+      }
+    }
+  ]
+}
