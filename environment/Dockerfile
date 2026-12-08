@@ -1,5 +1,9 @@
 FROM debian:bookworm-slim AS engine-build
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+# apt 自带 Release 签名校验，HTTP 源不影响包完整性
+ARG DEBIAN_MIRROR=http://mirrors.aliyun.com
+RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY engine/course_engine.c .
 RUN gcc -std=c99 -O2 -Wall -Wextra -Werror -s course_engine.c -o course_engine
@@ -13,7 +17,11 @@ ENV PYTHONPATH=/opt/enroll \
     ENROLL_CLEAN_DB=/opt/enroll/clean/enrollment.db \
     ENROLL_ENGINE=/opt/enroll/bin/course_engine \
     ENROLL_OUTPUT=/workspace/output
-RUN apt-get update \
+ARG DEBIAN_MIRROR=http://mirrors.aliyun.com
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright
+RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl fonts-noto-cjk util-linux \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system enrollsvc \

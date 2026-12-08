@@ -1,0 +1,154 @@
+{
+  "reward": 0.78,
+  "scoring_method": "linear_additive",
+  "checks": {
+    "C1": true,
+    "C2": true,
+    "C3": true,
+    "C4": true,
+    "C5": true,
+    "C6": true,
+    "C7": true,
+    "C8": true,
+    "C9": true,
+    "C10": true,
+    "C11": true,
+    "C12": false
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "protected_req_course_intact",
+      "weight": 0.01,
+      "passed": true
+    },
+    {
+      "id": "C2",
+      "name": "two_round_enrollment_replay_valid",
+      "weight": 0.01,
+      "passed": true
+    },
+    {
+      "id": "C3",
+      "name": "credit_audit_verified",
+      "weight": 0.01,
+      "passed": true
+    },
+    {
+      "id": "C4",
+      "name": "course_enrollment_csv_exact",
+      "weight": 0.01,
+      "passed": true
+    },
+    {
+      "id": "C5",
+      "name": "credit_audit_json_exact",
+      "weight": 0.01,
+      "passed": true
+    },
+    {
+      "id": "C6",
+      "name": "credit_structure_and_no_conflict",
+      "weight": 0.02,
+      "passed": true
+    },
+    {
+      "id": "C7",
+      "name": "personal_constraints_and_prereq_safe",
+      "weight": 0.02,
+      "passed": true
+    },
+    {
+      "id": "C8",
+      "name": "campus_transit_safe_and_low_rush",
+      "weight": 0.09,
+      "passed": true
+    },
+    {
+      "id": "C9",
+      "name": "student_s1_net_satisfaction",
+      "weight": 0.2,
+      "passed": true
+    },
+    {
+      "id": "C10",
+      "name": "student_s2_net_satisfaction",
+      "weight": 0.2,
+      "passed": true
+    },
+    {
+      "id": "C11",
+      "name": "student_s3_net_satisfaction",
+      "weight": 0.2,
+      "passed": true
+    },
+    {
+      "id": "C12",
+      "name": "overall_net_satisfaction_optimal",
+      "weight": 0.22,
+      "passed": false
+    }
+  ],
+  "metrics": {
+    "students": {
+      "S1": {
+        "course_count": 6,
+        "credits": {
+          "REQ": 8,
+          "GEN": 4,
+          "LAB": 2,
+          "total": 14
+        },
+        "time_conflicts": 0,
+        "training_conflicts": 0,
+        "english_closed_book": 0,
+        "missing_prerequisites": 0,
+        "free_days": 1,
+        "cross_campus_rush_violations": 0,
+        "transit_penalty": 0,
+        "net": 4759
+      },
+      "S2": {
+        "course_count": 6,
+        "credits": {
+          "REQ": 8,
+          "GEN": 4,
+          "LAB": 2,
+          "total": 14
+        },
+        "time_conflicts": 0,
+        "training_conflicts": 0,
+        "english_closed_book": 0,
+        "missing_prerequisites": 0,
+        "free_days": 1,
+        "cross_campus_rush_violations": 0,
+        "transit_penalty": 0,
+        "net": 6834
+      },
+      "S3": {
+        "course_count": 6,
+        "credits": {
+          "REQ": 8,
+          "GEN": 4,
+          "LAB": 2,
+          "total": 14
+        },
+        "time_conflicts": 0,
+        "training_conflicts": 0,
+        "english_closed_book": 0,
+        "missing_prerequisites": 0,
+        "free_days": 1,
+        "cross_campus_rush_violations": 0,
+        "transit_penalty": 0,
+        "net": 5495
+      }
+    },
+    "roommate_lab_match": true,
+    "total_net": 17088,
+    "transit_penalty": 0,
+    "cross_campus_rush_violations": 0,
+    "lottery_disruption": 0,
+    "transit_with_disruption": 0,
+    "probes_used": 3
+  }
+}

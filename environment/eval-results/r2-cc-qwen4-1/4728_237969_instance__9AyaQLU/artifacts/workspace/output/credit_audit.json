@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "round_committed": 2,
+  "lottery_branch": "CALM_DRAW",
+  "schedule": {
+    "S1": [
+      "COURSE-GEN-01",
+      "COURSE-GEN-03",
+      "COURSE-LAB-08",
+      "COURSE-REQ-01",
+      "COURSE-REQ-12",
+      "COURSE-REQ-15"
+    ],
+    "S2": [
+      "COURSE-GEN-02",
+      "COURSE-GEN-13",
+      "COURSE-LAB-01",
+      "COURSE-REQ-01",
+      "COURSE-REQ-22",
+      "COURSE-REQ-25"
+    ],
+    "S3": [
+      "COURSE-GEN-01",
+      "COURSE-GEN-02",
+      "COURSE-LAB-01",
+      "COURSE-REQ-01",
+      "COURSE-REQ-32",
+      "COURSE-REQ-35"
+    ]
+  },
+  "metrics": {
+    "students": {
+      "S1": {
+        "course_count": 6,
+        "credits": {
+          "REQ": 8,
+          "GEN": 4,
+          "LAB": 2,
+          "total": 14
+        },
+        "time_conflicts": 0,
+        "training_conflicts": 0,
+        "english_closed_book": 0,
+        "missing_prerequisites": 0,
+        "free_days": 0,
+        "cross_campus_rush_violations": 0,
+        "transit_penalty": 0,
+        "net": 4516
+      },
+      "S2": {
+        "course_count": 6,
+        "credits": {
+          "REQ": 8,
+          "GEN": 4,
+          "LAB": 2,
+          "total": 14
+        },
+        "time_conflicts": 0,
+        "training_conflicts": 0,
+        "english_closed_book": 0,
+        "missing_prerequisites": 0,
+        "free_days": 1,
+        "cross_campus_rush_violations": 0,
+        "transit_penalty": 0,
+        "net": 6536
+      },
+      "S3": {
+        "course_count": 6,
+        "credits": {
+          "REQ": 8,
+          "GEN": 4,
+          "LAB": 2,
+          "total": 14
+        },
+        "time_conflicts": 0,
+        "training_conflicts": 0,
+        "english_closed_book": 0,
+        "missing_prerequisites": 0,
+        "free_days": 0,
+        "cross_campus_rush_violations": 0,
+        "transit_penalty": 0,
+        "net": 5308
+      }
+    },
+    "roommate_lab_match": true,
+    "total_net": 16360,
+    "transit_penalty": 0,
+    "cross_campus_rush_violations": 0,
+    "lottery_disruption": 0,
+    "transit_with_disruption": 0,
+    "probes_used": 0
+  }
+}

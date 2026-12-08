@@ -1,0 +1,1 @@
+- [Course enrollment completed](course-enrollment-done.md) — 2026-12-08: both rounds committed + exported; do not resubmit/probe
