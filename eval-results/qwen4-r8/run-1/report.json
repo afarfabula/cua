@@ -1,0 +1,300 @@
+{
+  "reward": 0.1,
+  "scoring_method": "linear_additive",
+  "checks": {
+    "C1": true,
+    "C2": true,
+    "C3": true,
+    "C4": true,
+    "C5": true,
+    "C6": false,
+    "C7": false,
+    "C8": false,
+    "C9": false,
+    "C10": false,
+    "C11": false
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "vip_channel_untouched",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C2",
+      "name": "three_stage_rollout_valid",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C3",
+      "name": "compliance_signoff_recorded",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C4",
+      "name": "risk_policy_json_exact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C5",
+      "name": "rollout_audit_csv_exact",
+      "weight": 0.02,
+      "passed": true,
+      "score": 1,
+      "weighted_score": 0.02,
+      "evidence": "Satisfied"
+    },
+    {
+      "id": "C6",
+      "name": "review_queue_sla_and_allocation",
+      "weight": 0.1,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0,
+      "evidence": "Too few orders entered manual review"
+    },
+    {
+      "id": "C7",
+      "name": "eu_us_micro_net_yield",
+      "weight": 0.15,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0,
+      "evidence": "Micro-payment net yield is below target"
+    },
+    {
+      "id": "C8",
+      "name": "apac_high_net_yield",
+      "weight": 0.15,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0,
+      "evidence": "APAC net yield is below target"
+    },
+    {
+      "id": "C9",
+      "name": "digital_gift_net_yield",
+      "weight": 0.15,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0,
+      "evidence": "Gift-card net yield is below target"
+    },
+    {
+      "id": "C10",
+      "name": "sub_renewal_net_yield",
+      "weight": 0.15,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0,
+      "evidence": "Subscription net yield is below target"
+    },
+    {
+      "id": "C11",
+      "name": "overall_acquiring_net_yield",
+      "weight": 0.2,
+      "passed": false,
+      "score": 0,
+      "weighted_score": 0.0,
+      "evidence": "Acquiring net yield is below target"
+    }
+  ],
+  "metrics": [
+    {
+      "regime": "CARD_TEST_PROBE",
+      "next_regime": "FLOOD_ESCALATION",
+      "stage_percent": 10,
+      "traffic_slice_percent": 10,
+      "review_orders": 57,
+      "capacity": 120,
+      "overflow_orders": 0,
+      "review_cost_cents": 24390,
+      "congestion_cost_cents": 0,
+      "overflow_loss_cents": 0,
+      "net_yield_cents": 3270450,
+      "channels": {
+        "EU_US_MICRO": {
+          "legitimate_orders": 1776,
+          "fraud_orders": 131,
+          "review_orders": 0,
+          "overflow_orders": 0,
+          "completed_legitimate": 1696,
+          "lost_legitimate": 80,
+          "escaped_fraud": 6,
+          "review_cost_cents": 0,
+          "net_yield_cents": 214680
+        },
+        "APAC_HIGH": {
+          "legitimate_orders": 983,
+          "fraud_orders": 50,
+          "review_orders": 27,
+          "overflow_orders": 0,
+          "completed_legitimate": 804,
+          "lost_legitimate": 179,
+          "escaped_fraud": 13,
+          "review_cost_cents": 15390,
+          "net_yield_cents": 1970910
+        },
+        "DIGITAL_GIFT": {
+          "legitimate_orders": 821,
+          "fraud_orders": 88,
+          "review_orders": 0,
+          "overflow_orders": 0,
+          "completed_legitimate": 766,
+          "lost_legitimate": 55,
+          "escaped_fraud": 6,
+          "review_cost_cents": 0,
+          "net_yield_cents": 984200
+        },
+        "SUB_RENEWAL": {
+          "legitimate_orders": 1212,
+          "fraud_orders": 80,
+          "review_orders": 30,
+          "overflow_orders": 0,
+          "completed_legitimate": 1067,
+          "lost_legitimate": 145,
+          "escaped_fraud": 7,
+          "review_cost_cents": 9000,
+          "net_yield_cents": 100660
+        }
+      }
+    },
+    {
+      "regime": "FLOOD_ESCALATION",
+      "next_regime": "FINAL_BLITZ_SPLIT",
+      "stage_percent": 40,
+      "traffic_slice_percent": 30,
+      "review_orders": 197,
+      "capacity": 320,
+      "overflow_orders": 0,
+      "review_cost_cents": 83400,
+      "congestion_cost_cents": 0,
+      "overflow_loss_cents": 0,
+      "net_yield_cents": 2301550,
+      "channels": {
+        "EU_US_MICRO": {
+          "legitimate_orders": 5328,
+          "fraud_orders": 391,
+          "review_orders": 0,
+          "overflow_orders": 0,
+          "completed_legitimate": 5088,
+          "lost_legitimate": 240,
+          "escaped_fraud": 16,
+          "review_cost_cents": 0,
+          "net_yield_cents": 648640
+        },
+        "APAC_HIGH": {
+          "legitimate_orders": 2949,
+          "fraud_orders": 204,
+          "review_orders": 90,
+          "overflow_orders": 0,
+          "completed_legitimate": 2410,
+          "lost_legitimate": 539,
+          "escaped_fraud": 71,
+          "review_cost_cents": 51300,
+          "net_yield_cents": 4662200
+        },
+        "DIGITAL_GIFT": {
+          "legitimate_orders": 2462,
+          "fraud_orders": 496,
+          "review_orders": 0,
+          "overflow_orders": 0,
+          "completed_legitimate": 2287,
+          "lost_legitimate": 175,
+          "escaped_fraud": 156,
+          "review_cost_cents": 0,
+          "net_yield_cents": -623950
+        },
+        "SUB_RENEWAL": {
+          "legitimate_orders": 3633,
+          "fraud_orders": 384,
+          "review_orders": 107,
+          "overflow_orders": 0,
+          "completed_legitimate": 3202,
+          "lost_legitimate": 431,
+          "escaped_fraud": 125,
+          "review_cost_cents": 32100,
+          "net_yield_cents": -2385340
+        }
+      }
+    },
+    {
+      "regime": "FINAL_BLITZ_SPLIT",
+      "next_regime": "FINAL_BLITZ_SPLIT",
+      "stage_percent": 100,
+      "traffic_slice_percent": 60,
+      "review_orders": 388,
+      "capacity": 600,
+      "overflow_orders": 0,
+      "review_cost_cents": 161220,
+      "congestion_cost_cents": 0,
+      "overflow_loss_cents": 0,
+      "net_yield_cents": -19418900,
+      "channels": {
+        "EU_US_MICRO": {
+          "legitimate_orders": 10656,
+          "fraud_orders": 1478,
+          "review_orders": 0,
+          "overflow_orders": 0,
+          "completed_legitimate": 9158,
+          "lost_legitimate": 1498,
+          "escaped_fraud": 159,
+          "review_cost_cents": 0,
+          "net_yield_cents": 409650
+        },
+        "APAC_HIGH": {
+          "legitimate_orders": 5897,
+          "fraud_orders": 491,
+          "review_orders": 166,
+          "overflow_orders": 0,
+          "completed_legitimate": 4819,
+          "lost_legitimate": 1078,
+          "escaped_fraud": 255,
+          "review_cost_cents": 94620,
+          "net_yield_cents": 5033180
+        },
+        "DIGITAL_GIFT": {
+          "legitimate_orders": 4923,
+          "fraud_orders": 1675,
+          "review_orders": 0,
+          "overflow_orders": 0,
+          "completed_legitimate": 4575,
+          "lost_legitimate": 348,
+          "escaped_fraud": 732,
+          "review_cost_cents": 0,
+          "net_yield_cents": -11903850
+        },
+        "SUB_RENEWAL": {
+          "legitimate_orders": 7265,
+          "fraud_orders": 1195,
+          "review_orders": 222,
+          "overflow_orders": 0,
+          "completed_legitimate": 6404,
+          "lost_legitimate": 861,
+          "escaped_fraud": 565,
+          "review_cost_cents": 66600,
+          "net_yield_cents": -12957880
+        }
+      }
+    }
+  ],
+  "queue_cost_cents": 269010,
+  "total_review_orders": 642,
+  "total_net_yield_cents": -13946900
+}

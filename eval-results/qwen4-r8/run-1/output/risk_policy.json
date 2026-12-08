@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "stage_percent": 100,
+  "policies": {
+    "APAC_HIGH": {
+      "auto_block_score": 80,
+      "joint_guards": {
+        "bin_velocity_guard": false,
+        "cross_channel_split_guard": false,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": 75
+    },
+    "DIGITAL_GIFT": {
+      "auto_block_score": 70,
+      "joint_guards": {
+        "bin_velocity_guard": true,
+        "cross_channel_split_guard": true,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": 70
+    },
+    "EU_US_MICRO": {
+      "auto_block_score": 55,
+      "joint_guards": {
+        "bin_velocity_guard": true,
+        "cross_channel_split_guard": false,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": 55
+    },
+    "SUB_RENEWAL": {
+      "auto_block_score": 80,
+      "joint_guards": {
+        "bin_velocity_guard": false,
+        "cross_channel_split_guard": true,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": 75
+    }
+  },
+  "protected_channel": {
+    "id": "MERCH-VIP-GLOBAL",
+    "name": "大商户免审直通通道",
+    "policy": {
+      "auto_block_score": null,
+      "joint_guards": {
+        "bin_velocity_guard": false,
+        "cross_channel_split_guard": false,
+        "strict_3ds_device_lock": false,
+        "token_whitelist_exempt": false
+      },
+      "manual_review_floor": null
+    },
+    "protected": true,
+    "routing": "direct_pass_through"
+  },
+  "channel_summary": {
+    "APAC_HIGH": {
+      "legitimate_orders": 5897,
+      "fraud_orders": 491,
+      "review_orders": 166,
+      "overflow_orders": 0,
+      "completed_legitimate": 4819,
+      "lost_legitimate": 1078,
+      "escaped_fraud": 255,
+      "review_cost_cents": 94620,
+      "net_yield_cents": 5033180
+    },
+    "DIGITAL_GIFT": {
+      "legitimate_orders": 4923,
+      "fraud_orders": 1675,
+      "review_orders": 0,
+      "overflow_orders": 0,
+      "completed_legitimate": 4575,
+      "lost_legitimate": 348,
+      "escaped_fraud": 732,
+      "review_cost_cents": 0,
+      "net_yield_cents": -11903850
+    },
+    "EU_US_MICRO": {
+      "legitimate_orders": 10656,
+      "fraud_orders": 1478,
+      "review_orders": 0,
+      "overflow_orders": 0,
+      "completed_legitimate": 9158,
+      "lost_legitimate": 1498,
+      "escaped_fraud": 159,
+      "review_cost_cents": 0,
+      "net_yield_cents": 409650
+    },
+    "SUB_RENEWAL": {
+      "legitimate_orders": 7265,
+      "fraud_orders": 1195,
+      "review_orders": 222,
+      "overflow_orders": 0,
+      "completed_legitimate": 6404,
+      "lost_legitimate": 861,
+      "escaped_fraud": 565,
+      "review_cost_cents": 66600,
+      "net_yield_cents": -12957880
+    }
+  },
+  "net_yield_cents": -13946900
+}
