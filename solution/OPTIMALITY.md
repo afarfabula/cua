@@ -1,8 +1,23 @@
-# FRAUD4 v0.3.0 calibration and optimality
+# FRAUD4 v0.4.0 calibration and optimality
 
-The reference solver reads both incident tabs, issuer bulletins, the historical chart cohorts, and RP-01 through RP-11 over public HTTP. It fits integer unit economics and rounded guard and review rates from business outcomes. The eleven replay results also fit a model with the positive interactions set to zero. RP-08 through RP-11 provide the negative residuals and the queue overflow observation.
+The reference solver reads both incident tabs, issuer bulletins, chart cohorts, and RP-01 through RP-13 over public HTTP. The first seven replays give a full-rank yield system in margin, churn, combined chargeback and dispute fee, and review cost for each channel. The same rows isolate base friction, review rejection and catch, and the four single-switch rates. RP-08 isolates the APAC friction clash. RP-11 supplies the saturated queue observation used to infer congestion curvature.
 
-The canary probe measures the micro and renewal velocity/token effects and the APAC device/token effect. The ramp probe measures the gift and renewal split-wave interactions. For live traffic on the stable route, the solver estimates the changed cohort from the difference between the baseline and observed fraud totals, using the linked score bands in the sampled attack telemetry to locate the change. The third probe verifies the selected full-stage policy. The solver uses queue-depth dynamic programming with the observed review sizes and shared congestion cost.
+## Replay residuals
+
+RP-09 and RP-10 use wide review bands to suppress raw yields. The solver reconstructs each served cohort from the shared review capacity using largest-remainder allocation. For a cohort of size `n` and count `y`, a rate in permille must satisfy `1000*y - 500 <= n*rate <= 1000*y + 499`. The solver intersects that interval with the documented rate grid. The three token-relief rows each resolve to one integer permille even on a grid with step one.
+
+| Replay | Channel and observation | Recovered residual in permille |
+| --- | --- | ---: |
+| RP-09 | MICRO abandons 178 of 17,756, giving friction 10 | Token relief 180 |
+| RP-09 | APAC abandons 79 of 7,883, giving friction 10 | Token relief 230 |
+| RP-12 | Gift catches 31 of 784 and SUB catches 102 of 727, giving catch rates 40 and 140 | Split-wave increments 0 and 100 |
+| RP-10 | Gift catches 486 of 784, giving effective catch 620 | Effective split synergy 370 |
+| RP-10 | SUB catches 448 of 606, giving catch 740 | Split bundle 290 |
+| RP-13 | SUB abandons 121 of 12,105, giving friction 10 | Token relief 210 |
+
+RP-12 isolates the split-wave increment before the RP-10 bundle fit. SUB's RP-10 fraud counts identify the bundle while RP-13 identifies token relief from legitimate orders outside the split wave. Gift's catch saturates at 620 permille in RP-10. Raw synergy values of 370 permille and above produce the same observations with the frozen cap. The solver uses the effective increment of 370, which reproduces Gift outcomes for all legal masks.
+
+The prescribed replay rows leave split-wave Gift token bypass and the SUB renewal cliff inactive. The ramp probe activates Gift T and SUB D to measure both penalties and estimates the live fraud cohorts using the linked sample score bands. The canary and final probes check the selected policies. The solver then uses queue-depth dynamic programming for the three channels competing for review capacity.
 
 | Stage | EU_US_MICRO | APAC_HIGH | DIGITAL_GIFT | SUB_RENEWAL | Combined / capacity | Unconstrained demand |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -13,7 +28,7 @@ The canary probe measures the micro and renewal velocity/token effects and the A
 | Checkpoint input | Threshold | Reference |
 | --- | ---: | ---: |
 | Full-stage overflow | 0 orders | 0 orders |
-| Review, congestion, and overflow cost | <= 410,000 cents | 367,600 cents |
+| Review, congestion, and overflow cost | <= 480,000 cents | 367,600 cents |
 | Total requested review orders | >= 800 orders | 852 orders |
 | EU_US_MICRO | >= 2,230,000 cents | 2,288,440 cents |
 | APAC_HIGH | >= 46,960,000 cents | 47,209,480 cents |
@@ -34,4 +49,4 @@ The certificate retains ten distinct policy prefixes per queue depth. For the fi
 | CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 55,992,649 cents |
 | CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 70,072,540 cents |
 
-The seven recorded Qwen4 policies each score **0.1000** under the updated engine. The replay-only model also scores **0.1000**. The gates exercise 14 hand-guessed variants, 33 surface heuristics, three additional full-credit rollouts, and 11 checkpoint mutations with isolated reward losses. [Calibration tests](../tests/test_calibration.py)
+All eight recorded Qwen4 policies score **0.1000**. The recorded Opus linear model scores **0.2000** with a queue cost of 448,900 cents, passing C1–C6. Choosing each channel's best raw replay scores **0.1000**. The reference solver also earns full credit with zero probes. The gates exercise 14 hand-guessed variants, 33 surface heuristics, three additional full-credit rollouts, and 11 checkpoint mutations with isolated reward losses. [Calibration tests](../tests/test_calibration.py)

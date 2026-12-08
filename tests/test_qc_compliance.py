@@ -19,7 +19,7 @@ from grade import CHECKPOINTS, InfraError, channel_yield, grade, load_anchors
 from support import HTTPCase, PLANS, ROOT, WorkspaceCase, as_plan, plans_for_changes
 
 FROZEN = {
-    "task.toml": "1af36291dcf7c602fd5307fab4020b9b1ee32621e0a5017c868e6052aa63bf08",
+    "task.toml": "cb1c20d41fa9ceecb04f2188fe9d6e1df8af121a00f5a7e4bf9aa9fbbe264856",
     ".gitignore": "f7afe01c13e85a06819d57378060344f91a87e4e0d3542f285111eb05ab7ee96",
     ".gitattributes": "bd74c942def50797986eebd4f4b0fbd1f8209ac3e2a18e874bde7d04f4e34bf4",
     "instruction.md": "6a3dd036f75985d01a6acd4e55446c7cf5fe006a24a2776e71f862d1c3869ce9",
@@ -90,7 +90,7 @@ class IntegrityTests(WorkspaceCase):
         self.assertTrue(all(len(row.strip("|").split("|")) == 11 for row in rows))
         self.assertNotIn("?0.", markup)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.3.0")
+        self.assertEqual(rubric["version"], "0.4.0")
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         self.assertEqual(rubric["weights"], {cid: w for cid, _, w in CHECKPOINTS})
@@ -306,7 +306,7 @@ class PublicPortalTests(HTTPCase):
             self.assertEqual([i["id"] for i in x["incidents"]], [f"INC-{i:02}" for i in ids])
             self.assertEqual([i["drill_case"]["id"] for i in x["incidents"]], [f"DRILL-{i:02}" for i in ids])
         result = self.client.request(8081, "/api/replays")
-        self.assertEqual(len(result["replays"]), 11)
+        self.assertEqual(len(result["replays"]), 13)
         self.assertFalse(keys(result) & PRIVATE_KEYS)
         for replay in result["replays"]:
             self.assert_channel_schema(replay["metrics"])

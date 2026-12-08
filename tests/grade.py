@@ -228,7 +228,7 @@ def load_anchors():
     try:
         anchors = json.loads(ANCHORS.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
         limits = anchors["thresholds"]
-        if (anchors["version"] != "0.3.0" or set(limits) != set(THRESHOLDS)
+        if (anchors["version"] != "0.4.0" or set(limits) != set(THRESHOLDS)
             or any(type(value) is not int for value in limits.values())
             or not sum(limits[x] for x in CHANNEL_THRESHOLDS) < limits["T_total"] < anchors["reachable_optimum_cents"]):
             raise ValueError("Invalid thresholds")

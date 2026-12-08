@@ -1,6 +1,8 @@
 # FRAUD4 cross-border rollout
 
-The v0.3.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
+The v0.4.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
+
+The 13 historical replays expose guard interactions through differences in order counts. C6 allows up to $4,800.00 in combined review, congestion, and overflow costs.
 
 | Path | Responsibility |
 | --- | --- |
@@ -25,7 +27,7 @@ Use the shared `risk_ops` login with `BlackFriday!2026`. Port 8081 hosts inciden
 The commands use GCC, Python 3.12, FastAPI and Uvicorn in `.local/deps`, and installed copies of Matplotlib and Pillow.
 
 ```powershell
-$env:PYTHONPATH = '.local/deps;.'
+$env:PYTHONPATH = '.local/deps;.local/deps-original;.'
 gcc -std=c99 -O2 -Wall -Wextra -Werror environment/engine/fraud_engine.c -o .local/fraud_engine.exe
 python -m environment.seed.generate_charts
 python -m unittest discover -s tests -v

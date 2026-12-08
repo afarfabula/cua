@@ -1,4 +1,4 @@
-"""Fit the public replay data, run controlled probes, and allocate the shared queue."""
+"""Fit public replays, verify live traffic, and allocate the shared queue."""
 import argparse
 from dataclasses import dataclass
 from fractions import Fraction
@@ -139,14 +139,30 @@ class Cohorts:
                      for series in (self.legitimate, self.fraud))
 
 
-def exposures(cohorts, plan, reject, review_catch):
+def exposures(cohorts, plan, reject, review_catch, served=None):
     block, floor = plan["auto_block_score"], plan["manual_review_floor"]
     bl, bf, gl, gf = cohorts.route(block, floor)
+    sl, sf = (gl, gf) if served is None else served
     legitimate, fraud = cohorts.totals()
-    return legitimate - bl - rounded(gl, reject), fraud - bf - rounded(gf, review_catch)
+    return legitimate - bl - gl + sl - rounded(sl, reject), fraud - bf - rounded(sf, review_catch)
 
 
-def fit_channel(channel, records, baseline, historical):
+def replay_queue(cohorts, plan, capacity):
+    routes = {ch: cohorts[ch].route(config["auto_block_score"], config["manual_review_floor"])
+              for ch, config in plan.items()}
+    requests = [n for route in routes.values() for n in route[2:]]
+    depth = sum(requests)
+    served = requests
+    if depth > capacity:
+        quotas = [divmod(n * capacity, depth) for n in requests]
+        served = [base for base, _ in quotas]
+        remaining = capacity - sum(served)
+        for i in sorted(range(len(served)), key=lambda i: -quotas[i][1])[:remaining]:
+            served[i] += 1
+    return routes, {ch: served[2 * i:2 * i + 2] for i, ch in enumerate(routes)}
+
+
+def fit_channel(channel, records, baseline, historical, allocations):
     rows = [x["metrics"]["channels"][channel] for x in records]
     plans = [x["policies"][channel] for x in records]
     economics = identify_unit_values(rows[:7])
@@ -154,8 +170,8 @@ def fit_channel(channel, records, baseline, historical):
     base = measured_rate(ready, ready - rows[1]["completed_legitimate"])
     _, _, gl, gf = baseline.route(plans[2]["auto_block_score"], plans[2]["manual_review_floor"])
     ready, pending = exposures(baseline, plans[2], 0, 0)
-    reject = next(rate for rate in range(0, 101, 10)
-                  if (n := ready - rounded(gl, rate)) - rounded(n, base) == rows[2]["completed_legitimate"])
+    reject, = [rate for rate in range(0, 1001, 10)
+               if (n := ready - rounded(gl, rate)) - rounded(n, base) == rows[2]["completed_legitimate"]]
     review_catch = measured_rate(gf, pending - rows[2]["escaped_fraud"], 10)
     singles, prevention = [], []
     for i in range(3, 7):
@@ -163,40 +179,58 @@ def fit_channel(channel, records, baseline, historical):
         singles.append(measured_rate(ready, ready - rows[i]["completed_legitimate"]) - base)
         prevention.append(measured_rate(pending, pending - rows[i]["escaped_fraud"]))
     model = ChannelModel(economics, reject, review_catch, base, tuple(singles), tuple(prevention))
-    if channel == APAC:
-        ready, _ = exposures(baseline, plans[7], reject, review_catch)
-        model.double = measured_rate(ready, ready - rows[7]["completed_legitimate"]) - base - singles[0] - singles[2]
-    if channel == SUB:
-        ready, _ = exposures(historical, plans[8], reject, review_catch)
-        eligible = ready - rounded(ready, base + singles[2])
-        cliff_loss = eligible - rows[8]["completed_legitimate"]
-        model.cliff = next(rate for rate in range(0, 1001, 5)
-                           if rounded(rounded(eligible, rate), rate) == cliff_loss)
-    if channel in (GIFT, SUB):
-        i = 8 if channel == GIFT else 9
-        _, pending = exposures(historical, plans[i], reject, review_catch)
-        model.wave_split = measured_rate(pending, pending - rows[i]["escaped_fraud"]) - prevention[1]
-    if channel == GIFT:
-        _, pending = exposures(historical, plans[9], reject, review_catch)
-        model.bypass = measured_rate(sum(historical.fraud) - pending, rows[9]["escaped_fraud"] - pending)
+    split_bundles = []
+    for record, plan, row, served in zip(records[7:], plans[7:], rows[7:], allocations[7:], strict=True):
+        wave = record["metrics"]["regime"] == "HISTORICAL_SPLIT_WAVE"
+        mask = flags(plan)
+        ready, pending = exposures(historical if wave else baseline, plan, reject, review_catch, served[channel])
+        if not wave and mask.bit_count() > 1:
+            friction = base + sum(rate for i, rate in enumerate(singles) if mask & (1 << i))
+            residual = measured_rate(ready, ready - row["completed_legitimate"], 1) - friction
+            if residual > 0 and mask == VELOCITY | DEVICE:
+                model.double = residual
+            elif residual < 0 and mask & TOKEN:
+                model.relief_mask = mask
+                model.relief = -residual
+        if wave and mask == SPLIT:
+            model.wave_split = measured_rate(pending, pending - row["escaped_fraud"]) - prevention[1]
+        if wave and mask & SPLIT and mask.bit_count() > 1:
+            split_bundles.append((mask, measured_rate(pending, pending - row["escaped_fraud"])))
+    for mask, effective_rate in split_bundles:
+        _, catch, _, _ = model.guard_rates(True)[mask]
+        model.bundle_mask = mask
+        model.bundle = effective_rate - catch
+        if channel == GIFT:
+            model.cap = effective_rate
     return model
 
 
-def calibrate_probe(models, plan, metrics, cohorts, *, wave):
-    for channel, row in metrics["channels"].items():
-        model, config = models[channel], plan[channel]
-        mask = flags(config)
-        ready, pending = exposures(cohorts[channel], config, model.reject, model.review_catch)
-        friction, catch, _, _ = model.guard_rates(wave)[mask]
-        if not wave and channel != GIFT:
-            model.relief_mask = mask
-            model.relief = friction - measured_rate(ready, ready - row["completed_legitimate"])
-        if wave and channel in (GIFT, SUB):
-            model.bundle_mask = mask
-            effective_rate = measured_rate(pending, pending - row["escaped_fraud"])
-            model.bundle = effective_rate - catch
-            if channel == GIFT:
-                model.cap = effective_rate
+def fit_replays(records, baseline, historical):
+    allocations = []
+    for record in records:
+        metrics = record["metrics"]
+        cohorts = historical if metrics["regime"] == "HISTORICAL_SPLIT_WAVE" else baseline
+        _, served = replay_queue(cohorts, record["policies"], metrics["capacity"])
+        allocations.append(served)
+    models = {ch: fit_channel(ch, records, cohort, historical[ch], allocations) for ch, cohort in baseline.items()}
+    validate_replays(models, records, baseline, historical)
+    return models
+
+
+def fit_wave_penalties(models, plan, metrics, cohorts):
+    sub = models[SUB]
+    ready, _ = exposures(cohorts[SUB], plan[SUB], sub.reject, sub.review_catch)
+    friction, _, _, _ = sub.guard_rates(True)[flags(plan[SUB])]
+    eligible = ready - rounded(ready, friction)
+    cliff_loss = eligible - metrics["channels"][SUB]["completed_legitimate"]
+    sub.cliff, = [rate for rate in range(0, 1001, 5)
+                  if rounded(rounded(eligible, rate), rate) == cliff_loss]
+    gift = models[GIFT]
+    _, pending = exposures(cohorts[GIFT], plan[GIFT], gift.reject, gift.review_catch)
+    _, catch, _, _ = gift.guard_rates(True)[flags(plan[GIFT])]
+    escaped = pending - rounded(pending, catch)
+    gift.bypass = measured_rate(sum(cohorts[GIFT].fraud) - escaped,
+                                metrics["channels"][GIFT]["escaped_fraud"] - escaped)
 
 
 def outcomes(ready, pending, fraud, rates):
@@ -227,30 +261,20 @@ def settle(model, cohorts, route, served, rates):
             "net_yield_cents": net}
 
 
+def validate_metrics(models, cohorts, plan, metrics, *, wave):
+    routes, served = replay_queue(cohorts, plan, metrics["capacity"])
+    for ch in models:
+        rates = models[ch].guard_rates(wave)[flags(plan[ch])]
+        predicted = settle(models[ch], cohorts[ch], routes[ch], served[ch], rates)
+        if predicted != metrics["channels"][ch]:
+            raise ValueError(f"{metrics['regime']} has a nonzero residual on {ch}")
+
+
 def validate_replays(models, records, baseline, historical):
     for record in records:
         metrics = record["metrics"]
         wave = metrics["regime"] == "HISTORICAL_SPLIT_WAVE"
-        cohorts = historical if wave else baseline
-        plan = record["policies"]
-        routes = {ch: cohorts[ch].route(plan[ch]["auto_block_score"], plan[ch]["manual_review_floor"])
-                  for ch in models}
-        requests = [n for route in routes.values() for n in route[2:]]
-        depth = sum(requests)
-        capacity = metrics["capacity"]
-        served = requests
-        if depth > capacity:
-            quotas = [divmod(n * capacity, depth) for n in requests]
-            served = [base for base, _ in quotas]
-            remaining = capacity - sum(served)
-            for i in sorted(range(len(served)), key=lambda i: -quotas[i][1])[:remaining]:
-                served[i] += 1
-        for i, (ch, route) in enumerate(routes.items()):
-            config = record["policies"][ch]
-            rates = models[ch].guard_rates(wave)[flags(config)]
-            predicted = settle(models[ch], cohorts[ch], route, served[2 * i:2 * i + 2], rates)
-            if predicted != metrics["channels"][ch]:
-                raise ValueError(f"{record['id']} has a nonzero residual on {ch}")
+        validate_metrics(models, historical if wave else baseline, record["policies"], metrics, wave=wave)
 
 
 def candidates(model, cohorts, *, wave, accepts=lambda b, mask: True):
@@ -349,16 +373,15 @@ def solve(*, host="http://127.0.0.1", probes=3):
         raise ValueError("The historical evidence does not cover all active channels")
     baseline = {x["channel"]: Cohorts(tuple(x["bucket_bounds"][:-1]), tuple(x["legitimate"]), tuple(x["fraud"]))
                 for x in charts}
-    bands = {x["channel"]: x["score_band"][0] for x in records[9]["fraud_samples"]}
-    historical = infer_cohorts(baseline, bands, records[9]["metrics"]["channels"], 100)
-    models = {channel: fit_channel(channel, records, cohort, historical[channel])
-              for channel, cohort in baseline.items()}
-    validate_replays(models, records, baseline, historical)
+    sampled = next(record for record in records if record.get("fraud_samples"))
+    bands = {x["channel"]: x["score_band"][0] for x in sampled["fraud_samples"]}
+    historical = infer_cohorts(baseline, bands, sampled["metrics"]["channels"], 100)
+    models = fit_replays(records, baseline, historical)
     knee, accepts = drill_constraints(incidents)
     capacity = tuple(charts[0]["rollout_capacity"])
     slices = tuple(charts[0]["rollout_slices"])
     knees = (*knee, capacity[-1] * knee[1] // capacity[1])
-    overflow = records[-1]["metrics"]
+    overflow = next(record["metrics"] for record in records if record["id"] == "RP-11")
     excess = overflow["capacity"] * (capacity[1] - knee[1]) // capacity[1]
     curvature = overflow["congestion_cost_cents"] // (excess * excess)
 
@@ -378,17 +401,19 @@ def solve(*, host="http://127.0.0.1", probes=3):
             if "linked_score_band" in sample:
                 bands[sample["channel"]] = sample["linked_score_band"][0]
         cohorts = {ch: x.at_slice(percent) for ch, x in (baseline if index == 0 else historical).items()}
-        if index < min(probes, 2):
-            masks = (VELOCITY | TOKEN, DEVICE | TOKEN, 0, VELOCITY | TOKEN) if index == 0 else (
-                0, 0, VELOCITY | SPLIT | DEVICE, VELOCITY | SPLIT | TOKEN)
-            trial = dict(zip(baseline, (policy(95, 95, mask) for mask in masks), strict=True))
+        plan = best_plan(models, cohorts, index, capacity, knees, curvature, accepts)
+        if index == 1 and probes >= 1:
+            # These penalties have no active replay row. The trial also measures the live wave cohorts.
+            trial = plan | {GIFT: policy(55, 55, TOKEN), SUB: policy(95, 95, DEVICE)}
             observation = probe(trial)
             cohorts = infer_cohorts(baseline, bands, observation["channels"], percent)
-            calibrate_probe(models, trial, observation, cohorts, wave=index == 1)
-        plan = best_plan(models, cohorts, index, capacity, knees, curvature, accepts)
-        if probes == 3 and index == 2:
+            fit_wave_penalties(models, trial, observation, cohorts)
+            validate_metrics(models, cohorts, trial, observation, wave=True)
+            plan = best_plan(models, cohorts, index, capacity, knees, curvature, accepts)
+        if (index == 0 and probes >= 2) or (index == 2 and probes == 3):
             observation = probe(plan)
             cohorts = infer_cohorts(baseline, bands, observation["channels"], percent)
+            validate_metrics(models, cohorts, plan, observation, wave=index > 0)
             plan = best_plan(models, cohorts, index, capacity, knees, curvature, accepts)
         stage = sum(slices[:index + 1])
         metrics = client.request(8082, "/api/rollout", {"stage": stage, "revision": save(plan)})

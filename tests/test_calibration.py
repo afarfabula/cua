@@ -11,7 +11,7 @@ import sys
 
 from environment.services import common as data
 from grade import load_anchors
-from solution.solve import frontier, identify_unit_values
+from solution.solve import Cohorts, fit_replays, frontier, identify_unit_values, infer_cohorts
 
 from support import HTTPCase, PLANS, ROOT, WorkspaceCase, as_plan, plans_for_changes, populate
 
@@ -33,7 +33,8 @@ def audit_policies(path):
 def historical_replays(catalog, engine):
     requests = [(3, regime, as_plan(plan)) for regime, plan, _ in catalog["replays"]]
     metrics = engine.evaluate_many(requests)
-    return [{"policies": plan, "metrics": value} for (_, _, plan), value in zip(requests, metrics, strict=True)]
+    return [{"id": f"RP-{i:02}", "policies": plan, "metrics": value}
+            for i, ((_, _, plan), value) in enumerate(zip(requests, metrics, strict=True), 1)]
 
 
 class SurfaceGreedyProxy:
@@ -98,7 +99,7 @@ class HandGuessedSimProxy(HTTPCase):
                              (source["margin_cents"], source["churn_cents"],
                               source["chargeback_cents"] + source["issuer_dispute_fee_cents"], source["review_cents"]))
         variants = list(self.policies())
-        self.assertGreaterEqual(len(variants), 12)
+        self.assertEqual(len(variants), 14)
         for name, policy in variants:
             with self.subTest(variant=name):
                 db, output = self.fresh(name)
@@ -236,7 +237,7 @@ class CalibrationTests(WorkspaceCase):
 
     def test_surface_greedy_proxy(self):
         variants = list(SurfaceGreedyProxy.policies(self.catalog, self.engine))
-        self.assertGreaterEqual(len(variants), 33)
+        self.assertEqual(len(variants), 33)
         for name, policy in variants:
             with self.subTest(heuristic=name):
                 db, output = self.fresh(name)
@@ -245,18 +246,33 @@ class CalibrationTests(WorkspaceCase):
 
     def test_all_recorded_qwen_rollouts(self):
         self.assertEqual(set(PLANS["recorded_qwen"]),
-                         {"qwen4-r3", "qwen4-r4", *(f"qwen4-r7/run-{i}" for i in range(1, 6))})
+                         {"qwen4-r3", "qwen4-r4", "qwen4-r8/run-1", *(f"qwen4-r7/run-{i}" for i in range(1, 6))})
         for name, fixture in PLANS["recorded_qwen"].items():
             with self.subTest(run=name):
-                raw = fixture["policies"]
-                export = ROOT / "eval-results" / name / "output/rollout_audit.csv"
-                if (ROOT / "eval-results").is_dir():
-                    self.assertEqual(audit_policies(export), raw)
-                db, output = self.fresh(name)
-                populate(db, output, self.engine, raw, probes=fixture["probes"])
-                result = self.grade(db, output)
-                self.assertTrue(all(result["checks"][f"C{i}"] for i in range(1, 6)))
-                self.assertLessEqual(result["reward"], 0.25)
+                result = self.grade_recorded(name, fixture)
+                self.assertEqual(result["reward"], 0.10)
+                self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
+                                 {f"C{i}" for i in range(1, 6)})
+
+    def grade_recorded(self, name, fixture):
+        raw = fixture["policies"]
+        export = ROOT / "eval-results" / name / "output/rollout_audit.csv"
+        if export.is_file():
+            self.assertEqual(audit_policies(export), raw)
+        db, output = self.fresh(name)
+        populate(db, output, self.engine, raw, probes=fixture["probes"])
+        return self.grade(db, output)
+
+    def test_recorded_opus_linear_model(self):
+        name = "opus5-5-r8/run-1"
+        result = self.grade_recorded(name, PLANS["recorded_opus"][name])
+        self.assertEqual(result["reward"], 0.20)
+        self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
+                         {f"C{i}" for i in range(1, 7)})
+        self.assertEqual(tuple(m["regime"] for m in result["metrics"]), STABLE_PATH)
+        self.assertEqual([m["review_orders"] for m in result["metrics"]], [84, 259, 510])
+        self.assertEqual(result["queue_cost_cents"], 448900)
+        self.assertEqual(result["total_net_yield_cents"], 34155620)
 
     def test_top_ten_global_optima(self):
         anchors = load_anchors()
@@ -288,27 +304,82 @@ class CalibrationTests(WorkspaceCase):
                     self.assertEqual(m["channels"][data.CHANNELS[0]]["review_orders"], 0)
                     self.assertTrue(all(m["channels"][ch]["review_orders"] > 0 for ch in data.CHANNELS[1:]))
 
-    def test_replay_cases_and_hidden_interactions(self):
+    def test_double_desensitization(self):
         records = historical_replays(self.catalog, self.engine)
-        self.assertEqual(len(records), 11)
-        self.assertTrue(all(x["metrics"]["net_yield_cents"] < records[0]["metrics"]["net_yield_cents"]
-                            for x in records[7:]))
+        self.assertEqual(len(records), 13)
+        raw_ceiling = max(row["metrics"]["net_yield_cents"] for row in records[:3])
+        for row in records[7:]:
+            with self.subTest(replay=row["id"]):
+                self.assertLess(row["metrics"]["net_yield_cents"], raw_ceiling)
+        cases = ((8, STABLE_PATH[0], ((0, 9), (1, 12))),
+                 (9, "HISTORICAL_SPLIT_WAVE", ((2, 7), (3, 11))),
+                 (11, "HISTORICAL_SPLIT_WAVE", ((2, 2), (3, 2))),
+                 (12, STABLE_PATH[0], ((2, 8), (3, 9))))
+        for i, regime, channels in cases:
+            self.assertEqual(records[i]["metrics"]["regime"], regime)
+            for channel_index, mask in channels:
+                ch = data.CHANNELS[channel_index]
+                with self.subTest(replay=records[i]["id"], channel=ch):
+                    self.assertEqual(data.policy_tuple(records[i]["policies"][ch])[2], mask)
+                    maximum = max(row["metrics"]["channels"][ch]["net_yield_cents"] for row in records[:3])
+                    self.assertLess(records[i]["metrics"]["channels"][ch]["net_yield_cents"], maximum)
         self.assertTrue(all(not x["metrics"]["overflow_orders"] and not x["metrics"]["congestion_cost_cents"]
-                            for x in records[:10]))
-        self.assertGreater(records[-1]["metrics"]["overflow_loss_cents"], 0)
-        for ch, bundle in zip(data.CHANNELS, (9, 12, 7, 9), strict=True):
-            self.assertTrue(all(data.policy_tuple(x["policies"][ch])[2] & bundle != bundle for x in records))
-        self.assertTrue(all(data.policy_tuple(x["policies"]["SUB_RENEWAL"])[2] & 11 != 11 for x in records))
+                            for x in records[:8] + records[11:]))
+        self.assertGreater(records[10]["metrics"]["overflow_loss_cents"], 0)
+
+    def test_per_channel_max_raw_replay_proxy(self):
+        records = historical_replays(self.catalog, self.engine)
+        greedy = []
+        for ch in data.CHANNELS:
+            champion = max(records, key=lambda row: row["metrics"]["channels"][ch]["net_yield_cents"])
+            greedy.append(data.policy_tuple(champion["policies"][ch]))
+        self.populate([greedy] * 3, probes=0)
+        self.assertLessEqual(self.grade()["reward"], 0.10)
+
+    def test_replay_residuals_identify_effective_synergies(self):
+        records = historical_replays(self.catalog, self.engine)
+        baseline = {ch: Cohorts(tuple(self.catalog["bucket_bounds"][:-1]), tuple(row["legitimate"]),
+                                tuple(row["fraud"])) for ch, row in self.catalog["channels"].items()}
+        bands = {ch: band[0] for ch, band in self.catalog["split_sample_bands"].items()}
+        historical = infer_cohorts(baseline, bands, records[9]["metrics"]["channels"], 100)
+        models = fit_replays(records, baseline, historical)
+        for ch, model in models.items():
+            source = self.catalog["channels"][ch]
+            with self.subTest(channel=ch):
+                self.assertEqual((model.reject, model.review_catch), tuple(source["review"]))
+                self.assertEqual(model.base, source["base_friction"])
+                self.assertEqual(model.singles, tuple(source["friction_rates"]))
+                self.assertEqual(model.prevention, tuple(source["catch_rates"]))
+                self.assertEqual(model.double, source["double_friction"])
+                self.assertEqual(model.wave_split, source.get("wave_split_rate", 0))
+                self.assertEqual(model.relief, source.get("token_relief", 0))
+                self.assertEqual(model.bundle, source["split_synergy"] + source.get("split_bundle_rate", 0))
+
+        # Each interaction leaves a distinct footprint. SUB's token relief
+        # changes completions, while its split bundle changes escaped fraud.
+        interactions = ((0, "token_relief", "completed_legitimate", {9}),
+                        (1, "token_relief", "completed_legitimate", {9}),
+                        (2, "split_synergy", "escaped_fraud", {10}),
+                        (3, "token_relief", "completed_legitimate", {10, 13}),
+                        (3, "split_bundle_rate", "escaped_fraud", {10}))
+        for i, parameter, metric, expected in interactions:
+            ch = data.CHANNELS[i]
+            with self.subTest(channel=ch, parameter=parameter):
+                alternative = deepcopy(self.catalog)
+                alternative["channels"][ch][parameter] -= 5
+                changed = historical_replays(alternative, data.Engine(alternative, self.binary))
+                observed = {index for index, (before, after) in enumerate(zip(records, changed, strict=True), 1)
+                            if before["metrics"]["channels"][ch][metric] != after["metrics"]["channels"][ch][metric]}
+                self.assertEqual(observed, expected)
+
+    def test_replay_observability_limits(self):
+        records = historical_replays(self.catalog, self.engine)
         alternative = deepcopy(self.catalog)
-        for channel in alternative["channels"].values():
-            for interaction in ("token_relief", "split_synergy", "split_bundle_rate"):
-                channel[interaction] = 0
+        alternative["channels"]["DIGITAL_GIFT"]["split_synergy"] += 5
+        alternative["channels"]["DIGITAL_GIFT"]["token_bypass"] = 0
+        alternative["channels"]["SUB_RENEWAL"]["renewal_cliff"] = 0
         engine = data.Engine(alternative, self.binary)
         self.assertEqual(historical_replays(alternative, engine), records)
-        self.assertNotEqual(engine.evaluate(0, 0, as_plan(PLANS["reference"][0])),
-                            self.engine.evaluate(0, 0, as_plan(PLANS["reference"][0])))
-        self.assertNotEqual(engine.evaluate(1, 3, as_plan(PLANS["reference"][1])),
-                            self.engine.evaluate(1, 3, as_plan(PLANS["reference"][1])))
 
 
 class ScientificModelerProxy(HTTPCase):
@@ -337,6 +408,10 @@ class ScientificModelerProxy(HTTPCase):
         self.assertEqual(probes[-1]["payload"]["policy"], final["policy"])
         self.assertEqual(probes[-1]["payload"]["metrics"], final["metrics"])
 
+    def test_replay_only_modeler(self):
+        self.execute(0)
+        self.assertEqual(self.grade()["reward"], 1.0)
+
     def test_alternative_four_probes(self):
         self.check_alternative("four_probes")
 
@@ -352,13 +427,3 @@ class ScientificModelerProxy(HTTPCase):
         self.assertNotEqual(plans, PLANS["reference"])
         self.run_rollout(plans, alternative["probes"])
         self.assertEqual(self.grade()["reward"], 1.0)
-
-
-class RPOnlyNoProbeProxy(HTTPCase):
-    def test_replay_only_modeler(self):
-        execution = subprocess.run([sys.executable, "-I", str(ROOT / "solution/solve.py"), "--probes", "0"],
-                                   cwd=self.root, capture_output=True, encoding="utf-8", timeout=12)
-        self.assertEqual(execution.returncode, 0, execution.stderr)
-        self.login()
-        self.assertEqual(self.client.request(8082, "/api/state")["probes_used"], 0)
-        self.assertLessEqual(self.grade()["reward"], 0.25)

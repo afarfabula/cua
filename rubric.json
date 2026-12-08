@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "total_weight": 1.0,
@@ -68,13 +68,13 @@
       "name": "review_queue_sla_and_allocation",
       "weight": 0.1,
       "evidence": "Replayed stage queues",
-      "passing_condition": "All three stages committed, Stage 3 (100%) overflow_orders == 0, combined 3-stage manual review, congestion, and overflow cost <= 410,000 cents ($4,100.00), and combined 3-stage review orders >= 800 orders.",
+      "passing_condition": "All three stages committed, Stage 3 (100%) overflow_orders == 0, combined 3-stage manual review, congestion, and overflow cost <= 480,000 cents ($4,800.00), and combined 3-stage review orders >= 800 orders.",
       "verifier": "tests/grade.py#L180",
       "independence": "Channel and portfolio yields are evaluated separately.",
       "thresholds": {
         "T_queue": {
-          "cents": 410000,
-          "usd": "4100.00"
+          "cents": 480000,
+          "usd": "4800.00"
         },
         "T_review_min": {
           "orders": 800
