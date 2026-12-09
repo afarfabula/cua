@@ -1,0 +1,9 @@
+.local/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.pytest_cache/
+.DS_Store
+environment/engine/recsys10_engine
+environment/engine/recsys10_engine.exe
