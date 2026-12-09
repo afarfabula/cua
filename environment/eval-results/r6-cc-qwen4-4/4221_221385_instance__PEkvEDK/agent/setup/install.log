@@ -1,0 +1,7 @@
+[harbor-install +   0s] === phase=root user=root uid=0 hostname=68f884065086 utc=2026-12-09T02:19:20Z log=/logs/agent/setup/install.log budget=299s timeout_cmd=timeout -k 5 ===
+[harbor-install +   0s] preparing Claude Code Enterprise binary installation
+[harbor-install +   0s] === phase=agent user=agent uid=1000 hostname=68f884065086 utc=2026-12-09T02:19:20Z log=/logs/agent/setup/install.log budget=299s timeout_cmd=timeout -k 5 ===
+[harbor-install +   0s] platform=linux-x64 libc=glibc
+[harbor-install +   0s] TRY  dependency-image
+[harbor-install +   1s] OK   dependency-image (1s)
+[harbor-install +   1s] HARBOR_INSTALL_RESULT=success source=dependency-image version=2.1.296 platform=linux-x64 elapsed=1s

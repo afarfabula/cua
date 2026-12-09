@@ -1,0 +1,1 @@
+- [Clinic settlement mechanics](clinic-settlement-mechanics.md) — 8081/8082/8083 门诊结算的反推规则：方向级风格权重、首轮短信/疲劳/拥挤/交班约束

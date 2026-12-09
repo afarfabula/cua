@@ -1,0 +1,1 @@
+- [Clinic settlement model](clinic-settlement-model.md) — 心脑代谢 HIS sim rules (fatigue 140/PM group, crowded rooms 302/405), 2026-12-09 result

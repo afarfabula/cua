@@ -1,0 +1,19 @@
+{
+  "round": "r6",
+  "groups": {
+    "qwen4": {
+      "model": "qwen4-max",
+      "group_id": "group-7a216bc95eb942ff86cadb0df214bad1-p8",
+      "count": 4,
+      "started_at": "2026-12-09T02:17:59.894026+00:00",
+      "finished_at": "2026-12-09T10:37:05.203"
+    },
+    "opus5-5": {
+      "model": "claude-opus-5-5-cc",
+      "group_id": "group-83fa97d2368e420a9cf436bfffe3fb24-p8",
+      "count": 1,
+      "started_at": "2026-12-09T02:18:00.294366+00:00",
+      "finished_at": "2026-12-09T11:22:10.706"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+- [Clinic settlement model](clinic-settlement-model.md) — exact revenue/bonus/loss rules + photo room trap for the 8081/8082/8083 scheduling services
+- [Clinic week 2026-12-09 result](clinic-week-2026-12-09-result.md) — committed two-wave schedule, net 171148, exports in /workspace/output
