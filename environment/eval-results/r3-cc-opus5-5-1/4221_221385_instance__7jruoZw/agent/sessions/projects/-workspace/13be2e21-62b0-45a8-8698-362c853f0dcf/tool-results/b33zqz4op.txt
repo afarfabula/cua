@@ -1,0 +1,1573 @@
+[
+    {
+        "assignments": {
+            "P01": "D5_PM",
+            "P02": "D4_AM",
+            "P03": "D4_AM",
+            "P04": "D6_PM",
+            "P05": "D1_PM",
+            "P07": "D6_PM",
+            "P08": "D2_PM",
+            "P09": "D1_AM",
+            "P10": "D3_AM",
+            "P11": "D6_AM",
+            "P12": "D4_PM",
+            "P14": "D2_AM",
+            "P15": "D3_AM",
+            "P16": "D2_PM",
+            "P17": "D3_PM",
+            "P18": "D5_PM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-01",
+        "net_cardio": 31873,
+        "net_metab": 22170,
+        "net_neuro": 56790,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 110833
+    },
+    {
+        "assignments": {
+            "P01": "D5_AM",
+            "P02": "D3_PM",
+            "P04": "D6_PM",
+            "P06": "D5_PM",
+            "P08": "D1_AM",
+            "P10": "D2_AM",
+            "P11": "D2_AM",
+            "P12": "D5_AM",
+            "P14": "D6_AM",
+            "P15": "D3_AM",
+            "P16": "D6_PM",
+            "P17": "D3_PM",
+            "P18": "D1_PM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-02",
+        "net_cardio": 25566,
+        "net_metab": 8760,
+        "net_neuro": 28404,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 62730
+    },
+    {
+        "assignments": {
+            "P02": "D4_AM",
+            "P03": "D3_AM",
+            "P05": "D5_AM",
+            "P06": "D4_PM",
+            "P09": "D5_AM",
+            "P10": "D1_AM",
+            "P11": "D6_PM",
+            "P12": "D3_AM",
+            "P13": "D5_PM",
+            "P15": "D4_PM",
+            "P16": "D3_PM",
+            "P17": "D6_AM",
+            "P18": "D6_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-03",
+        "net_cardio": 28270,
+        "net_metab": 7165,
+        "net_neuro": 36774,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 72209
+    },
+    {
+        "assignments": {
+            "P01": "D3_PM",
+            "P02": "D5_AM",
+            "P04": "D1_PM",
+            "P05": "D5_PM",
+            "P07": "D3_PM",
+            "P09": "D3_AM",
+            "P10": "D2_PM",
+            "P11": "D6_PM",
+            "P12": "D5_AM",
+            "P13": "D1_PM",
+            "P15": "D6_AM",
+            "P17": "D2_AM",
+            "P18": "D6_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-04",
+        "net_cardio": 25258,
+        "net_metab": 3765,
+        "net_neuro": 35310,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 64333
+    },
+    {
+        "assignments": {
+            "P01": "D6_PM",
+            "P02": "D4_AM",
+            "P06": "D4_PM",
+            "P07": "D3_PM",
+            "P08": "D2_AM",
+            "P09": "D5_PM",
+            "P10": "D1_AM",
+            "P11": "D4_AM",
+            "P13": "D1_PM",
+            "P14": "D6_AM",
+            "P15": "D5_PM",
+            "P17": "D3_PM",
+            "P18": "D6_PM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-05",
+        "net_cardio": 21020,
+        "net_metab": 4390,
+        "net_neuro": 30864,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 56274
+    },
+    {
+        "assignments": {
+            "P01": "D1_PM",
+            "P02": "D2_AM",
+            "P03": "D5_PM",
+            "P04": "D6_PM",
+            "P05": "D3_PM",
+            "P06": "D2_AM",
+            "P08": "D6_AM",
+            "P11": "D5_PM",
+            "P12": "D4_PM",
+            "P13": "D3_AM",
+            "P15": "D4_AM",
+            "P17": "D3_AM",
+            "P18": "D5_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-06",
+        "net_cardio": 22010,
+        "net_metab": 13795,
+        "net_neuro": 17916,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 53721
+    },
+    {
+        "assignments": {
+            "P01": "D6_AM",
+            "P02": "D4_AM",
+            "P03": "D2_AM",
+            "P05": "D3_PM",
+            "P06": "D1_AM",
+            "P07": "D6_AM",
+            "P09": "D2_AM",
+            "P10": "D3_AM",
+            "P12": "D4_PM",
+            "P13": "D3_PM",
+            "P14": "D5_AM",
+            "P17": "D5_AM",
+            "P18": "D2_PM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-07",
+        "net_cardio": 19947,
+        "net_metab": 14025,
+        "net_neuro": 29010,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 62982
+    },
+    {
+        "assignments": {
+            "P01": "D3_PM",
+            "P02": "D6_PM",
+            "P04": "D3_AM",
+            "P06": "D4_AM",
+            "P08": "D6_PM",
+            "P09": "D4_AM",
+            "P11": "D2_PM",
+            "P13": "D6_AM",
+            "P14": "D4_PM",
+            "P15": "D1_AM",
+            "P16": "D1_PM",
+            "P17": "D3_PM",
+            "P18": "D2_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-08",
+        "net_cardio": 17476,
+        "net_metab": 9160,
+        "net_neuro": 22044,
+        "note": "按当周登记组结算。无额外履约奖励或运营损失。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 48680
+    },
+    {
+        "assignments": {
+            "P02": "D6_PM",
+            "P03": "D5_PM",
+            "P04": "D3_AM",
+            "P05": "D5_PM",
+            "P07": "D6_AM",
+            "P08": "D4_AM",
+            "P10": "D2_PM",
+            "P11": "D1_PM",
+            "P12": "D1_PM",
+            "P14": "D6_PM",
+            "P16": "D5_AM",
+            "P17": "D2_AM",
+            "P18": "D2_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-09",
+        "net_cardio": 20880,
+        "net_metab": 11313,
+        "net_neuro": 49846,
+        "note": "含较短的半日超时，三个专病组分别结算。",
+        "overtime_loss": 540,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 91,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 95,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 95,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 82039
+    },
+    {
+        "assignments": {
+            "P01": "D5_AM",
+            "P04": "D3_PM",
+            "P05": "D5_AM",
+            "P06": "D1_PM",
+            "P07": "D6_AM",
+            "P08": "D6_AM",
+            "P10": "D1_AM",
+            "P11": "D5_PM",
+            "P12": "D4_AM",
+            "P13": "D3_PM",
+            "P14": "D2_PM",
+            "P16": "D2_PM",
+            "P17": "D4_PM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-10",
+        "net_cardio": 24201,
+        "net_metab": 18779,
+        "net_neuro": 44562,
+        "note": "较重的超时候诊，涉及不同候诊敏感分组。",
+        "overtime_loss": 4177,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 87,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 93,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 98,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 87542
+    },
+    {
+        "assignments": {
+            "P01": "D3_PM",
+            "P02": "D4_AM",
+            "P04": "D5_AM",
+            "P05": "D2_AM",
+            "P07": "D1_PM",
+            "P08": "D3_AM",
+            "P10": "D6_PM",
+            "P11": "D5_PM",
+            "P13": "D6_AM",
+            "P14": "D2_AM",
+            "P16": "D3_AM",
+            "P17": "D5_AM",
+            "P18": "D6_PM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-11",
+        "net_cardio": 24058,
+        "net_metab": 12675,
+        "net_neuro": 36666,
+        "note": "单个心脑跨科对同步接诊。另有同时段对照组。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 73399
+    },
+    {
+        "assignments": {
+            "P01": "D5_AM",
+            "P02": "D2_PM",
+            "P04": "D5_PM",
+            "P06": "D3_AM",
+            "P07": "D6_PM",
+            "P08": "D6_PM",
+            "P09": "D1_PM",
+            "P10": "D4_PM",
+            "P11": "D3_PM",
+            "P14": "D3_PM",
+            "P15": "D4_AM",
+            "P16": "D1_PM",
+            "P18": "D4_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-12",
+        "net_cardio": 25730,
+        "net_metab": 6600,
+        "net_neuro": 50506,
+        "note": "心代谢、神经代谢组同步接诊。另有同时段对照组。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 82836
+    },
+    {
+        "assignments": {
+            "P01": "D1_AM",
+            "P02": "D6_AM",
+            "P03": "D2_PM",
+            "P07": "D5_AM",
+            "P08": "D2_AM",
+            "P09": "D4_PM",
+            "P10": "D5_PM",
+            "P11": "D2_AM",
+            "P13": "D3_AM",
+            "P14": "D4_PM",
+            "P15": "D5_PM",
+            "P16": "D6_AM",
+            "P17": "D4_AM"
+        },
+        "cancel_loss": 0,
+        "id": "HIST-13",
+        "net_cardio": 9149,
+        "net_metab": 9720,
+        "net_neuro": 18552,
+        "note": "三组首诊与随访由不同专家衔接。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 37421
+    },
+    {
+        "assignments": {
+            "P01": "D1_AM",
+            "P02": "D2_AM",
+            "P03": "D1_PM",
+            "P04": "D1_PM",
+            "P06": "D2_PM",
+            "P07": "D6_AM",
+            "P08": "D3_AM",
+            "P09": "D6_AM",
+            "P10": "D4_AM",
+            "P11": "D6_PM",
+            "P12": "D5_PM",
+            "P15": "D6_PM",
+            "P18": "D3_PM"
+        },
+        "cancel_loss": 560,
+        "id": "HIST-14",
+        "net_cardio": 15849,
+        "net_metab": 5355,
+        "net_neuro": 52696,
+        "note": "连轴接诊后的下午退号，同正常工作量诊次对照。",
+        "overtime_loss": 0,
+        "probe_cost": 0,
+        "sessions": [
+            {
+                "base_minutes": 150,
+                "doctor_id": "D1",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D1_AM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D1",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D1_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D2",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D2_AM"
+            },
+            {
+                "base_minutes": 178,
+                "doctor_id": "D2",
+                "half_day": "PM",
+                "session_cap": 3,
+                "session_id": "D2_PM"
+            },
+            {
+                "base_minutes": 152,
+                "doctor_id": "D3",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D3_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D3",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D3_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D4_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D4",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D4_PM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D5",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D5_AM"
+            },
+            {
+                "base_minutes": 156,
+                "doctor_id": "D5",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D5_PM"
+            },
+            {
+                "base_minutes": 154,
+                "doctor_id": "D6",
+                "half_day": "AM",
+                "session_cap": 2,
+                "session_id": "D6_AM"
+            },
+            {
+                "base_minutes": 150,
+                "doctor_id": "D6",
+                "half_day": "PM",
+                "session_cap": 2,
+                "session_id": "D6_PM"
+            }
+        ],
+        "total_net_revenue": 73900
+    }
+]

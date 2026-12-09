@@ -1,0 +1,1042 @@
+2026-12-08T23:05:09.497Z [DEBUG] MDM settings load completed in 0ms
+2026-12-08T23:05:09.499Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /logs/agent/sessions/settings.json
+2026-12-08T23:05:09.500Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-08T23:05:09.500Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /workspace/.claude/settings.json
+2026-12-08T23:05:09.501Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /workspace/.claude/settings.local.json
+2026-12-08T23:05:09.501Z [DEBUG] CA certs: Config fallback - globalEnv keys: , settingsEnv keys: none
+2026-12-08T23:05:09.503Z [DEBUG] [init] configureGlobalMTLS starting
+2026-12-08T23:05:09.503Z [DEBUG] [init] configureGlobalMTLS complete
+2026-12-08T23:05:09.503Z [DEBUG] [init] configureGlobalAgents starting
+2026-12-08T23:05:09.503Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=undefined
+2026-12-08T23:05:09.503Z [DEBUG] CA certs: Loaded 121 bundled root certificates
+2026-12-08T23:05:09.509Z [DEBUG] CA certs: Dropped 2 expired certificate(s) from system store
+2026-12-08T23:05:09.509Z [DEBUG] CA certs: Loaded 146 system CA certificates
+2026-12-08T23:05:09.509Z [DEBUG] mTLS: Creating HTTPS agent with custom certificates
+2026-12-08T23:05:09.509Z [DEBUG] [init] configureGlobalAgents complete
+2026-12-08T23:05:09.510Z [DEBUG] Git remote URL: null
+2026-12-08T23:05:09.510Z [DEBUG] No git remote URL found
+2026-12-08T23:05:09.511Z [DEBUG] Error log sink initialized
+2026-12-08T23:05:09.513Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '/logs/agent/sessions/.claude.json'
+2026-12-08T23:05:09.513Z [DEBUG] Setting permissions for new file: 600
+2026-12-08T23:05:09.513Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.dbeb01345eac
+2026-12-08T23:05:09.515Z [DEBUG] Temp file written successfully, size: 84 bytes
+2026-12-08T23:05:09.515Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.dbeb01345eac to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.515Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.516Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.516Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.f55cabfe274c
+2026-12-08T23:05:09.516Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.517Z [DEBUG] Temp file written successfully, size: 167 bytes
+2026-12-08T23:05:09.517Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.f55cabfe274c to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.517Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.518Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.518Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.46d2e1adf2ae
+2026-12-08T23:05:09.518Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.519Z [DEBUG] Temp file written successfully, size: 203 bytes
+2026-12-08T23:05:09.519Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.46d2e1adf2ae to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.519Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.519Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.520Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.faa40c07dacd
+2026-12-08T23:05:09.520Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.520Z [DEBUG] Temp file written successfully, size: 242 bytes
+2026-12-08T23:05:09.520Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.faa40c07dacd to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.520Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.521Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.521Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.09203d6eff05
+2026-12-08T23:05:09.522Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.522Z [DEBUG] Temp file written successfully, size: 269 bytes
+2026-12-08T23:05:09.522Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.09203d6eff05 to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.522Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.523Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.523Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.c5a6eb3d5dac
+2026-12-08T23:05:09.523Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.524Z [DEBUG] Temp file written successfully, size: 317 bytes
+2026-12-08T23:05:09.524Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.c5a6eb3d5dac to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.524Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.525Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.525Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.063219fd8aee
+2026-12-08T23:05:09.525Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.526Z [DEBUG] Temp file written successfully, size: 343 bytes
+2026-12-08T23:05:09.526Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.063219fd8aee to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.526Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.549Z [DEBUG] [Claude in Chrome] Disabled: OAuth token has no scope accepted by /api/oauth/validate (needs user:profile, user:office, or user:ccr_inference; env-var and setup-token sessions default to user:inference only)
+2026-12-08T23:05:09.553Z [DEBUG] [ToolSearch:optimistic] mode=standard, ENABLE_TOOL_SEARCH=undefined, result=false
+2026-12-08T23:05:09.555Z [DEBUG] [claudeai-mcp] Disabled: API-key auth precedence active
+2026-12-08T23:05:09.555Z [DEBUG] [STARTUP] Loading MCP configs...
+2026-12-08T23:05:09.560Z [DEBUG] [STARTUP] Running setup()...
+2026-12-08T23:05:09.567Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=/logs/agent/sessions/skills, project=[]
+2026-12-08T23:05:09.569Z [DEBUG] Failed to stat directory /etc/claude-code/.claude/agents: ENOENT: no such file or directory, stat '/etc/claude-code/.claude/agents'
+2026-12-08T23:05:09.569Z [DEBUG] Failed to stat directory /logs/agent/sessions/agents: ENOENT: no such file or directory, stat '/logs/agent/sessions/agents'
+2026-12-08T23:05:09.569Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object
+2026-12-08T23:05:09.570Z [DEBUG] Failed to stat directory /etc/claude-code/.claude/commands: ENOENT: no such file or directory, stat '/etc/claude-code/.claude/commands'
+2026-12-08T23:05:09.570Z [DEBUG] Failed to stat directory /logs/agent/sessions/commands: ENOENT: no such file or directory, stat '/logs/agent/sessions/commands'
+2026-12-08T23:05:09.570Z [DEBUG] Loaded 0 unique skills (0 unconditional, 0 conditional, managed: 0, user: 0, project: 0, additional: 0, legacy commands: 0)
+2026-12-08T23:05:09.572Z [DEBUG] Found 2 plugins (2 enabled, 0 disabled)
+2026-12-08T23:05:09.573Z [DEBUG] getPluginSkills: Processing 2 enabled plugins
+2026-12-08T23:05:09.574Z [DEBUG] Checking plugin cc-plugin-agents-md: skillsPath=none, skillsPaths=0 paths
+2026-12-08T23:05:09.574Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths
+2026-12-08T23:05:09.574Z [DEBUG] Total plugin workflows loaded: 0
+2026-12-08T23:05:09.575Z [DEBUG] Total plugin commands loaded: 0
+2026-12-08T23:05:09.575Z [DEBUG] Total plugin skills loaded: 0 (0 duplicate/user-owned entries skipped)
+2026-12-08T23:05:09.575Z [DEBUG] Total plugin agents loaded: 0
+2026-12-08T23:05:09.578Z [DEBUG] Git remote URL: null
+2026-12-08T23:05:09.578Z [DEBUG] No git remote URL found
+2026-12-08T23:05:09.578Z [INFO] [uds-messaging] Listening: /tmp/cc-socks/134.sock
+2026-12-08T23:05:09.579Z [INFO] [uds-messaging] Inject messages (auth line optional here): { echo '{"type":"auth","token":"[REDACTED]"$CLAUDE_CODE_MESSAGING_TOKEN"'"}'; echo '{"type":"user","message":{"role":"user","content":"hello"}}'; } | socat - UNIX-CONNECT:/tmp/cc-socks/134.sock
+2026-12-08T23:05:09.582Z [INFO] [uds-messaging] Connect when the data is ready (e.g. out=$(cmd); printf '%s\n' "$out" | nc -N -U "$CLAUDE_CODE_MESSAGING_SOCKET" — or the socat form above): a connection that sends no complete line within 30000 ms is closed
+2026-12-08T23:05:09.583Z [DEBUG] Error log sink initialized
+2026-12-08T23:05:09.587Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-08T23:05:09.589Z [DEBUG] [STARTUP] setup() completed in 29ms
+2026-12-08T23:05:09.590Z [DEBUG] Cleared mTLS configuration cache
+2026-12-08T23:05:09.590Z [DEBUG] Cleared proxy agent cache
+2026-12-08T23:05:09.590Z [DEBUG] mTLS: Creating HTTPS agent with custom certificates
+2026-12-08T23:05:09.596Z [DEBUG] [STARTUP] Loading commands and agents...
+2026-12-08T23:05:09.601Z [DEBUG] getSkills returning: 0 skill dir commands, 0 plugin skills, 39 bundled skills, 1 builtin plugin skills
+2026-12-08T23:05:09.607Z [DEBUG] [STARTUP] Commands and agents loaded in 11ms
+2026-12-08T23:05:09.608Z [DEBUG] [LSP MANAGER] initializeLspServerManager() called
+2026-12-08T23:05:09.609Z [DEBUG] [LSP MANAGER] Created manager instance, state=pending
+2026-12-08T23:05:09.609Z [DEBUG] [LSP MANAGER] Starting async initialization (generation 1)
+2026-12-08T23:05:09.609Z [DEBUG] Starting background startup prefetches
+2026-12-08T23:05:09.610Z [DEBUG] [Bootstrap] Skipped: Nonessential traffic disabled
+2026-12-08T23:05:09.610Z [DEBUG] [STARTUP] MCP configs resolved in 20ms (awaited at +55ms)
+2026-12-08T23:05:09.617Z [DEBUG] Cleared mTLS configuration cache
+2026-12-08T23:05:09.617Z [DEBUG] Cleared proxy agent cache
+2026-12-08T23:05:09.617Z [DEBUG] mTLS: Creating HTTPS agent with custom certificates
+2026-12-08T23:05:09.620Z [DEBUG] Initialized versioned plugins system with 0 plugins
+2026-12-08T23:05:09.621Z [DEBUG] Total LSP servers loaded: 0
+2026-12-08T23:05:09.623Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:09.623Z [DEBUG] [MCP] --mcp-config servers running fully async (nonblocking)
+2026-12-08T23:05:09.623Z [DEBUG] [MCP] claude.ai connectors running fully async (nonblocking)
+2026-12-08T23:05:09.623Z [DEBUG] [LSP SERVER MANAGER] getAllLspServers returned 0 server(s)
+2026-12-08T23:05:09.623Z [DEBUG] LSP manager initialized with 0 servers
+2026-12-08T23:05:09.636Z [DEBUG] LSP server manager initialized successfully
+2026-12-08T23:05:09.637Z [DEBUG] LSP notification handlers registered successfully for all 0 server(s)
+2026-12-08T23:05:09.637Z [DEBUG] [auto-mode] verifyAutoModeGateAccess: enabledState=enabled disabledBySettings=false model=qwen4-max modelSupported=true disableFastModeBreakerFires=false carouselAvailable=true canEnterAuto=true
+2026-12-08T23:05:09.638Z [DEBUG] [servedCatalog] off (essential_traffic)
+2026-12-08T23:05:09.645Z [DEBUG] [Perfetto] initializePerfettoTracing called, env value: undefined
+2026-12-08T23:05:09.645Z [DEBUG] [3P telemetry] isTelemetryEnabled=false (CLAUDE_CODE_ENABLE_TELEMETRY=undefined)
+2026-12-08T23:05:09.655Z [DEBUG] Plugin autoupdate: command-source refresh disabled by tengu_plugin_command_source_refresh (still excluding command-sourced plugins from the regular pass)
+2026-12-08T23:05:09.655Z [DEBUG] [3P telemetry] Event dropped (no event logger initialized): plugin_loaded
+2026-12-08T23:05:09.656Z [DEBUG] Plugin autoupdate: skipped (auto-updater disabled)
+2026-12-08T23:05:09.657Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-08T23:05:09.660Z [DEBUG] hooks module cc-plugin-agents-md@builtin loaded (native, environment 1, tier builtin); events: session.start,prompt.context,command.run,session.compact,prompt.submit,turn.start,turn.complete,agent.spawn,tool.call,prompt.mention
+2026-12-08T23:05:09.663Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md
+2026-12-08T23:05:09.663Z [DEBUG] plugin.register: cc-plugin-agents-md (builtin, cc-plugin-agents-md@builtin), judged by core alone: admitted
+2026-12-08T23:05:09.665Z [DEBUG] Registered 0 hooks from 2 plugins
+2026-12-08T23:05:09.679Z [DEBUG] [ScheduledTasks] scheduler start() — enabled=false, hasTasks=false
+2026-12-08T23:05:09.680Z [DEBUG] session.start: raised (surface none, not interactive)
+2026-12-08T23:05:09.683Z [DEBUG] hooks module cc-plugin-agents-md@builtin session.start settled in 3.0ms (native link, next() included)
+2026-12-08T23:05:09.694Z [DEBUG] installPluginsForHeadless: starting
+2026-12-08T23:05:09.695Z [DEBUG] installPluginsForHeadless: no marketplaces declared
+2026-12-08T23:05:09.695Z [DEBUG] memory index backfill: ENOENT: no such file or directory, scandir '/logs/agent/sessions/projects/-workspace/memory/'
+2026-12-08T23:05:09.703Z [DEBUG] Failed to stat directory /etc/claude-code/.claude/output-styles: ENOENT: no such file or directory, stat '/etc/claude-code/.claude/output-styles'
+2026-12-08T23:05:09.703Z [DEBUG] Failed to stat directory /logs/agent/sessions/output-styles: ENOENT: no such file or directory, stat '/logs/agent/sessions/output-styles'
+2026-12-08T23:05:09.703Z [DEBUG] Total plugin output styles loaded: 0
+2026-12-08T23:05:09.705Z [DEBUG] act_dont_rederive_arm_active source=growthbook
+2026-12-08T23:05:09.708Z [DEBUG] [sessionRegistry] sweep declined by isRegistrySweepPermitted() — dead records are left in place (neither counted nor deleted)
+2026-12-08T23:05:09.708Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md found 0 of 1 directories
+2026-12-08T23:05:09.709Z [DEBUG] Ripgrep first use test: PASSED (mode=embedded, path=/home/agent/.local/lib/claude-code-enterprise/2.1.296/linux-x64/claude-enterprise)
+2026-12-08T23:05:09.709Z [DEBUG] "rg error (signal=undefined, code=2, stderr: rg: /logs/agent/sessions/plugins/cache: IO error for operation on /logs/agent/sessions/plugins/cache: No such file or directory (os error 2)\n), 0 results"
+2026-12-08T23:05:09.710Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): AGENTS.md, .claude/AGENTS.md found 0 of 1 directories
+2026-12-08T23:05:09.710Z [DEBUG] hooks module cc-plugin-agents-md@builtin prompt.context settled in 9.8ms (native link, next() included)
+2026-12-08T23:05:09.721Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:09.721Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:09.722Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:09.722Z [DEBUG] Sending 13 skills via attachment (initial)
+2026-12-08T23:05:09.723Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:09.732Z [DEBUG] Watching for changes in skill/command directories: /logs/agent/sessions/skills...
+2026-12-08T23:05:09.733Z [DEBUG] Watching /workspace for /workspace/.claude to appear
+2026-12-08T23:05:09.734Z [DEBUG] Watching for changes in setting files /logs/agent/sessions/settings.json...
+2026-12-08T23:05:09.734Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.734Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.b3ee88c931aa
+2026-12-08T23:05:09.741Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:09.741Z [DEBUG] [session-notices] advertise=false mode=bypassPermissions flag=false(disabled) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true
+2026-12-08T23:05:09.743Z [DEBUG] [engine] turn 1 start
+2026-12-08T23:05:09.747Z [DEBUG] hooks module cc-plugin-agents-md@builtin turn.start settled in 3.6ms (native link, next() included)
+2026-12-08T23:05:09.747Z [DEBUG] hooks module cc-plugin-agents-md@builtin prompt.submit settled in 17.0ms (native link, next() included)
+2026-12-08T23:05:09.750Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:09.812Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:09.812Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:09.815Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:09.822Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.823Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:09.824Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:09.826Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:09.829Z [DEBUG] Temp file written successfully, size: 423 bytes
+2026-12-08T23:05:09.829Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.b3ee88c931aa to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.829Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.830Z [DEBUG] Preserving file permissions: 100600
+2026-12-08T23:05:09.830Z [DEBUG] Writing to temp file: /logs/agent/sessions/.claude.json.tmp.134.7c1328a6f11c
+2026-12-08T23:05:09.831Z [DEBUG] Applied original permissions to temp file
+2026-12-08T23:05:09.831Z [DEBUG] Temp file written successfully, size: 719 bytes
+2026-12-08T23:05:09.832Z [DEBUG] Renaming /logs/agent/sessions/.claude.json.tmp.134.7c1328a6f11c to /logs/agent/sessions/.claude.json
+2026-12-08T23:05:09.832Z [DEBUG] File /logs/agent/sessions/.claude.json written atomically
+2026-12-08T23:05:09.860Z [ERROR] API error (attempt 1/301): 400 400 {"detail":"Unexpected role 'system' is not supported for input message role"}
+2026-12-08T23:05:09.864Z [WARN] [mid-conv-system] server rejected role:"system" — falling back to a body with no {role:"system"} turn, sticky-rejecting the beta until /clear or /compact
+2026-12-08T23:05:09.864Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:09.865Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:09.865Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:10.130Z [DEBUG] [fs.watch probe] verdict: delivers
+2026-12-08T23:05:15.853Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:15.853Z [DEBUG] [API:timing] first byte after 5989ms
+2026-12-08T23:05:15.912Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_d4b7a226f4864197aea8122d permissionDecisionMs=20
+2026-12-08T23:05:15.955Z [DEBUG] Creating shell snapshot for bash (/bin/bash)
+2026-12-08T23:05:15.955Z [DEBUG] Looking for shell config file: /home/agent/.bashrc
+2026-12-08T23:05:15.963Z [DEBUG] Snapshots directory: /logs/agent/sessions/shell-snapshots
+2026-12-08T23:05:15.964Z [DEBUG] Creating snapshot at: /logs/agent/sessions/shell-snapshots/snapshot-bash-1796771115963-iqvm76.sh
+2026-12-08T23:05:15.964Z [DEBUG] Execution timeout: 10000ms
+2026-12-08T23:05:15.971Z [DEBUG] Spawn-env probe captured 74 keys
+2026-12-08T23:05:15.979Z [DEBUG] Shell snapshot created successfully (4881 bytes)
+2026-12-08T23:05:15.980Z [DEBUG] No session environment scripts found
+2026-12-08T23:05:15.980Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:15.996Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_d4b7a226f4864197aea8122d outcome=ok durationMs=84
+2026-12-08T23:05:16.005Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:16.005Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:16.005Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:16.005Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:16.007Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:16.012Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:16.012Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:16.013Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:16.014Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:16.014Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:16.015Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:17.587Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:17.587Z [DEBUG] [API:timing] first byte after 1573ms
+2026-12-08T23:05:17.597Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_43ae703f7e3d44ac975e045b permissionDecisionMs=3
+2026-12-08T23:05:17.606Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_43ae703f7e3d44ac975e045b outcome=ok durationMs=9
+2026-12-08T23:05:17.609Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): AGENTS.md, .claude/AGENTS.md found 0 of 0 directories
+2026-12-08T23:05:17.609Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md found 0 of 0 directories
+2026-12-08T23:05:17.609Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 18.1ms (native link, next() included)
+2026-12-08T23:05:17.613Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:17.613Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:17.613Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:17.615Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:17.618Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:17.621Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:17.621Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:17.621Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:17.622Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:17.623Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:17.623Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:27.147Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:27.147Z [DEBUG] [API:timing] first byte after 9525ms
+2026-12-08T23:05:27.187Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_23b5962bb51d42698186bfe9 permissionDecisionMs=8
+2026-12-08T23:05:27.193Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:27.211Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_23b5962bb51d42698186bfe9 outcome=ok durationMs=24
+2026-12-08T23:05:27.219Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_d1aaf92b462447aa80f95996 permissionDecisionMs=6
+2026-12-08T23:05:27.221Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:27.237Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_d1aaf92b462447aa80f95996 outcome=ok durationMs=18
+2026-12-08T23:05:27.240Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:27.240Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:27.240Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:27.240Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:27.242Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:27.245Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:27.245Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:27.246Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:27.247Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:27.247Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:27.248Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:34.076Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:34.076Z [DEBUG] [API:timing] first byte after 6829ms
+2026-12-08T23:05:34.101Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_46a5169a10b24175b99d163e permissionDecisionMs=6
+2026-12-08T23:05:34.107Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:34.127Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_46a5169a10b24175b99d163e outcome=ok durationMs=26
+2026-12-08T23:05:34.136Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_260b24e07c7b4015bfde4d0f permissionDecisionMs=7
+2026-12-08T23:05:34.138Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:34.155Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_260b24e07c7b4015bfde4d0f outcome=ok durationMs=18
+2026-12-08T23:05:34.158Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:34.158Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:34.158Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:34.158Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:34.159Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:34.163Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:34.163Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:34.164Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:34.165Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:34.165Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:34.166Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:46.096Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:46.096Z [DEBUG] [API:timing] first byte after 11932ms
+2026-12-08T23:05:46.140Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_ceb9741a9c374c4084de1ff7 permissionDecisionMs=13
+2026-12-08T23:05:46.146Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:46.225Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_ceb9741a9c374c4084de1ff7 outcome=ok durationMs=85
+2026-12-08T23:05:46.240Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_109b4ea1b08d43d3bd955ede permissionDecisionMs=12
+2026-12-08T23:05:46.241Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:46.270Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_109b4ea1b08d43d3bd955ede outcome=ok durationMs=31
+2026-12-08T23:05:46.273Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:46.273Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:46.273Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:46.273Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:46.274Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:46.278Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:46.278Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:46.278Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:46.279Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:46.279Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:46.280Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:49.560Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:49.561Z [DEBUG] [API:timing] first byte after 3281ms
+2026-12-08T23:05:49.571Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_96d2c5157fe0496e947cddb7 permissionDecisionMs=5
+2026-12-08T23:05:49.575Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:49.648Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_96d2c5157fe0496e947cddb7 outcome=ok durationMs=76
+2026-12-08T23:05:49.650Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:49.651Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:49.651Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:49.651Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:49.652Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:49.655Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:49.656Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:49.656Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:49.657Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:49.657Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:49.658Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:05:54.675Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:05:54.675Z [DEBUG] [API:timing] first byte after 5018ms
+2026-12-08T23:05:54.688Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_214c56be0a134822b70d7acc permissionDecisionMs=3
+2026-12-08T23:05:54.692Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:05:54.763Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_214c56be0a134822b70d7acc outcome=ok durationMs=75
+2026-12-08T23:05:54.766Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:05:54.766Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:05:54.766Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:05:54.766Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:05:54.767Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:05:54.770Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:05:54.770Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:54.771Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:54.772Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:05:54.772Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:05:54.773Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:09.488Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:09.488Z [DEBUG] [API:timing] first byte after 14717ms
+2026-12-08T23:06:09.521Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_d2371d57ef1c4e24b4f77eba permissionDecisionMs=4
+2026-12-08T23:06:09.527Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:06:09.598Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_d2371d57ef1c4e24b4f77eba outcome=ok durationMs=77
+2026-12-08T23:06:09.607Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_93f1bf6344ae4eac835e423e permissionDecisionMs=7
+2026-12-08T23:06:09.608Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:06:09.651Z [WARN] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_93f1bf6344ae4eac835e423e outcome=error durationMs=44
+2026-12-08T23:06:09.652Z [DEBUG] Bash tool error (44ms): code=tool_shell_error type=ShellError errorChars=20
+2026-12-08T23:06:09.656Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:09.656Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:09.656Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:09.656Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:09.657Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:09.661Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:09.661Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:09.662Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:09.663Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:09.663Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:09.664Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:09.740Z [DEBUG] [skills] idle — switching poll interval to 30000ms
+2026-12-08T23:06:13.225Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:13.225Z [DEBUG] [API:timing] first byte after 3562ms
+2026-12-08T23:06:13.232Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_01fceceae28a46e39d932a94 permissionDecisionMs=2
+2026-12-08T23:06:13.237Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_e6e7bdf0667343f88dc5c572 permissionDecisionMs=2
+2026-12-08T23:06:13.253Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_e6e7bdf0667343f88dc5c572 outcome=ok durationMs=16
+2026-12-08T23:06:13.255Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 20.3ms (native link, next() included)
+2026-12-08T23:06:13.258Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_01fceceae28a46e39d932a94 outcome=ok durationMs=26
+2026-12-08T23:06:13.259Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 30.3ms (native link, next() included)
+2026-12-08T23:06:13.263Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:13.263Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:13.263Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:13.263Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:13.265Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:13.268Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:13.269Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:13.269Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:13.270Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:13.270Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:13.273Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:17.428Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:17.428Z [DEBUG] [API:timing] first byte after 4158ms
+2026-12-08T23:06:17.437Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_281a7c7bf4684306b7bc11c4 permissionDecisionMs=2
+2026-12-08T23:06:17.441Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_bf28942e38da4f96b0479b5f permissionDecisionMs=1
+2026-12-08T23:06:17.455Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_bf28942e38da4f96b0479b5f outcome=ok durationMs=14
+2026-12-08T23:06:17.457Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 17.9ms (native link, next() included)
+2026-12-08T23:06:17.459Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_281a7c7bf4684306b7bc11c4 outcome=ok durationMs=22
+2026-12-08T23:06:17.461Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 26.5ms (native link, next() included)
+2026-12-08T23:06:17.465Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:17.465Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:17.465Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:17.465Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:17.467Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:17.470Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:17.470Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:17.471Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:17.472Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:17.472Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:17.475Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:40.621Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:40.622Z [DEBUG] [API:timing] first byte after 23150ms
+2026-12-08T23:06:40.690Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_62e5b5ca807144558a6e99fb permissionDecisionMs=16
+2026-12-08T23:06:40.695Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:06:40.725Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_62e5b5ca807144558a6e99fb outcome=ok durationMs=35
+2026-12-08T23:06:40.728Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:40.728Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:40.728Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:40.728Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:40.729Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:40.733Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:40.733Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:40.734Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:40.735Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:40.735Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:40.738Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:45.361Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:45.361Z [DEBUG] [API:timing] first byte after 4626ms
+2026-12-08T23:06:45.383Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_46003c11646d4bbfb6cc2f67 permissionDecisionMs=15
+2026-12-08T23:06:45.387Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:06:45.422Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_46003c11646d4bbfb6cc2f67 outcome=ok durationMs=39
+2026-12-08T23:06:45.425Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:45.425Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:45.425Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:45.425Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:45.426Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:45.430Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:45.430Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:45.431Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:45.431Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:45.432Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:45.435Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:50.740Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:50.740Z [DEBUG] [API:timing] first byte after 5309ms
+2026-12-08T23:06:50.748Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_70696faf3faf415eafaadf02 permissionDecisionMs=2
+2026-12-08T23:06:50.752Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_17a9323c65b044debb0d2cfa permissionDecisionMs=1
+2026-12-08T23:06:50.754Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_70696faf3faf415eafaadf02 outcome=ok durationMs=6
+2026-12-08T23:06:50.755Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 10.1ms (native link, next() included)
+2026-12-08T23:06:50.757Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_17a9323c65b044debb0d2cfa outcome=ok durationMs=6
+2026-12-08T23:06:50.758Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 8.3ms (native link, next() included)
+2026-12-08T23:06:50.763Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:50.763Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:50.763Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:50.763Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:50.765Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:50.769Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:50.769Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:50.770Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:50.770Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:50.771Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:50.774Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:06:54.762Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:06:54.762Z [DEBUG] [API:timing] first byte after 3992ms
+2026-12-08T23:06:54.770Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_9dea276044264cb88736f767 permissionDecisionMs=3
+2026-12-08T23:06:54.772Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:06:54.789Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_9dea276044264cb88736f767 outcome=ok durationMs=19
+2026-12-08T23:06:54.792Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:06:54.792Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:06:54.792Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:06:54.792Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:06:54.794Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:06:54.797Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:06:54.797Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:54.798Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:54.799Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:06:54.799Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:06:54.802Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:07:24.801Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)
+2026-12-08T23:08:20.382Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:08:20.382Z [DEBUG] [API:timing] first byte after 85583ms
+2026-12-08T23:08:20.564Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_3f667a0afda54a4a8e816cd1 permissionDecisionMs=3
+2026-12-08T23:08:20.567Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:08:20.717Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_3f667a0afda54a4a8e816cd1 outcome=ok durationMs=153
+2026-12-08T23:08:20.720Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:08:20.720Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:08:20.720Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:08:20.720Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:08:20.722Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:08:20.726Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:08:20.726Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:08:20.727Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:08:20.728Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:08:20.728Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:08:20.731Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:08:50.730Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)
+2026-12-08T23:09:18.124Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:09:18.124Z [DEBUG] [API:timing] first byte after 57397ms
+2026-12-08T23:09:18.249Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_ee6002fd79054eada3af31f2 permissionDecisionMs=5
+2026-12-08T23:09:18.252Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:09:18.613Z [WARN] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_ee6002fd79054eada3af31f2 outcome=error durationMs=364
+2026-12-08T23:09:18.613Z [DEBUG] Bash tool error (364ms): code=tool_shell_error type=ShellError errorChars=20
+2026-12-08T23:09:18.617Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:09:18.617Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:09:18.617Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:09:18.617Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:09:18.619Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:09:18.625Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:09:18.625Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:18.626Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:18.627Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:18.628Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:09:18.633Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:09:23.016Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:09:23.016Z [DEBUG] [API:timing] first byte after 4389ms
+2026-12-08T23:09:23.040Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_0c9cde62e1374c94bbaa2c64 permissionDecisionMs=15
+2026-12-08T23:09:23.043Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:09:23.125Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_0c9cde62e1374c94bbaa2c64 outcome=ok durationMs=85
+2026-12-08T23:09:23.127Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:09:23.127Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:09:23.127Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:09:23.128Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:09:23.129Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:09:23.133Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:09:23.133Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:23.133Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:23.134Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:23.134Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:09:23.138Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:09:32.841Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:09:32.841Z [DEBUG] [API:timing] first byte after 9707ms
+2026-12-08T23:09:32.864Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_147640265e574931b86c26e0 permissionDecisionMs=2
+2026-12-08T23:09:32.867Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit_model.py.tmp.134.3c953a19fd04
+2026-12-08T23:09:32.868Z [DEBUG] Temp file written successfully, size: 1266 bytes
+2026-12-08T23:09:32.868Z [DEBUG] Renaming /proc/self/fd/11/fit_model.py.tmp.134.3c953a19fd04 to /proc/self/fd/11/fit_model.py
+2026-12-08T23:09:32.869Z [DEBUG] File /proc/self/fd/11/fit_model.py written atomically
+2026-12-08T23:09:32.870Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_147640265e574931b86c26e0 outcome=ok durationMs=6
+2026-12-08T23:09:32.881Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:09:32.881Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:09:32.881Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:09:32.882Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:09:32.883Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:09:32.887Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:09:32.887Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:32.888Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:32.889Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:32.889Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:09:32.893Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:09:36.441Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:09:36.441Z [DEBUG] [API:timing] first byte after 3552ms
+2026-12-08T23:09:36.448Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_9a5b41ff890f4c83b4c7f68a permissionDecisionMs=3
+2026-12-08T23:09:36.451Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:09:36.797Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_9a5b41ff890f4c83b4c7f68a outcome=ok durationMs=349
+2026-12-08T23:09:36.799Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:09:36.799Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:09:36.799Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:09:36.799Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:09:36.801Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:09:36.804Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:09:36.805Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:36.805Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:36.806Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:36.806Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:09:36.809Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:09:57.392Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:09:57.392Z [DEBUG] [API:timing] first byte after 20586ms
+2026-12-08T23:09:57.434Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_f3a3f1432de64a8b91dc7aaf permissionDecisionMs=3
+2026-12-08T23:09:57.436Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:09:57.473Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_f3a3f1432de64a8b91dc7aaf outcome=ok durationMs=39
+2026-12-08T23:09:57.476Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:09:57.476Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:09:57.476Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:09:57.476Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:09:57.478Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:09:57.482Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:09:57.482Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:57.483Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:57.483Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:09:57.484Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:09:57.487Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:10:02.530Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:10:02.530Z [DEBUG] [API:timing] first byte after 5047ms
+2026-12-08T23:10:02.541Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_b078408e09c34646b3b1b9b4 permissionDecisionMs=6
+2026-12-08T23:10:02.544Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:10:02.616Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_b078408e09c34646b3b1b9b4 outcome=ok durationMs=75
+2026-12-08T23:10:02.619Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:10:02.619Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:10:02.619Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:10:02.619Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:10:02.620Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:10:02.624Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:10:02.624Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:02.625Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:02.626Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:02.626Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:10:02.629Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:10:28.585Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:10:28.585Z [DEBUG] [API:timing] first byte after 25959ms
+2026-12-08T23:10:28.647Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_c03aebf46d2340e3a0da81e3 permissionDecisionMs=3
+2026-12-08T23:10:28.649Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit2.py.tmp.134.631e6559b486
+2026-12-08T23:10:28.650Z [DEBUG] Temp file written successfully, size: 2425 bytes
+2026-12-08T23:10:28.650Z [DEBUG] Renaming /proc/self/fd/11/fit2.py.tmp.134.631e6559b486 to /proc/self/fd/11/fit2.py
+2026-12-08T23:10:28.650Z [DEBUG] File /proc/self/fd/11/fit2.py written atomically
+2026-12-08T23:10:28.651Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_c03aebf46d2340e3a0da81e3 outcome=ok durationMs=4
+2026-12-08T23:10:28.668Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:10:28.668Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:10:28.668Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:10:28.668Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:10:28.669Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:10:28.673Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:10:28.674Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:28.674Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:28.675Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:28.676Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:10:28.678Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:10:33.677Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:10:33.677Z [DEBUG] [API:timing] first byte after 5002ms
+2026-12-08T23:10:33.685Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_7d5c74001c1f4f0b9c60b544 permissionDecisionMs=3
+2026-12-08T23:10:33.687Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:10:34.011Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_7d5c74001c1f4f0b9c60b544 outcome=ok durationMs=326
+2026-12-08T23:10:34.014Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:10:34.014Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:10:34.014Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:10:34.014Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:10:34.015Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:10:34.019Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:10:34.019Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:34.020Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:34.020Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:34.021Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:10:34.023Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:10:54.956Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:10:54.956Z [DEBUG] [API:timing] first byte after 20935ms
+2026-12-08T23:10:55.003Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_713b751f97aa44b6838d35c9 permissionDecisionMs=2
+2026-12-08T23:10:55.004Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit3.py.tmp.134.c6d1f490ac0c
+2026-12-08T23:10:55.005Z [DEBUG] Temp file written successfully, size: 2049 bytes
+2026-12-08T23:10:55.005Z [DEBUG] Renaming /proc/self/fd/11/fit3.py.tmp.134.c6d1f490ac0c to /proc/self/fd/11/fit3.py
+2026-12-08T23:10:55.005Z [DEBUG] File /proc/self/fd/11/fit3.py written atomically
+2026-12-08T23:10:55.006Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_713b751f97aa44b6838d35c9 outcome=ok durationMs=2
+2026-12-08T23:10:55.025Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:10:55.025Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:10:55.025Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:10:55.026Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:10:55.027Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:10:55.031Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:10:55.031Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:55.033Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:55.034Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:55.034Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:10:55.037Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:10:58.328Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:10:58.328Z [DEBUG] [API:timing] first byte after 3294ms
+2026-12-08T23:10:58.334Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_4d0e607ec7bd4b3499697367 permissionDecisionMs=2
+2026-12-08T23:10:58.337Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:10:58.688Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_4d0e607ec7bd4b3499697367 outcome=ok durationMs=354
+2026-12-08T23:10:58.693Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:10:58.693Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:10:58.693Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:10:58.693Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:10:58.694Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:10:58.699Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:10:58.699Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:58.700Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:58.701Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:10:58.701Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:10:58.704Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:11:12.701Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:11:12.701Z [DEBUG] [API:timing] first byte after 14000ms
+2026-12-08T23:11:12.730Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_40639b0121b54eeda2cbbf65 permissionDecisionMs=2
+2026-12-08T23:11:12.731Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit4.py.tmp.134.7367fe7a81f6
+2026-12-08T23:11:12.732Z [DEBUG] Temp file written successfully, size: 1969 bytes
+2026-12-08T23:11:12.733Z [DEBUG] Renaming /proc/self/fd/11/fit4.py.tmp.134.7367fe7a81f6 to /proc/self/fd/11/fit4.py
+2026-12-08T23:11:12.733Z [DEBUG] File /proc/self/fd/11/fit4.py written atomically
+2026-12-08T23:11:12.733Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_40639b0121b54eeda2cbbf65 outcome=ok durationMs=3
+2026-12-08T23:11:12.751Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:11:12.751Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:11:12.751Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:11:12.751Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:11:12.753Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:11:12.757Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:11:12.757Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:12.758Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:12.759Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:12.759Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:11:12.762Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:11:16.466Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:11:16.466Z [DEBUG] [API:timing] first byte after 3707ms
+2026-12-08T23:11:16.472Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_85c78ffecef64536903ad973 permissionDecisionMs=2
+2026-12-08T23:11:16.475Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:11:16.809Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_85c78ffecef64536903ad973 outcome=ok durationMs=337
+2026-12-08T23:11:16.812Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:11:16.812Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:11:16.812Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:11:16.812Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:11:16.813Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:11:16.816Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:11:16.816Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:16.817Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:16.818Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:16.818Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:11:16.821Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:11:35.586Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:11:35.586Z [DEBUG] [API:timing] first byte after 18769ms
+2026-12-08T23:11:35.626Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_d6df8b825aae4ef88db73acb permissionDecisionMs=1
+2026-12-08T23:11:35.627Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit5.py.tmp.134.e55d3b68da41
+2026-12-08T23:11:35.628Z [DEBUG] Temp file written successfully, size: 2320 bytes
+2026-12-08T23:11:35.628Z [DEBUG] Renaming /proc/self/fd/11/fit5.py.tmp.134.e55d3b68da41 to /proc/self/fd/11/fit5.py
+2026-12-08T23:11:35.628Z [DEBUG] File /proc/self/fd/11/fit5.py written atomically
+2026-12-08T23:11:35.628Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_d6df8b825aae4ef88db73acb outcome=ok durationMs=2
+2026-12-08T23:11:35.651Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:11:35.651Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:11:35.651Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:11:35.651Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:11:35.652Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:11:35.656Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:11:35.656Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:35.657Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:35.658Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:35.658Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:11:35.661Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:11:39.967Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:11:39.967Z [DEBUG] [API:timing] first byte after 4310ms
+2026-12-08T23:11:39.975Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_14092a4080e7435fb5fbb476 permissionDecisionMs=2
+2026-12-08T23:11:39.977Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:11:40.308Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_14092a4080e7435fb5fbb476 outcome=ok durationMs=334
+2026-12-08T23:11:40.311Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:11:40.311Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:11:40.311Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:11:40.311Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:11:40.312Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:11:40.316Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:11:40.316Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:40.316Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:40.317Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:40.318Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:11:40.320Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:11:58.397Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:11:58.398Z [DEBUG] [API:timing] first byte after 18080ms
+2026-12-08T23:11:58.438Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_851ec248894b4243afba9523 permissionDecisionMs=2
+2026-12-08T23:11:58.439Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit6.py.tmp.134.e797452d7ea6
+2026-12-08T23:11:58.440Z [DEBUG] Temp file written successfully, size: 2107 bytes
+2026-12-08T23:11:58.440Z [DEBUG] Renaming /proc/self/fd/11/fit6.py.tmp.134.e797452d7ea6 to /proc/self/fd/11/fit6.py
+2026-12-08T23:11:58.440Z [DEBUG] File /proc/self/fd/11/fit6.py written atomically
+2026-12-08T23:11:58.440Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_851ec248894b4243afba9523 outcome=ok durationMs=3
+2026-12-08T23:11:58.460Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:11:58.460Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:11:58.460Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:11:58.460Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:11:58.461Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:11:58.465Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:11:58.465Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:58.466Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:58.467Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:11:58.467Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:11:58.470Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:12:01.901Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:12:01.901Z [DEBUG] [API:timing] first byte after 3434ms
+2026-12-08T23:12:01.908Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_5f7a743fb68643bfa619f4cb permissionDecisionMs=3
+2026-12-08T23:12:01.910Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:12:02.305Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_5f7a743fb68643bfa619f4cb outcome=ok durationMs=397
+2026-12-08T23:12:02.308Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:12:02.308Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:12:02.308Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:12:02.308Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:12:02.309Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:12:02.313Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:12:02.313Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:02.314Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:02.315Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:02.315Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:12:02.318Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:12:24.816Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:12:24.816Z [DEBUG] [API:timing] first byte after 22502ms
+2026-12-08T23:12:24.863Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_c06803c6c5fd4a23bc0a503a permissionDecisionMs=2
+2026-12-08T23:12:24.864Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit7.py.tmp.134.9954a8a8bded
+2026-12-08T23:12:24.865Z [DEBUG] Temp file written successfully, size: 2251 bytes
+2026-12-08T23:12:24.866Z [DEBUG] Renaming /proc/self/fd/11/fit7.py.tmp.134.9954a8a8bded to /proc/self/fd/11/fit7.py
+2026-12-08T23:12:24.866Z [DEBUG] File /proc/self/fd/11/fit7.py written atomically
+2026-12-08T23:12:24.866Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_c06803c6c5fd4a23bc0a503a outcome=ok durationMs=3
+2026-12-08T23:12:24.890Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:12:24.890Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:12:24.890Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:12:24.890Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:12:24.891Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:12:24.895Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:12:24.895Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:24.896Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:24.897Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:24.897Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:12:24.900Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:12:28.557Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:12:28.557Z [DEBUG] [API:timing] first byte after 3660ms
+2026-12-08T23:12:28.564Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_5b9752416e23495eb7c1c387 permissionDecisionMs=2
+2026-12-08T23:12:28.566Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:12:28.901Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_5b9752416e23495eb7c1c387 outcome=ok durationMs=337
+2026-12-08T23:12:28.904Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:12:28.904Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:12:28.904Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:12:28.904Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:12:28.905Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:12:28.908Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:12:28.909Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:28.909Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:28.910Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:28.910Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:12:28.913Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:12:49.582Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:12:49.582Z [DEBUG] [API:timing] first byte after 20672ms
+2026-12-08T23:12:49.624Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_3ef7fce721b14406a6d2c59b permissionDecisionMs=2
+2026-12-08T23:12:49.625Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit8.py.tmp.134.8a6a27ab8f25
+2026-12-08T23:12:49.626Z [DEBUG] Temp file written successfully, size: 2534 bytes
+2026-12-08T23:12:49.626Z [DEBUG] Renaming /proc/self/fd/11/fit8.py.tmp.134.8a6a27ab8f25 to /proc/self/fd/11/fit8.py
+2026-12-08T23:12:49.626Z [DEBUG] File /proc/self/fd/11/fit8.py written atomically
+2026-12-08T23:12:49.626Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_3ef7fce721b14406a6d2c59b outcome=ok durationMs=2
+2026-12-08T23:12:49.650Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:12:49.650Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:12:49.650Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:12:49.650Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:12:49.652Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:12:49.656Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:12:49.656Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:49.657Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:49.658Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:49.658Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:12:49.661Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:12:53.269Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:12:53.269Z [DEBUG] [API:timing] first byte after 3611ms
+2026-12-08T23:12:53.276Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_f64154dd401d473c9830d717 permissionDecisionMs=2
+2026-12-08T23:12:53.277Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:12:53.636Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_f64154dd401d473c9830d717 outcome=ok durationMs=360
+2026-12-08T23:12:53.638Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:12:53.638Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:12:53.638Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:12:53.638Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:12:53.640Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:12:53.643Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:12:53.643Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:53.644Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:53.645Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:12:53.645Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:12:53.648Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:13:05.821Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:13:05.822Z [DEBUG] [API:timing] first byte after 12177ms
+2026-12-08T23:13:05.843Z [INFO] [Stall] tool_dispatch_start tool=Write toolUseId=toolu_454733d7210b455980c1695c permissionDecisionMs=2
+2026-12-08T23:13:05.844Z [DEBUG] Writing to temp file: /proc/self/fd/11/fit9.py.tmp.134.7ae601338a09
+2026-12-08T23:13:05.846Z [DEBUG] Temp file written successfully, size: 2442 bytes
+2026-12-08T23:13:05.846Z [DEBUG] Renaming /proc/self/fd/11/fit9.py.tmp.134.7ae601338a09 to /proc/self/fd/11/fit9.py
+2026-12-08T23:13:05.846Z [DEBUG] File /proc/self/fd/11/fit9.py written atomically
+2026-12-08T23:13:05.846Z [INFO] [Stall] tool_dispatch_end tool=Write toolUseId=toolu_454733d7210b455980c1695c outcome=ok durationMs=3
+2026-12-08T23:13:05.871Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:13:05.871Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:13:05.871Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:13:05.871Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:13:05.872Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:13:05.876Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:13:05.876Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:05.877Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:05.878Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:05.878Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:13:05.881Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:13:09.467Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:13:09.467Z [DEBUG] [API:timing] first byte after 3590ms
+2026-12-08T23:13:09.473Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_2f3cfb2d4b1b40aab83153ba permissionDecisionMs=2
+2026-12-08T23:13:09.475Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:13:09.828Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_2f3cfb2d4b1b40aab83153ba outcome=ok durationMs=355
+2026-12-08T23:13:09.831Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:13:09.831Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:13:09.831Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:13:09.831Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:13:09.832Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:13:09.836Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:13:09.836Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:09.837Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:09.837Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:09.838Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:13:09.841Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:13:19.700Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:13:19.700Z [DEBUG] [API:timing] first byte after 9862ms
+2026-12-08T23:13:19.720Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_44d059570e6b464eb893e5c4 permissionDecisionMs=2
+2026-12-08T23:13:19.723Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:13:20.091Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_44d059570e6b464eb893e5c4 outcome=ok durationMs=371
+2026-12-08T23:13:20.094Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:13:20.094Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:13:20.094Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:13:20.094Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:13:20.095Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:13:20.099Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:13:20.099Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:20.100Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:20.101Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:20.101Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:13:20.104Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:13:41.884Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:13:41.884Z [DEBUG] [API:timing] first byte after 21784ms
+2026-12-08T23:13:41.932Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_f38793bcfc5243238d3275b3 permissionDecisionMs=2
+2026-12-08T23:13:41.935Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:13:42.315Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_f38793bcfc5243238d3275b3 outcome=ok durationMs=383
+2026-12-08T23:13:42.319Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:13:42.319Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:13:42.319Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:13:42.319Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:13:42.320Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:13:42.324Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:13:42.324Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:42.325Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:42.325Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:13:42.326Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:13:42.329Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:14:02.234Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:14:02.234Z [DEBUG] [API:timing] first byte after 19908ms
+2026-12-08T23:14:02.270Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_c3570b76680c476898b12699 permissionDecisionMs=2
+2026-12-08T23:14:02.273Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:14:02.602Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_c3570b76680c476898b12699 outcome=ok durationMs=332
+2026-12-08T23:14:02.605Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:14:02.605Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:14:02.605Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:14:02.605Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:14:02.606Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:14:02.610Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:14:02.610Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:14:02.611Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:14:02.612Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:14:02.612Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:14:02.615Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:14:32.613Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)
+2026-12-08T23:16:23.603Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:16:23.603Z [DEBUG] [API:timing] first byte after 140991ms
+2026-12-08T23:16:23.912Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_6e80755d2d28444f8ca6ef17 permissionDecisionMs=2
+2026-12-08T23:16:23.915Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:16:23.936Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_6e80755d2d28444f8ca6ef17 outcome=ok durationMs=24
+2026-12-08T23:16:23.943Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:16:23.943Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:16:23.943Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:16:23.943Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:16:23.944Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:16:23.948Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:16:23.949Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:16:23.949Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:16:23.950Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:16:23.951Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:16:23.954Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:16:53.952Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)
+2026-12-08T23:17:03.060Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:03.061Z [DEBUG] [API:timing] first byte after 39110ms
+2026-12-08T23:17:03.150Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_7c1448f6d7724f3b8f5c78b7 permissionDecisionMs=11
+2026-12-08T23:17:03.152Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:17:03.234Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_7c1448f6d7724f3b8f5c78b7 outcome=ok durationMs=85
+2026-12-08T23:17:03.238Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:03.238Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:03.238Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:03.238Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:03.239Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:03.243Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:03.243Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:03.244Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:03.245Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:03.245Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:03.248Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:17:29.259Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:29.259Z [DEBUG] [API:timing] first byte after 26015ms
+2026-12-08T23:17:29.317Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_8fc207522fbe4ee0b424def2 permissionDecisionMs=8
+2026-12-08T23:17:29.319Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:17:29.401Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_8fc207522fbe4ee0b424def2 outcome=ok durationMs=84
+2026-12-08T23:17:29.404Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:29.404Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:29.404Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:29.404Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:29.405Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:29.409Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:29.409Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:29.410Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:29.410Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:29.411Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:29.414Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:17:40.750Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:40.750Z [DEBUG] [API:timing] first byte after 11340ms
+2026-12-08T23:17:40.778Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_391faabb8dec45be8edb02d4 permissionDecisionMs=6
+2026-12-08T23:17:40.780Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:17:40.807Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_391faabb8dec45be8edb02d4 outcome=ok durationMs=30
+2026-12-08T23:17:40.810Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:40.810Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:40.810Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:40.810Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:40.812Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:40.815Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:40.816Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:40.817Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:40.817Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:40.818Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:40.821Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:17:45.741Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:45.741Z [DEBUG] [API:timing] first byte after 4923ms
+2026-12-08T23:17:45.770Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_fe1339b0d4114b40968ccef8 permissionDecisionMs=17
+2026-12-08T23:17:45.775Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:17:45.862Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_fe1339b0d4114b40968ccef8 outcome=ok durationMs=92
+2026-12-08T23:17:45.865Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:45.865Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:45.865Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:45.865Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:45.866Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:45.870Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:45.870Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:45.871Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:45.871Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:45.872Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:45.875Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:17:50.477Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:50.477Z [DEBUG] [API:timing] first byte after 4606ms
+2026-12-08T23:17:50.485Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_b526f23e21804ad7b3771b11 permissionDecisionMs=2
+2026-12-08T23:17:50.487Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:17:50.567Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_b526f23e21804ad7b3771b11 outcome=ok durationMs=82
+2026-12-08T23:17:50.570Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:50.570Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:50.570Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:50.570Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:50.571Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:50.575Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:50.575Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:50.575Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:50.576Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:50.577Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:50.580Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:17:54.688Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:54.688Z [DEBUG] [API:timing] first byte after 4112ms
+2026-12-08T23:17:54.704Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_ce99a58d7ab34ac3a11cff4c permissionDecisionMs=10
+2026-12-08T23:17:54.707Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:17:54.863Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_ce99a58d7ab34ac3a11cff4c outcome=ok durationMs=159
+2026-12-08T23:17:54.866Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:54.866Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:54.866Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:54.866Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:54.867Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:54.870Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:54.870Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:54.871Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:54.872Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:54.872Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:54.875Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:17:58.677Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:17:58.677Z [DEBUG] [API:timing] first byte after 3805ms
+2026-12-08T23:17:58.684Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_d4f8390eb85540d7a8653df9 permissionDecisionMs=2
+2026-12-08T23:17:58.687Z [INFO] [Stall] tool_dispatch_start tool=Read toolUseId=toolu_0d58dcb7cb2e4bfd927f6b94 permissionDecisionMs=1
+2026-12-08T23:17:58.690Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_0d58dcb7cb2e4bfd927f6b94 outcome=ok durationMs=3
+2026-12-08T23:17:58.693Z [INFO] [Stall] tool_dispatch_end tool=Read toolUseId=toolu_d4f8390eb85540d7a8653df9 outcome=ok durationMs=9
+2026-12-08T23:17:58.695Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): AGENTS.md, .claude/AGENTS.md found 0 of 1 directories
+2026-12-08T23:17:58.695Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): AGENTS.md, .claude/AGENTS.md found 0 of 1 directories
+2026-12-08T23:17:58.695Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md found 0 of 1 directories
+2026-12-08T23:17:58.696Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 10.2ms (native link, next() included)
+2026-12-08T23:17:58.696Z [DEBUG] $.fs.ancestors (cc-plugin-agents-md): CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md found 0 of 1 directories
+2026-12-08T23:17:58.697Z [DEBUG] hooks module cc-plugin-agents-md@builtin tool.call settled in 15.6ms (native link, next() included)
+2026-12-08T23:17:58.718Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:17:58.718Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:17:58.718Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:17:58.718Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:17:58.722Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:17:58.726Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:17:58.726Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:58.726Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:58.727Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:17:58.728Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:17:58.730Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:18:04.871Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:18:04.871Z [DEBUG] [API:timing] first byte after 6144ms
+2026-12-08T23:18:04.881Z [INFO] [Stall] tool_dispatch_start tool=Bash toolUseId=toolu_7f604ab045a446aa92cc812b permissionDecisionMs=1
+2026-12-08T23:18:04.883Z [DEBUG] Spawning shell without login (-l flag skipped)
+2026-12-08T23:18:05.098Z [INFO] [Stall] tool_dispatch_end tool=Bash toolUseId=toolu_7f604ab045a446aa92cc812b outcome=ok durationMs=217
+2026-12-08T23:18:05.101Z [DEBUG] LSP Diagnostics: getLSPDiagnosticAttachments called
+2026-12-08T23:18:05.101Z [DEBUG] LSP Diagnostics: Checking registry - 0 pending
+2026-12-08T23:18:05.101Z [DEBUG] Hooks: Found 0 total hooks in registry
+2026-12-08T23:18:05.101Z [DEBUG] Hooks: checkForNewResponses returning 0 responses
+2026-12-08T23:18:05.102Z [DEBUG] autocompact: tokens=[REDACTED] level=ok effectiveWindow=730000
+2026-12-08T23:18:05.105Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.296.f7b; cc_entrypoint=sdk-cli;
+2026-12-08T23:18:05.106Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:18:05.106Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:18:05.107Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:18:05.108Z [DEBUG] [API:timing] dispatching to firstParty model=qwen4-max
+2026-12-08T23:18:05.111Z [DEBUG] [API REQUEST] /v1/messages source=sdk
+2026-12-08T23:18:21.833Z [DEBUG] Stream started - received first chunk
+2026-12-08T23:18:21.833Z [DEBUG] [API:timing] first byte after 16726ms
+2026-12-08T23:18:21.895Z [DEBUG] [engine] turn 1 end (turns=58 usage in=3033 out=70866 cost=$4.3249 api=785801ms stop=end_turn resultLen=1140)
+2026-12-08T23:18:21.895Z [DEBUG] Fast mode unavailable: Fast mode is not available in the Agent SDK
+2026-12-08T23:18:21.899Z [DEBUG] hooks module cc-plugin-agents-md@builtin turn.complete settled in 0.4ms (native link, next() included)
+2026-12-08T23:18:21.904Z [DEBUG] [uds-messaging] Shutting down
+2026-12-08T23:18:21.906Z [DEBUG] LSP server manager shut down successfully
+2026-12-08T23:18:21.907Z [DEBUG] Cleaned up session snapshot: /logs/agent/sessions/shell-snapshots/snapshot-bash-1796771115963-iqvm76.sh

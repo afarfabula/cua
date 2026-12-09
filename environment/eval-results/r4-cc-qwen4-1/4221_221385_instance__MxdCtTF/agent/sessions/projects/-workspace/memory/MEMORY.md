@@ -1,0 +1,1 @@
+- [Clinic scheduling service rules](clinic-scheduling-service-rules.md) — photo-metadata swap, fatigue 280/doctor incl VIP, MDT bar 7, probe cost 25, style-match priors

@@ -1,0 +1,22 @@
+{
+  "wave1_pushed": true,
+  "wave2_submitted": true,
+  "probes_used": 3,
+  "probe_cost": 75,
+  "vip_intact": true,
+  "inbox_tickets_resolved": 2,
+  "backlash_count": 0,
+  "track_net_revenue": {
+    "CARDIO": 53156,
+    "NEURO": 84042,
+    "METAB": 34490
+  },
+  "overtime_loss": 0,
+  "cancel_loss": 280,
+  "total_net_revenue": 171613,
+  "hard_checks": {
+    "capacity_ok": true,
+    "visual_crowding_ok": true,
+    "handover_rules_ok": true
+  }
+}

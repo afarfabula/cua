@@ -1,0 +1,1 @@
+- [Clinic scheduling rules](clinic-scheduling-rules.md) — swapped photo metadata, fatigue/VIP quirk, probe-oracle method for the 8081/8082/8083 clinic services
