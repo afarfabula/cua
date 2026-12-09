@@ -1,9 +1,18 @@
-"""Surface baselines used by the four-proxy calibration gate."""
-from itertools import combinations, permutations
+"""Surface baselines used by the five-proxy calibration gate."""
+from collections import defaultdict
+from itertools import combinations, permutations, product
 from random import Random
 
 from catalog import FEATURES, TRACKS
-from engine import GROUPS, SLOTS, WAVE1, run
+from engine import GROUPS, SLOTS, WAVE1, public_result, run
+
+
+CLINICAL_STEREOTYPES = (
+    ((1, 0, 0, 0, 1), (0, 1, 0, 1, 0), (0, 0, 1, 1, -1)),
+    ((2, 0, 0, 0, 1), (0, 2, 0, 1, 0), (0, -1, 1, 0, -1)),
+    ((1, 0, -1, 0, 1), (-1, 1, 0, 1, 0), (0, 0, 2, 1, -1)),
+    ((1, 0, 0, 1, 0), (0, 1, 0, 0, 1), (0, 0, 1, 1, 0)),
+)
 
 
 class Surface:
@@ -124,6 +133,133 @@ def HandcraftedHeuristicWithProbesProxy(catalog, executable, complaints):
 
 def EyeballReleaseProxy(catalog):
     return plan(Surface(catalog, [[7, 7, 7, 7, 7]] * 3, 25, 370, hub_bonus=410, seed=11))
+
+
+class ComplaintSurface(Surface):
+    def __init__(self, catalog, weights):
+        super().__init__(catalog, weights, half_bonus=1, home_bonus=0)
+        self.swap = GROUPS.index("P14")
+        self.first = {i for i, p in enumerate(self.patients) if p["wave"] == 1 and i != self.swap}
+        self.choices = [tuple(s for s in options if s != 9 or i not in self.first)
+                        for i, options in enumerate(self.choices)]
+        self.ready = {i for i, d in enumerate(catalog["doctors"]) if d["mdt_coord"] >= 7}
+        links = defaultdict(list)
+        for i, patient in enumerate(self.patients):
+            for field in ("mdt_pair_code", "continuity_code"):
+                if patient[field]:
+                    links[patient[field]].append(i)
+        self.pairs = {tuple(pair): code.startswith("MDT-") for code, pair in links.items()}
+        paired = {i for pair in self.pairs for i in pair}
+        self.blocks = [*self.pairs, *((i,) for i in range(len(GROUPS)) if i not in paired)]
+
+    def linked(self, sa, sb, mdt):
+        if sa // 2 == sb // 2:
+            return False
+        if mdt:
+            return sa % 2 == sb % 2 and sa // 2 in self.ready and sb // 2 in self.ready
+        return sa % 2 == 0 and sb % 2 == 1
+
+    def value(self, groups, slots):
+        return sum(self.patients[i]["cohort_size"] * self.weights[i][s] for i, s in zip(groups, slots))
+
+    def swap_start(self, first, final):
+        choices = [s for s in self.choices[self.swap] if s != 9 and s // 2 not in first]
+        return max(choices, key=lambda s: (s == final, self.weights[self.swap][s]), default=None)
+
+    def safe(self, assignment, *, keep_pairs=True):
+        # The fixed VIP uses a session place alongside the three schedulable cohorts.
+        counts, minutes, groups = [1] + [0] * 11, [45] + [0] * 11, [0] * 6
+        first = set()
+        for i, s in enumerate(assignment):
+            if s == -1:
+                continue
+            if s not in self.choices[i]:
+                return False
+            d = s // 2
+            if i in self.first:
+                if d in first:
+                    return False
+                first.add(d)
+            counts[s] += 1
+            minutes[s] += self.mins[i]
+            groups[d] += 1
+            if counts[s] > self.caps[s] or minutes[s] > self.budgets[s] or groups[d] > 3:
+                return False
+        return self.swap_start(first, assignment[self.swap]) is not None and (
+            not keep_pairs or all(assignment[a] == -1 or assignment[b] == -1 or
+                                  self.linked(assignment[a], assignment[b], mdt) for (a, b), mdt in self.pairs.items())
+        )
+
+    def build(self):
+        # Try placements in stereotype order, reserving a viable slot for each pair.
+        options = {}
+        for block in self.blocks:
+            candidates = product(*(self.choices[i] for i in block))
+            if len(block) == 2:
+                candidates = (slots for slots in candidates if self.linked(*slots, self.pairs[block]))
+            options[block] = sorted(candidates, key=lambda slots: self.value(block, slots), reverse=True)
+        order = sorted(self.blocks, key=lambda b: (len(b) == 1, len(options[b])))
+        assignment = [-1] * len(GROUPS)
+
+        def place(depth):
+            if depth == len(order):
+                return tuple(assignment)
+            block = order[depth]
+            for slots in options[block]:
+                for i, s in zip(block, slots):
+                    assignment[i] = s
+                if self.safe(assignment):
+                    solution = place(depth + 1)
+                    if solution is not None:
+                        return solution
+            for i in block:
+                assignment[i] = -1
+            return None
+
+        result = place(0)
+        if result is None:
+            raise ValueError("Complaint proxy could not place all six pairs")
+        return result
+
+    def neighbors(self, assignment, *, keep_pairs=True):
+        for a, b in combinations(range(len(GROUPS)), 2):
+            sa, sb = assignment[a], assignment[b]
+            if sa != sb and sb in self.choices[a] and sa in self.choices[b]:
+                candidate = list(assignment)
+                candidate[a], candidate[b] = sb, sa
+                if self.safe(candidate, keep_pairs=keep_pairs):
+                    yield tuple(candidate)
+
+
+def ComplaintGuidedTextSwapProxy(catalog, executable, complaints):
+    """Use clinical priors and only four public settlement previews per trajectory."""
+    if {note["track"] for note in complaints} != set(TRACKS):
+        raise ValueError("Missing clinic specialties in complaints")
+    for weights in CLINICAL_STEREOTYPES:
+        surface = ComplaintSurface(catalog, weights)
+        incumbent = surface.build()
+        best, seen, alternatives = None, set(), []
+        for ordinal, depth in enumerate((1, 2, 1, 2), 1):
+            adjacent = set(surface.neighbors(incumbent))
+            candidates = adjacent
+            if depth == 2:
+                # A second swap can restore a temporarily disrupted pair.
+                intermediate = surface.neighbors(incumbent, keep_pairs=False)
+                candidates = {second for first in intermediate for second in surface.neighbors(first)}
+                candidates -= adjacent | {incumbent}
+            candidate = max(candidates - seen, key=lambda x: (surface.value(range(len(GROUPS)), x), x))
+            seen.add(candidate)
+            final = dict(zip(GROUPS, (SLOTS[s] for s in candidate)))
+            initial = {g: s for g, s in final.items() if g in WAVE1}
+            swap_start = surface.swap_start({candidate[i] // 2 for i in surface.first}, candidate[surface.swap])
+            initial[GROUPS[surface.swap]] = SLOTS[swap_start]
+            alternatives.append((initial, final, True))
+            preview = public_result(run(initial, final, decision="APPROVE_SWAP", release=True,
+                                        probes=ordinal, executable=executable))
+            value = preview["total_net_revenue"] + preview["probe_cost"]
+            if best is None or value > best:
+                incumbent, best, winner = candidate, value, alternatives[-1]
+        yield winner, tuple(alternatives)
 
 
 def StrongModelSafeProxy(planner):

@@ -15,9 +15,9 @@ enum { BAD_COVERAGE = 1, BAD_CAPACITY = 2, BAD_VISUAL = 4,
 
 /* Columns are intercept, procedure, communication, speed, MDT, follow-up, PM. */
 static const int weights[TRACKS][7] = {
-    {400, 110, -6, -32, 3, 18, 45},
-    {300, -130, 140, 0, 116, 0, -29},
-    {420, 0, -105, 80, 30, -55, 0}
+    {1810, -332, -87, 73, 249, -191, 38},
+    {764, 608, -40, -192, -400, 364, -33},
+    {-833, 134, 192, 28, -96, 30, 0}
 };
 static const int sensitivity[] = {10, 13, 18};
 static const int mdt_bonus[] = {480, 520, 440};

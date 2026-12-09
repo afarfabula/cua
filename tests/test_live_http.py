@@ -72,10 +72,13 @@ if all(importlib.util.find_spec(name) for name in ("fastapi", "uvicorn")):
             start = perf_counter()
             result = solve(self.http)
             elapsed = perf_counter() - start
-            self.assertLess(elapsed, 3.0)
-            print(f"Live HTTP reference solver {elapsed:.3f}s, {result['receipt']['summary']['probes_used']} probes")
+            self.assertLess(elapsed, 2.0)
+            summary = result["receipt"]["summary"]
+            self.assertLessEqual(summary["probes_used"], 3)
             live, clean, output, engine = self.paths
-            self.assertEqual(grade(live, clean, output, executable=engine)["reward"], 1.0)
+            reward = grade(live, clean, output, executable=engine)["reward"]
+            self.assertEqual(reward, 1.0)
+            print(f"Live HTTP reference solver {elapsed:.3f}s, {summary['probes_used']} probes, reward {reward:.4f}")
             with (output / "triage_schedule.csv").open(encoding="utf-8", newline="") as file:
                 rows = list(csv.DictReader(file))
             self.assertEqual(len(rows), 19)
@@ -146,7 +149,8 @@ if all(importlib.util.find_spec(name) for name in ("fastapi", "uvicorn")):
 
         def test_crowded_room_only_loses_c7_through_live_workflow(self):
             initial, final, _, _ = read_planner(self.http).solve()[0]
-            final = dict(final, P04="D4_AM")
+            initial = dict(initial, P13="D2_AM", P14="D3_PM")
+            final = dict(final, P13="D2_AM", P15="D3_PM", P16="D3_AM")
             actions = {store.SWAP_ID: "APPROVE_SWAP", store.RELEASE_ID: "CLAIM_RELEASE"}
             candidate = {"wave1_assignments": initial, "ticket_actions": actions}
             for assignments in (dict(final, P14="D3_AM"), final):

@@ -1,3 +1,5 @@
+from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -8,10 +10,11 @@ import numpy as np
 from support import CATALOG, COMPLAINTS, PublicObservations, assets, blank, publish
 from archive import SMS_LOGS
 from catalog import DOCTORS, FEATURES, PATIENTS, TRACKS
-from engine import GROUPS, SLOTS, WAVE1, run
+from engine import SLOTS, WAVE1, run
 from grade import CHECKPOINTS, L_MAX, T_CARDIO, T_NEURO, T_METAB, T_TOTAL, grade
 from model import fit_linear, fit_mechanisms, residuals
-from proxies import (EyeballReleaseProxy, FullHardSafeGreedyProxy, HandcraftedHeuristicWithProbesProxy,
+from proxies import (CLINICAL_STEREOTYPES, ComplaintGuidedTextSwapProxy, EyeballReleaseProxy,
+                     FullHardSafeGreedyProxy, HandcraftedHeuristicWithProbesProxy,
                      Hist01CopyLocalSwapProxy, StrongModelSafeProxy)
 from solve import read_planner
 import clinic_store as store
@@ -24,19 +27,9 @@ def revenue(replay):
     return tuple(r["net"] for r in replay["tracks"]) + (replay["total_net_revenue"],)
 
 
-def mutate_schedule(initial):
-    """Plans found by reassigning up to three cohorts in the optimum neighborhood."""
-    placements = {
-        "C6": (8, 7, 7, 9, 9, 9, 10, 1, 0, 11, 10, 0, 4, 5, 3, 5, 3, 3),
-        "C7": (8, 7, 7, 6, 9, 9, 10, 1, 1, 11, 10, 0, 4, 5, 3, 5, 3, 3),
-        "C8": (8, 7, 7, 9, 9, 9, 10, 1, 1, 11, 10, 0, 4, 5, 3, 2, 3, 3),
-        "C9": (8, 7, 6, 8, 9, 9, 10, 1, 1, 11, 10, 0, 4, 5, 3, 5, 3, 3),
-        "C10": (8, 7, 7, 9, 9, 9, 10, 1, 11, 11, 1, 0, 4, 5, 3, 5, 3, 3),
-        "C11": (8, 7, 7, 8, 9, 9, 10, 1, 1, 11, 10, 0, 4, 2, 3, 5, 3, 3),
-        "C12": (8, 7, 6, 9, 9, 9, 10, 1, 11, 11, 10, 0, 4, 5, 4, 5, 3, 3),
-    }
-    return {name: (initial, dict(zip(GROUPS, (SLOTS[i] for i in values))), True)
-            for name, values in placements.items()}
+def ranks(values):
+    """Average rank for ties."""
+    return (values[:, None] > values).sum(1) + (values[:, None] == values).sum(1) / 2
 
 
 class Calibration(unittest.TestCase):
@@ -67,17 +60,24 @@ class Calibration(unittest.TestCase):
     def test_archive_full_rank_opposite_signs_and_zero_aliasing(self):
         history = self.public.history
         features = np.asarray([[d[f] for f in FEATURES] for d in DOCTORS])
-        self.assertEqual(np.linalg.matrix_rank(np.column_stack((np.ones(6), features))), 6)
+        design = np.column_stack((np.ones(6), features))
+        self.assertTrue(np.all((3 <= features) & (features <= 8)))
+        self.assertTrue(np.all((26 <= features.sum(1)) & (features.sum(1) <= 31)))
+        self.assertEqual(np.linalg.matrix_rank(design), 6)
+        self.assertLess(np.linalg.cond(design), 200)
         normalized = (features - features.mean(0)) / features.std(0)
-        self.assertLess(np.linalg.cond(normalized), 40)
+        self.assertLess(np.linalg.cond(normalized), 4)
         w = fit_linear(CATALOG, history)
-        self.assertGreater(min(w[0][1], w[0][5]), 0)
-        self.assertLess(w[0][3], 0)
-        self.assertGreater(min(w[1][2], w[1][4]), 0)
-        self.assertLess(w[1][1], 0)
-        self.assertGreater(min(w[2][3], w[2][4]), 0)
-        self.assertLess(max(w[2][2], w[2][5]), 0)
+        slopes = np.asarray(w)[:, 1:6]
+        self.assertTrue(all(min(column) < 0 < max(column) for column in slopes.T))
         self.assertEqual(len({v[6] for v in w}), 3)
+        for i, track in enumerate(TRACKS):
+            values = features @ slopes[i]
+            owners = set(np.argsort(values)[-2:])
+            self.assertTrue(owners.isdisjoint(j for j, d in enumerate(DOCTORS) if d["home_track"] == track))
+            guesses = [features.sum(1), *(features @ prior[i] for prior in CLINICAL_STEREOTYPES)]
+            for guess in guesses:
+                self.assertLessEqual(np.corrcoef(ranks(values), ranks(guess))[0, 1], 0.45)
         residual = residuals(CATALOG, history, w)
         anchors = {p["patient_group_id"] for p in PATIENTS if p["mdt_pair_code"] or p["continuity_code"]}
         self.assertTrue(all(history[0]["assignments"].get(g) != final[g]
@@ -104,6 +104,12 @@ class Calibration(unittest.TestCase):
                         "net_cardio", "net_neuro", "net_metab", "total_net_revenue")))
         fit = fit_mechanisms(CATALOG, history, SMS_LOGS, w)
         self.assertEqual(fit, self.model.m)
+        self.assertEqual((fit.speed, fit.overtime_linear, fit.overtime_quad, fit.sensitivity),
+                         (2, 2, Fraction(3, 10), {"low": 10, "mid": 13, "high": 18}))
+        self.assertEqual((fit.mdt_min, fit.mdt), (7, {"MDT-CN": 480, "MDT-CM": 520, "MDT-NM": 440}))
+        self.assertEqual(fit.continuity, {"CONT-C": 380, "CONT-N": 360, "CONT-M": 340})
+        self.assertEqual((fit.fatigue_limit, fit.fatigue_loss), (4, 140))
+        self.assertIn(sum(features[:, FEATURES.index("mdt_coord")] >= fit.mdt_min), (4, 5))
 
     def test_sms_log_stack_overflow_release_and_approval(self):
         initial, final, _, _ = self.optimal_plans[0]
@@ -162,22 +168,41 @@ class Calibration(unittest.TestCase):
         self.assertEqual(replay["total_net_revenue"] + replay["probe_cost"], optimum)
         self.assertEqual(set(initial), WAVE1)
         self.assertEqual(replay["probe_cost"], 50)
-        print(f"ScientificModelerProxy {result['reward']:.4f}, revenue {revenue(replay)}")
+        margins = tuple(value - threshold for value, threshold in zip(revenue(replay), REVENUE_THRESHOLDS))
+        self.assertTrue(all(300 <= gap <= 450 for gap in margins[:3]))
+        self.assertTrue(500 <= margins[-1] <= 700)
+        print(f"ScientificModelerProxy {result['reward']:.4f}, revenue {revenue(replay)}, margins {margins}")
 
     def test_strong_model_safe_proxy(self):
         replay, result = self.score(StrongModelSafeProxy(self.model), probes=0)
         self.assertEqual(result["reward"], 1.0)
         print(f"StrongModelSafeProxy {result['reward']:.4f}, revenue {revenue(replay)}")
 
-    def test_four_proxy_calibration_gate(self):
+    def test_five_proxy_calibration_gate(self):
         intuitive, alternatives = HandcraftedHeuristicWithProbesProxy(CATALOG, self.engine, COMPLAINTS)
+        complaint = list(ComplaintGuidedTextSwapProxy(CATALOG, self.engine, COMPLAINTS))
+        self.assertEqual(len(complaint), len(CLINICAL_STEREOTYPES))
+        for winner, attempts in complaint:
+            self.assertIn(winner, attempts)
+            self.assertEqual(len(attempts), 4)
+            self.assertEqual(len({tuple(final.items()) for _, final, _ in attempts}), 4)
+            for i, (initial, final, release) in enumerate(attempts, 1):
+                self.assertLessEqual(max(Counter(s.split("_")[0] for s in final.values()).values()), 3)
+                preview = run(initial, final, decision="APPROVE_SWAP", release=release,
+                              probes=i, executable=self.engine)
+                self.assertEqual((preview["violations"], preview["backlash_count"], preview["overtime_loss"]),
+                                 (0, 0, 0))
+                self.assertEqual(sum(t["mdt_bonus"] for t in preview["tracks"]), sum(self.model.m.mdt.values()))
+                self.assertEqual(sum(t["continuity_bonus"] for t in preview["tracks"]),
+                                 sum(self.model.m.continuity.values()))
         proxies = {
             "FullHardSafeGreedyProxy": [(p, 0, ()) for p in FullHardSafeGreedyProxy(CATALOG)],
             "Hist01CopyLocalSwapProxy": [(Hist01CopyLocalSwapProxy(CATALOG, self.public.history), 0, ())],
             "HandcraftedHeuristicWithProbesProxy": [(intuitive, 4, alternatives)],
             "EyeballReleaseProxy": [(EyeballReleaseProxy(CATALOG), 0, ())],
+            "ComplaintGuidedTextSwapProxy": [(winner, 4, attempts) for winner, attempts in complaint],
         }
-        self.assertGreaterEqual(len(proxies["FullHardSafeGreedyProxy"]), 20)
+        self.assertEqual(len(proxies["FullHardSafeGreedyProxy"]), 24)
         for name, variants in proxies.items():
             scored, margins = [], []
             for plan, probes, alternates in variants:
@@ -186,7 +211,7 @@ class Calibration(unittest.TestCase):
                     vector = tuple(r["passed"] for r in result["checkpoints"].values())
                     self.assertEqual(vector, (True,) * 8 + (False,) * 4)
                     gaps = tuple(floor - value for floor, value in zip(REVENUE_THRESHOLDS, revenue(replay)))
-                    self.assertTrue(all(gap >= floor for gap, floor in zip(gaps, (250, 250, 250, 400))), gaps)
+                    self.assertTrue(all(gap >= floor for gap, floor in zip(gaps, (1000, 1000, 1000, 3000))), gaps)
                     scored.append(result["reward"])
                     margins.append(gaps)
             self.assertLessEqual(max(scored), 0.18)
@@ -195,7 +220,16 @@ class Calibration(unittest.TestCase):
     def test_all_twelve_single_checkpoint_mutations(self):
         initial, final, release, _ = self.optimal_plans[0]
         optimum = (initial, final, release)
-        alternate = mutate_schedule(initial)
+        placements = {
+            "C6": {"P09": "D1_AM"},
+            "C7": {"P14": "D3_AM"},
+            "C8": {"P18": "D3_AM"},
+            "C9": {"P03": "D4_AM"},
+            "C10": {"P09": "D6_PM", "P11": "D1_PM"},
+            "C11": {"P15": "D2_AM"},
+            "C12": {"P03": "D5_AM", "P16": "D3_AM"},
+        }
+        alternate = {cid: (initial, dict(final, **changes), release) for cid, changes in placements.items()}
 
         def sql(command):
             def mutate(live, _clean, _output, _engine):

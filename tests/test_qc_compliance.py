@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from support import ROOT, assets, blank
-from catalog import DOCTORS, PATIENTS, PHOTOS, SESSIONS
+from catalog import COMPLAINTS, DOCTORS, FEATURES, PATIENTS, PHOTOS, SESSIONS, TRACKS
 from grade import CHECKPOINTS, InfraError, L_MAX, T_CARDIO, T_NEURO, T_METAB, T_TOTAL, grade
 from engine import public_result, run, violation_names
 
@@ -29,6 +29,16 @@ class QC(unittest.TestCase):
             with self.subTest(file=name):
                 base = ROOT / "environment/services/static/images" if name.endswith(".png") else ROOT
                 self.assertEqual(sha256((base / name).read_bytes()).hexdigest(), digest)
+
+    def test_specialty_complaints_do_not_name_predictive_features(self):
+        aliases = ("介入", "评估深度", "问答", "耐心", "周转", "速度", "多科", "多学科", "会诊",
+                   "复查", "随访", "后续衔接")
+        complaints = {note["id"]: note for note in COMPLAINTS}
+        for i, track in enumerate(TRACKS, 1):
+            with self.subTest(track=track):
+                note = complaints[f"MSG-{i:02}"]
+                self.assertEqual(note["track"], track)
+                self.assertFalse(any(name in note["text"].casefold() for name in (*FEATURES, *aliases)))
 
     def test_lf_docker_and_shell_contract(self):
         paths = ("environment/Dockerfile", "environment/entrypoint.sh", "environment/reset.sh",
@@ -83,7 +93,7 @@ class QC(unittest.TestCase):
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         metadata = {
             "task": "tasks/clinic-triage-scheduling",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "scoring_method": "linear_additive",
             "aggregation": "linear_additive",
             "subjective_items": "无主观项",
