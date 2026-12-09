@@ -32,7 +32,7 @@ class QC(unittest.TestCase):
 
     def test_specialty_complaints_do_not_name_predictive_features(self):
         aliases = ("介入", "评估深度", "问答", "耐心", "周转", "速度", "多科", "多学科", "会诊",
-                   "复查", "随访", "后续衔接")
+                   "复查", "随访", "后续衔接", "五项专长", "历史结算", "结算记录")
         complaints = {note["id"]: note for note in COMPLAINTS}
         for i, track in enumerate(TRACKS, 1):
             with self.subTest(track=track):
@@ -93,7 +93,7 @@ class QC(unittest.TestCase):
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         metadata = {
             "task": "tasks/clinic-triage-scheduling",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "scoring_method": "linear_additive",
             "aggregation": "linear_additive",
             "subjective_items": "无主观项",
@@ -103,9 +103,11 @@ class QC(unittest.TestCase):
         self.assertEqual({key: rubric[key] for key in metadata}, metadata)
         self.assertEqual(rubric["thresholds"], {"L_max": L_MAX, "T_cardio": T_CARDIO, "T_neuro": T_NEURO,
                                                "T_metab": T_METAB, "T_total": T_TOTAL})
-        self.assertEqual(T_TOTAL - T_CARDIO - T_NEURO - T_METAB, 300)
+        self.assertTrue(150 <= T_TOTAL - T_CARDIO - T_NEURO - T_METAB <= 300)
         self.assertEqual(rubric["weights"], {cid: weight for cid, _, weight in CHECKPOINTS})
         self.assertAlmostEqual(sum(rubric["weights"].values()), rubric["total_weight"])
+        self.assertAlmostEqual(sum(weight for _, _, weight in CHECKPOINTS[:8]), 0.18)
+        self.assertAlmostEqual(sum(weight for _, _, weight in CHECKPOINTS[8:]), 0.82)
         self.assertEqual(max(rubric["weights"].values()), rubric["max_single_weight"])
         instruction = (ROOT / "instruction.md").read_text(encoding="utf-8")
         verifier = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
@@ -169,7 +171,8 @@ class QC(unittest.TestCase):
         for path in (":8081", ":8082", ":8083", "triage_schedule.csv", "clinic_summary.json", "严格线性加总",
                      "/api/desk/history", "/api/his/simulate", "/api/audit/export"):
             self.assertIn(path, doc)
-        for forbidden in (str(T_CARDIO), str(T_NEURO), str(T_METAB), str(T_TOTAL), "V_star", "V_naive", "is_crowded"):
+        for forbidden in (str(L_MAX), str(T_CARDIO), str(T_NEURO), str(T_METAB), str(T_TOTAL),
+                          "V_star", "V_naive", "is_crowded"):
             self.assertNotIn(forbidden, doc)
 
 

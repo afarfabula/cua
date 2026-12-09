@@ -7,21 +7,21 @@ enum { LOW, MID, HIGH };
 enum { NO_DECISION, APPROVE_SWAP, KEEP_FIXED };
 enum { NONE, INIT, FOLLOWUP };
 enum { VIP_SLOT = 0, VIP_MINUTES = 45, HUB_PM = 9, SWAP_PATIENT = 13 };
-enum { SPEED_FACTOR = 2, K1 = 2, K2 = 3, K3 = 10, MDT_MIN = 7,
-       FATIGUE_LIMIT = 4, FATIGUE_LOSS = 140, BACKLASH_LOSS = 480,
-       KEEP_LOSS = 120, RELEASE_MINUTES = 45, PROBE_PRICE = 25 };
+enum { SPEED_FACTOR = 2, K1 = 8, K2 = 12, K3 = 10, MDT_MIN = 7,
+       FATIGUE_LIMIT = 4, FATIGUE_LOSS = 340, BACKLASH_LOSS = 960,
+       KEEP_LOSS = 280, RELEASE_MINUTES = 45, PROBE_PRICE = 25 };
 enum { BAD_COVERAGE = 1, BAD_CAPACITY = 2, BAD_VISUAL = 4,
        BAD_HANDOVER = 8, BAD_LOCK = 16, BAD_ACTION = 32 };
 
 /* Columns are intercept, procedure, communication, speed, MDT, follow-up, PM. */
 static const int weights[TRACKS][7] = {
-    {1810, -332, -87, 73, 249, -191, 38},
-    {764, 608, -40, -192, -400, 364, -33},
-    {-833, 134, 192, 28, -96, 30, 0}
+    {39, -70, -23, 18, 59, -32, 21},
+    {18, 13, -19, -32, -12, 57, -23},
+    {-311, -64, 27, 13, 61, -7, 23}
 };
 static const int sensitivity[] = {10, 13, 18};
-static const int mdt_bonus[] = {480, 520, 440};
-static const int continuity_bonus[] = {380, 360, 340};
+static const int mdt_bonus[] = {1200, 1300, 1100};
+static const int continuity_bonus[] = {860, 900, 840};
 
 typedef struct {
     int track, wave, size, minutes, sensitivity;

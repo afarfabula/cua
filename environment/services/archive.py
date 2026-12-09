@@ -35,12 +35,12 @@ def build_history(executable=None):
 SMS_LOGS = [
     {"id": "SMS-LOG-1", "case": "stacked", "wave1_assignments": {"P02": "D1_AM", "P07": "D1_PM"},
      "backlash_count": 1, "stacked_wave1_cohorts": 2, "wave1_overflow": False,
-     "affected_session": "D1_AM", "capacity_delta": -1, "cancel_loss": 480,
+     "affected_session": "D1_AM", "capacity_delta": -1, "cancel_loss": 960,
      "text": "同一专家两组首轮短信，即使分别安排上下午、均无超时，也触发一张退号通知单。"
              "按含固定号的问诊分钟数取较重半日减一组容量，等量时取上午。"},
     {"id": "SMS-LOG-2", "case": "overflow", "wave1_assignments": {"P01": "D5_AM", "P02": "D5_AM"},
      "backlash_count": 1, "stacked_wave1_cohorts": 2, "wave1_overflow": True,
-     "affected_session": "D5_AM", "capacity_delta": -1, "cancel_loss": 480,
+     "affected_session": "D5_AM", "capacity_delta": -1, "cancel_loss": 960,
      "text": "首轮某半日已超时也触发退号单。同一医生两条规则同时触发时只计一次。"
              "折损记给较重半日最后一组（按组号），该半日无首轮组时取该专家首轮最后一组。"},
     {"id": "SMS-LOG-3", "case": "hub_occupied", "hub_session": "D5_PM",
@@ -51,8 +51,8 @@ SMS_LOGS = [
      "ticket_id": "TKT-RELEASE-01", "action": "CLAIM_RELEASE", "slot_delta": 1, "minutes_delta": 45,
      "text": "全周首轮无退号，D5 首轮至多一组且下午为空。认领候补释放单可给 D5 下午加一组和 45 分钟。"},
     {"id": "SMS-LOG-5", "case": "keep", "ticket_id": "TKT-RESCHED-01", "patient_group_id": "P14",
-     "action": "KEEP_FIXED", "relocation_unlocked": False, "cancel_loss": 120,
-     "text": "首轮推送后固定生成 P14 改约单。保持原号会保留首轮时段，患者不便折损 120。"},
+     "action": "KEEP_FIXED", "relocation_unlocked": False, "cancel_loss": 280,
+     "text": "首轮推送后固定生成 P14 改约单。保持原号会保留首轮时段，患者不便折损 280。"},
     {"id": "SMS-LOG-6", "case": "approve", "ticket_id": "TKT-RESCHED-01", "patient_group_id": "P14",
      "action": "APPROVE_SWAP", "relocation_unlocked": True, "cancel_loss": 0,
      "text": "批准改约后，仅该组在第二轮可换专家或时段。该周 P14 从 D2 上午改至 D3 下午，"

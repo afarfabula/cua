@@ -19,11 +19,11 @@ import clinic_store as store
 from catalog import TRACKS
 from engine import GROUPS, WAVE1, run
 
-L_MAX = 930
-T_CARDIO = 53639
-T_NEURO = 82272
-T_METAB = 34500
-T_TOTAL = 170711
+L_MAX = 1120
+T_CARDIO = 4544
+T_NEURO = 5102
+T_METAB = 4815
+T_TOTAL = 14708
 
 CHECKPOINTS = (
     ("C1", "vip_slot_intact", 0.01),

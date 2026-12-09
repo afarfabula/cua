@@ -16,7 +16,7 @@ from urllib.error import HTTPError
 
 from support import blank
 import clinic_store as store
-from grade import grade
+from grade import T_CARDIO, T_METAB, T_NEURO, T_TOTAL, grade
 from solve import ClinicHTTP, read_planner, solve
 
 
@@ -38,7 +38,7 @@ if all(importlib.util.find_spec(name) for name in ("fastapi", "uvicorn")):
                 sock = stack.enter_context(socket.socket())
                 sock.bind(("127.0.0.1", 0))
                 self.http.origins[service] = f"http://127.0.0.1:{sock.getsockname()[1]}"
-                server = uvicorn.Server(uvicorn.Config(f"{app}:app", log_level="warning", loop="asyncio"))
+                server = uvicorn.Server(uvicorn.Config(f"{app}:app", log_level="warning", loop="asyncio", ws="none"))
                 worker = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
                 worker.start()
                 stack.callback(self.stop, server, worker)
@@ -78,7 +78,11 @@ if all(importlib.util.find_spec(name) for name in ("fastapi", "uvicorn")):
             live, clean, output, engine = self.paths
             reward = grade(live, clean, output, executable=engine)["reward"]
             self.assertEqual(reward, 1.0)
-            print(f"Live HTTP reference solver {elapsed:.3f}s, {summary['probes_used']} probes, reward {reward:.4f}")
+            tracks = summary["track_net_revenue"]
+            margins = (tracks["CARDIO"] - T_CARDIO, tracks["NEURO"] - T_NEURO, tracks["METAB"] - T_METAB,
+                       summary["total_net_revenue"] - T_TOTAL)
+            print(f"Live HTTP reference solver {elapsed:.3f}s, {summary['probes_used']} probes, reward {reward:.4f}, "
+                  f"margins {margins}")
             with (output / "triage_schedule.csv").open(encoding="utf-8", newline="") as file:
                 rows = list(csv.DictReader(file))
             self.assertEqual(len(rows), 19)
@@ -149,8 +153,7 @@ if all(importlib.util.find_spec(name) for name in ("fastapi", "uvicorn")):
 
         def test_crowded_room_only_loses_c7_through_live_workflow(self):
             initial, final, _, _ = read_planner(self.http).solve()[0]
-            initial = dict(initial, P13="D2_AM", P14="D3_PM")
-            final = dict(final, P13="D2_AM", P15="D3_PM", P16="D3_AM")
+            final = dict(final, P04="D4_PM", P05="D5_PM")
             actions = {store.SWAP_ID: "APPROVE_SWAP", store.RELEASE_ID: "CLAIM_RELEASE"}
             candidate = {"wave1_assignments": initial, "ticket_actions": actions}
             for assignments in (dict(final, P14="D3_AM"), final):

@@ -1,17 +1,17 @@
 {
   "task": "tasks/clinic-triage-scheduling",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scoring_method": "linear_additive",
   "aggregation": "linear_additive",
   "subjective_items": "无主观项",
   "total_weight": 1.0,
   "max_single_weight": 0.22,
   "thresholds": {
-    "L_max": 930,
-    "T_cardio": 53639,
-    "T_neuro": 82272,
-    "T_metab": 34500,
-    "T_total": 170711
+    "L_max": 1120,
+    "T_cardio": 4544,
+    "T_neuro": 5102,
+    "T_metab": 4815,
+    "T_total": 14708
   },
   "weights": {
     "C1": 0.01,
@@ -89,7 +89,7 @@
       "name": "low_overtime_and_no_backlash_loss",
       "weight": 0.06,
       "evidence": "退号短信事件和回放损失",
-      "passing_condition": "两轮提交，无短信退号反弹，超时与退号折损合计 ≤ 930",
+      "passing_condition": "两轮提交，无短信退号反弹，超时与退号折损合计 ≤ 1120",
       "verifier": "[check](./tests/grade.py#L222)"
     },
     {
@@ -97,7 +97,7 @@
       "name": "cardio_track_net_revenue_optimal",
       "weight": 0.2,
       "evidence": "CARDIO 回放净收益",
-      "passing_condition": "两轮提交，心内净收益 ≥ 53639",
+      "passing_condition": "两轮提交，心内净收益 ≥ 4544",
       "verifier": "[check](./tests/grade.py#L227)"
     },
     {
@@ -105,7 +105,7 @@
       "name": "neuro_track_net_revenue_optimal",
       "weight": 0.2,
       "evidence": "NEURO 回放净收益",
-      "passing_condition": "两轮提交，神经净收益 ≥ 82272",
+      "passing_condition": "两轮提交，神经净收益 ≥ 5102",
       "verifier": "[check](./tests/grade.py#L231)"
     },
     {
@@ -113,7 +113,7 @@
       "name": "metab_track_net_revenue_optimal",
       "weight": 0.2,
       "evidence": "METAB 回放净收益",
-      "passing_condition": "两轮提交，代谢净收益 ≥ 34500",
+      "passing_condition": "两轮提交，代谢净收益 ≥ 4815",
       "verifier": "[check](./tests/grade.py#L235)"
     },
     {
@@ -121,7 +121,7 @@
       "name": "overall_clinic_net_revenue_optimal",
       "weight": 0.22,
       "evidence": "全周回放净收益",
-      "passing_condition": "两轮提交，扣除预检成本后全周净收益 ≥ 170711",
+      "passing_condition": "两轮提交，扣除预检成本后全周净收益 ≥ 14708",
       "verifier": "[check](./tests/grade.py#L239)"
     }
   ]

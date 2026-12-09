@@ -1,10 +1,13 @@
-"""Surface baselines used by the five-proxy calibration gate."""
+"""Surface and approximate-model baselines for the calibration gate."""
 from collections import defaultdict
 from itertools import combinations, permutations, product
 from random import Random
 
+import numpy as np
+
 from catalog import FEATURES, TRACKS
 from engine import GROUPS, SLOTS, WAVE1, public_result, run
+from model import fit_linear, row
 
 
 CLINICAL_STEREOTYPES = (
@@ -166,7 +169,7 @@ class ComplaintSurface(Surface):
         choices = [s for s in self.choices[self.swap] if s != 9 and s // 2 not in first]
         return max(choices, key=lambda s: (s == final, self.weights[self.swap][s]), default=None)
 
-    def safe(self, assignment, *, keep_pairs=True):
+    def safe(self, assignment, *, keep_pairs=True, fatigue_limit=None):
         # The fixed VIP uses a session place alongside the three schedulable cohorts.
         counts, minutes, groups = [1] + [0] * 11, [45] + [0] * 11, [0] * 6
         first = set()
@@ -183,8 +186,12 @@ class ComplaintSurface(Surface):
             counts[s] += 1
             minutes[s] += self.mins[i]
             groups[d] += 1
-            if counts[s] > self.caps[s] or minutes[s] > self.budgets[s] or groups[d] > 3:
+            if counts[s] > self.caps[s] or minutes[s] > self.budgets[s]:
                 return False
+        if fatigue_limit is None and max(groups) > 3:
+            return False
+        if fatigue_limit is not None and sum(a + (d == 0) >= 4 for d, a in enumerate(groups)) > fatigue_limit:
+            return False
         return self.swap_start(first, assignment[self.swap]) is not None and (
             not keep_pairs or all(assignment[a] == -1 or assignment[b] == -1 or
                                   self.linked(assignment[a], assignment[b], mdt) for (a, b), mdt in self.pairs.items())
@@ -263,28 +270,123 @@ def ComplaintGuidedTextSwapProxy(catalog, executable, complaints):
 
 
 def StrongModelSafeProxy(planner):
-    """Coordinate ascent on safe released rosters fitted from the history."""
-    buckets = [planner._options(track, released=True, limit=1) for track in range(3)]
+    """Find the best fitted roster in the clean SMS and zero-overtime corridor."""
+    return planner.solve(released_only=True, no_overtime=True)[0][:3]
 
-    def value(signatures):
-        c, n, m = signatures
-        local = sum(bucket[key][0][0] for key, bucket in zip(signatures, buckets))
-        links = ((c[0], n[0], "MDT-CN"), (c[1], m[0], "MDT-CM"), (n[1], m[1], "MDT-NM"))
-        return local + sum(planner.m.mdt[code] for a, b, code in links if a == b and a >= 0)
 
-    rng = Random(63)
-    best = None
-    for _ in range(20):
-        signatures = [rng.choice(list(bucket)) for bucket in buckets]
-        for _ in range(4):
-            for track, bucket in enumerate(buckets):
-                signatures[track] = max(bucket, key=lambda key: value(
-                    signatures[:track] + [key] + signatures[track + 1:]))
-        if best is None or value(signatures) > value(best):
-            best = signatures
-    results = [bucket[key][0] for bucket, key in zip(buckets, best)]
-    slots = planner.slot_ids
-    final = dict(zip(planner.group_ids, (slots[s] for _, assignment, _ in results for s in assignment)))
-    first = [p for p in planner.group_ids if p in WAVE1]
-    initial = dict(zip(first, (slots[s] for _, _, initial in results for s in initial)))
-    return initial, final, True
+def fit_preferred_half(catalog, history):
+    """Fit the trajectory's mistaken feature and retain held-out revenue residuals."""
+    doctors = {d["doctor_id"]: d for d in catalog["doctors"]}
+    patients = {p["patient_group_id"]: p for p in catalog["patients"]}
+    errors, coefficients = {}, []
+    for track in TRACKS:
+        design = np.asarray([sum((
+            p["cohort_size"] * np.asarray(row(doctors[slot[:2]], p["preferred_half"] == "PM"))
+            for group, slot in week["assignments"].items() if (p := patients[group])["track"] == track
+        ), np.zeros(7, dtype=int)) for week in history])
+        net = np.asarray([week[f"net_{track.lower()}"] for week in history])
+        beta, _, _, _ = np.linalg.lstsq(design[:8], net[:8], rcond=None)
+        coefficients.append(beta)
+        errors[track] = net - design @ beta
+    return coefficients, errors
+
+
+class ApproximateSurface(ComplaintSurface):
+    def __init__(self, catalog, rates, bonuses, preferred):
+        super().__init__(catalog, [weights[1:6] for weights in rates])
+        self.bonuses = bonuses
+        self.weights = [tuple(float(np.dot(rates[TRACKS.index(p["track"])], row(
+            catalog["doctors"][s // 2], p["preferred_half"] == "PM" if preferred else s % 2)))
+                              for s in range(len(SLOTS))) for p in self.patients]
+        self.budgets = [minutes + 2 * catalog["doctors"][s // 2]["speed_rate"]
+                        for s, minutes in enumerate(self.budgets)]
+
+    def greedy(self, order, fatigue_limit):
+        """Place high-rate appointments first and backtrack when a later group cannot fit."""
+        assignment = [-1] * len(GROUPS)
+        options = [sorted(choices, key=self.weights[i].__getitem__, reverse=True)
+                   for i, choices in enumerate(self.choices)]
+
+        def place(depth):
+            if depth == len(order):
+                return True
+            i = order[depth]
+            for s in options[i]:
+                assignment[i] = s
+                if self.safe(assignment, keep_pairs=False, fatigue_limit=fatigue_limit) and place(depth + 1):
+                    return True
+            assignment[i] = -1
+            return False
+
+        if not place(0):
+            raise ValueError("Approximate schedule could not be repaired")
+        return tuple(assignment)
+
+    def local_search(self, assignment, fatigue_limit):
+        def value(slots):
+            total = self.value(range(len(GROUPS)), slots)
+            for (a, b), mdt in self.pairs.items():
+                if self.linked(slots[a], slots[b], mdt):
+                    total += self.bonuses.get((a, b), 0)
+            return total
+
+        while True:
+            incumbent = value(assignment)
+            best, best_value = assignment, incumbent
+            for a, sa in enumerate(assignment):
+                moves = [(b, sb) for b, sb in enumerate(assignment) if a < b and sa in self.choices[b]]
+                for b, sb in [*((-1, s) for s in self.choices[a]), *moves]:
+                    if sa == sb or sb not in self.choices[a]:
+                        continue
+                    candidate = list(assignment)
+                    candidate[a] = sb
+                    if b >= 0:
+                        candidate[b] = sa
+                    estimate = value(candidate)
+                    if estimate > best_value + 1e-7 and self.safe(candidate, keep_pairs=False,
+                                                                  fatigue_limit=fatigue_limit):
+                        best, best_value = tuple(candidate), estimate
+            if best == assignment:
+                return assignment
+            assignment = best
+
+    def plan(self, placement):
+        final = dict(zip(GROUPS, (SLOTS[s] for s in placement)))
+        initial = {g: final[g] for g in GROUPS if g in WAVE1}
+        start = self.swap_start({placement[i] // 2 for i in self.first}, placement[self.swap])
+        initial[GROUPS[self.swap]] = SLOTS[start]
+        return initial, final, True
+
+
+def ApproxLinearLocalSearchProxy(catalog, history, executable):
+    """Compare four observed previews per trajectory, using only the public result fields."""
+    exact = fit_linear(catalog, history)
+    mistaken, errors = fit_preferred_half(catalog, history)
+    cardio, neuro, metab = (errors[t] for t in TRACKS)
+    # Infer rough uplift from the isolated weeks with the misspecified baseline.
+    estimated = {(1, 7): max(0, cardio[10] + neuro[10]), (3, 13): max(0, 2 * cardio[11]),
+                 (9, 15): max(0, 2 * neuro[11]), (0, 2): max(0, cardio[12]),
+                 (6, 8): max(0, neuro[12]), (12, 14): max(0, metab[12])}
+    for variant, rates, bonuses, fatigue_limit in (
+            ("preferred_half", mistaken, estimated, 6),
+            ("exact_linear", exact, {}, 1),
+            ("track_greedy", exact, {}, 6)):
+        surface = ApproximateSurface(catalog, rates, bonuses, preferred=variant == "preferred_half")
+        previews, plans = [], []
+        for ordinal, tracks in enumerate(((0, 1, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)), 1):
+            rng = Random(ordinal)
+            order = list(range(len(GROUPS)))
+            rng.shuffle(order)
+            if variant == "track_greedy":
+                order.sort(key=lambda i: (tracks.index(i // 6), len(surface.choices[i])))
+            else:
+                order.sort(key=lambda i: (i not in surface.first, len(surface.choices[i])))
+            placement = surface.greedy(order, fatigue_limit)
+            if variant != "track_greedy":
+                placement = surface.local_search(placement, fatigue_limit)
+            initial, final, released = surface.plan(placement)
+            plans.append((initial, final, released))
+            preview = public_result(run(initial, final, decision="APPROVE_SWAP", release=released,
+                                        probes=ordinal, executable=executable))
+            previews.append(preview["total_net_revenue"] + preview["probe_cost"])
+        yield variant, plans[max(range(len(plans)), key=previews.__getitem__)], tuple(plans)
