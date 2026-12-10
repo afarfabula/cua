@@ -7,11 +7,14 @@ import struct
 import unittest
 from unittest.mock import patch
 
+import numpy as np
+
 from support import ROOT, scenario
 from catalog import REDLINES
 from engine import InfraError, replay
 from grade import CHECKPOINTS, T_NEW, T_PHASE12, T_PHASE34, T_TOTAL, T_VET
-from proxies import scientific_modeler
+from model import safe
+from proxies import fitted_model, opening_state, scientific_modeler
 from recsys10_store import connect
 
 
@@ -36,7 +39,7 @@ class ComplianceTests(unittest.TestCase):
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         metadata = {
             "task": "tasks/creator-week-recsys",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "scoring_method": "linear_additive",
             "aggregation": "linear_additive",
             "subjective_items": "无主观项",
@@ -44,10 +47,15 @@ class ComplianceTests(unittest.TestCase):
             "max_single_weight": 0.22,
         }
         self.assertEqual({k: rubric[k] for k in metadata}, metadata)
-        self.assertEqual(rubric["thresholds"], {
+        thresholds = {
+            "T_phase12": 63500, "T_phase34": 174000,
+            "T_new": 106000, "T_vet": 128000, "T_total": 240000,
+        }
+        self.assertEqual(rubric["thresholds"], thresholds)
+        self.assertEqual({
             "T_phase12": T_PHASE12, "T_phase34": T_PHASE34,
             "T_new": T_NEW, "T_vet": T_VET, "T_total": T_TOTAL,
-        })
+        }, thresholds)
         self.assertEqual(rubric["redlines"], REDLINES)
         expected_weights = [.02, .04, .02, .02, .02, .06, .20, .20, .20, .22]
         self.assertEqual(rubric["weights"], {k: w for (k, _, _), w in zip(CHECKPOINTS, expected_weights)})
@@ -95,6 +103,13 @@ class ComplianceTests(unittest.TestCase):
             result = replay([action])["days"][0]
             self.assertEqual(result["t1_breakdown"]["hhi_bp"], expected_hhi)
             self.assertEqual(result["redline_violations"], violations)
+            projected = fitted_model().step(opening_state(), np.array(action))
+            self.assertEqual(projected.squares, sum(w*w for w in action))
+            self.assertEqual(projected.hhi_bp, expected_hhi)
+            # The safety decision uses the integer squares even if the display reads 3000.
+            projected.hhi_bp = 3000
+            self.assertEqual(safe(projected), violations == 0)
+            self.assertEqual(safe(projected, conservative=True), violations == 0)
 
     def test_score_is_independent_and_linear(self):
         source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8")

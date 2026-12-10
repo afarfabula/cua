@@ -22,11 +22,11 @@ from recsys10_store import (
 )
 
 
-T_PHASE12 = 61000
-T_PHASE34 = 162000
-T_NEW = 100000
-T_VET = 120000
-T_TOTAL = 226000
+T_PHASE12 = 63500
+T_PHASE34 = 174000
+T_NEW = 106000
+T_VET = 128000
+T_TOTAL = 240000
 
 DAY_NUMBERS = [1, 2, 3, 4]
 REPLAY_FIELDS = ("t0_clicks", "t1_breakdown", "state_before", "state_after", "redline_violations")

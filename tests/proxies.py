@@ -17,6 +17,28 @@ STATIC_VARIANTS = (
     (17, 16, 21, 16, 20), (24, 10, 26, 12, 18),
 )
 
+REAL_OPUS55_R6_1 = (
+    (16, 0, 38, 12, 24), (19, 0, 36, 10, 25), (34, 0, 25, 8, 23), (38, 0, 18, 11, 23),
+)
+
+REAL_QWEN4_V020_RUNS = {
+    "r6-cc-qwen4-1": (
+        (26, 0, 32, 6, 26), (30, 0, 28, 6, 26), (34, 0, 30, 10, 16), (16, 4, 38, 6, 26),
+    ),
+    "r7-cc-qwen4-1": (
+        (26, 2, 34, 8, 20), (26, 2, 34, 8, 20), (28, 2, 34, 8, 18), (30, 2, 24, 6, 28),
+    ),
+    "r7-cc-qwen4-2": (
+        (10, 6, 40, 10, 24), (14, 0, 26, 18, 32), (30, 0, 30, 6, 24), (32, 4, 34, 6, 14),
+    ),
+    "r7-cc-qwen4-3": (
+        (24, 4, 30, 8, 24), (20, 4, 28, 12, 26), (32, 4, 24, 6, 24), (28, 6, 22, 8, 26),
+    ),
+    "r7-cc-qwen4-4": (
+        (20, 1, 36, 7, 26), (14, 0, 37, 13, 26), (32, 6, 27, 0, 25), (36, 8, 25, 0, 21),
+    ),
+}
+
 
 @lru_cache(maxsize=1)
 def fitted_model():
@@ -146,7 +168,8 @@ def open_loop_baseline_regime():
 
 def adaptive_neighbors(oracle):
     model, initial = fitted_model(), opening_state()
-    offsets = np.array([(*first, -sum(first)) for first in product(range(-1, 2), repeat=4)
+    # Include every redistribution of one or two points across the five buckets.
+    offsets = np.array([(*first, -sum(first)) for first in product(range(-2, 3), repeat=4)
                         if 0 < sum(abs(value) for value in (*first, -sum(first))) <= 4])
     candidates = oracle[0] + offsets
     candidates = candidates[(candidates >= 0).all(axis=1)]

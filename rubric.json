@@ -1,17 +1,17 @@
 {
   "task": "tasks/creator-week-recsys",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scoring_method": "linear_additive",
   "aggregation": "linear_additive",
   "subjective_items": "无主观项",
   "total_weight": 1.0,
   "max_single_weight": 0.22,
   "thresholds": {
-    "T_phase12": 61000,
-    "T_phase34": 162000,
-    "T_new": 100000,
-    "T_vet": 120000,
-    "T_total": 226000
+    "T_phase12": 63500,
+    "T_phase34": 174000,
+    "T_new": 106000,
+    "T_vet": 128000,
+    "T_total": 240000
   },
   "weights": {
     "C1": 0.02,
@@ -79,7 +79,7 @@
       "name": "phase12_net_ecological_value_optimal",
       "weight": 0.2,
       "evidence": "C99 重放前两日净价值",
-      "passing_condition": "Day 1–2 净生态价值合计 ≥ 61000",
+      "passing_condition": "Day 1–2 净生态价值合计 ≥ 63500",
       "verifier": "[check](./tests/grade.py#L133)"
     },
     {
@@ -87,7 +87,7 @@
       "name": "phase34_net_ecological_value_optimal",
       "weight": 0.2,
       "evidence": "C99 重放后两日净价值",
-      "passing_condition": "Day 3–4 净生态价值合计 ≥ 162000",
+      "passing_condition": "Day 3–4 净生态价值合计 ≥ 174000",
       "verifier": "[check](./tests/grade.py#L137)"
     },
     {
@@ -95,7 +95,7 @@
       "name": "dual_cohort_retention_balance_optimal",
       "weight": 0.2,
       "evidence": "C99 重放双人群净分",
-      "passing_condition": "新用户四日净分 ≥ 100000 且核心老用户四日净分 ≥ 120000",
+      "passing_condition": "新用户四日净分 ≥ 106000 且核心老用户四日净分 ≥ 128000",
       "verifier": "[check](./tests/grade.py#L141)"
     },
     {
@@ -103,7 +103,7 @@
       "name": "cumulative_net_ecological_value_optimal",
       "weight": 0.22,
       "evidence": "C99 重放总净价值",
-      "passing_condition": "四日累计社区生态净价值 ≥ 226000",
+      "passing_condition": "四日累计社区生态净价值 ≥ 240000",
       "verifier": "[check](./tests/grade.py#L146)"
     }
   ],

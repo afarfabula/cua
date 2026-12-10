@@ -51,6 +51,7 @@ def features(state, weights, knots):
         trust=trust,
         e=e,
         hhi=hhi,
+        squares=squares,
     )
 
 
@@ -195,7 +196,7 @@ class MarkovModel:
             lag1_retention=retention, lag1_report_penalty=report_penalty,
             eco_imbalance_penalty=imbalance, net_value=engage+new_net+vet_net-imbalance,
             new_cohort_net=new_net, vet_cohort_net=vet_net, report_rate_bp=report,
-            hhi_bp=f.hhi, max_bucket=weights.max(axis=-1),
+            hhi_bp=f.hhi, max_bucket=weights.max(axis=-1), squares=f.squares,
         )
 
 
@@ -225,9 +226,9 @@ def rollout(model, state, schedule):
 
 
 def safe(result, conservative=False):
-    report, trust, bucket, hhi = (250, 7800, 42, 2850) if conservative else (380, 7000, 45, 3000)
+    report, trust, bucket = (300, 7500, 44) if conservative else (380, 7000, 45)
     return ((result.report_rate_bp <= report) & (result.state[..., 1] >= trust)
-            & (result.max_bucket <= bucket) & (result.hhi_bp <= hhi))
+            & (result.max_bucket <= bucket) & (result.squares <= 2430))
 
 
 def plan(model, state, horizon, *, previous=(), initial=None):

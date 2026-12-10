@@ -1,3 +1,4 @@
+from statistics import mean
 import time
 import unittest
 
@@ -6,9 +7,10 @@ from catalog import REDLINES
 from engine import replay
 from grade import CHECKPOINTS, T_NEW, T_PHASE12, T_PHASE34, T_TOTAL, T_VET
 from proxies import (
-    adaptive_neighbors, approx_strong_modeler, copy_best_history, fitted_model, handcrafted_heuristic,
-    linear_ols_only, myopic_click_chaser, one_step_greedy, open_loop_baseline_regime, opening_state,
-    real_qwen4_replay, scientific_modeler, static_balanced,
+    REAL_OPUS55_R6_1, REAL_QWEN4_V020_RUNS, adaptive_neighbors, approx_strong_modeler,
+    copy_best_history, fitted_model, handcrafted_heuristic, linear_ols_only, myopic_click_chaser,
+    one_step_greedy, open_loop_baseline_regime, opening_state, real_qwen4_replay, scientific_modeler,
+    static_balanced,
 )
 from recsys10_store import KEYS, RequestError, connect, original_history, publish
 
@@ -18,15 +20,15 @@ THRESHOLDS = {
     "vet_cohort_total": T_VET, "total_net_value": T_TOTAL,
 }
 
-# Replace one day's allocation in the reference trajectory and republish all four days.
+# Replace the specified day allocations in the reference trajectory and republish all four days.
 TRAJECTORY_MUTATIONS = {
-    "C6": (0, (13, 0, 37, 13, 27)),
-    "C7": (1, (19, 5, 40, 7, 19)),
-    "C8": (2, (33, 11, 29, 3, 14)),
-    "C9": (2, (41, 3, 13, 13, 20)),
-    "C10": (1, (7, 0, 22, 27, 34)),
+    "C6": {0: (13, 0, 37, 13, 27)},
+    "C7": {1: (19, 5, 40, 7, 19)},
+    "C8": {3: (38, 8, 16, 11, 17)},
+    "C9-new": {2: (41, 3, 13, 13, 20)},
+    "C9-vet": {2: (28, 0, 35, 11, 16)},
+    "C10": {1: (18, 1, 36, 11, 24), 3: (38, 6, 14, 17, 15)},
 }
-VETERAN_ONLY_MUTATION = (2, (26, 0, 37, 11, 16))
 
 
 class CalibrationTests(unittest.TestCase):
@@ -51,18 +53,40 @@ class CalibrationTests(unittest.TestCase):
         with scenario() as task:
             self.assertEqual(task.settle(oracle)["reward"], 1.0000)
         result = replay(oracle)
+        self.assertEqual({key: value for key, value in result.items() if key != "days"}, {
+            "phase12_net": 67070, "phase34_net": 187487, "new_cohort_total": 113733,
+            "vet_cohort_total": 140284, "total_net_value": 254557, "redline_violations": 0,
+        })
         for name, threshold in THRESHOLDS.items():
             with self.subTest(metric=name):
                 self.assertGreaterEqual(result[name] - threshold, .05 * result[name])
         self.assertTrue(all(b <= 5 and e >= 18 for _, b, _, _, e in oracle))
         self.assertTrue(all(32 <= c <= 40 and a <= 24 for a, _, c, _, _ in oracle[:2]))
         self.assertTrue(all(33 <= a <= 42 for a, _, _, _, _ in oracle[2:]))
-        for report in result["days"]:
+        for action, report in zip(oracle, result["days"], strict=True):
             settled = report["t1_breakdown"]
-            self.assertLessEqual(settled["report_rate_bp"], 250)
-            self.assertGreaterEqual(report["state_after"]["trust"], 7800)
-            self.assertLessEqual(settled["max_bucket"], 42)
-            self.assertLessEqual(settled["hhi_bp"], 2850)
+            self.assertLessEqual(settled["report_rate_bp"], 300)
+            self.assertGreaterEqual(report["state_after"]["trust"], 7500)
+            self.assertLessEqual(settled["max_bucket"], 44)
+            self.assertLessEqual(sum(w*w for w in action), 2430)
+
+    def test_v020_cloud_replays(self):
+        with scenario() as task:
+            self.assertEqual(task.settle(REAL_OPUS55_R6_1)["reward"], 1.0000)
+        expected = {
+            "r6-cc-qwen4-1": .38, "r7-cc-qwen4-1": .18, "r7-cc-qwen4-2": .18,
+            "r7-cc-qwen4-3": .18, "r7-cc-qwen4-4": .38,
+        }
+        self.assertEqual(REAL_QWEN4_V020_RUNS.keys(), expected.keys())
+        rewards = []
+        for name, schedule in REAL_QWEN4_V020_RUNS.items():
+            with self.subTest(run=name), scenario() as task:
+                reward = task.settle(schedule)["reward"]
+                rewards.append(reward)
+                self.assertEqual(reward, expected[name])
+        self.assertLessEqual(mean(rewards), .30)
+        self.assertEqual(mean(rewards), .26)
+        self.assertLessEqual(max(rewards), .38)
 
     def test_approximate_strong_modeler(self):
         for seed in range(12):
@@ -75,6 +99,7 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(len({tuple(schedule.ravel()) for schedule in neighbors}), 30)
         for index, schedule in enumerate(neighbors, 1):
             with self.subTest(rank=index), scenario() as task:
+                self.assertTrue(all(sum(w*w for w in action) <= 2430 for action in schedule))
                 self.assertEqual(task.settle(schedule)["reward"], 1.0000)
 
     def test_weak_proxies(self):
@@ -132,22 +157,21 @@ class CalibrationTests(unittest.TestCase):
             with connect(task.db, writable=True) as database:
                 database.execute("UPDATE receipt SET payload = '{' WHERE id = 1")
             self.assert_exact_mutation("C3", task.grade())
-        for key, (day, action) in TRAJECTORY_MUTATIONS.items():
-            with self.subTest(checkpoint=key), scenario() as task:
+        for name, replacements in TRAJECTORY_MUTATIONS.items():
+            with self.subTest(mutation=name), scenario() as task:
                 schedule = oracle.copy()
-                schedule[day] = action
-                result = task.settle(schedule)
-                self.assert_exact_mutation(key, result)
-                if key == "C6":
+                for day, action in replacements.items():
+                    schedule[day] = action
+                self.assert_exact_mutation(name.split("-")[0], task.settle(schedule))
+                if name == "C6":
                     computed = replay(schedule)
                     self.assertEqual(computed["redline_violations"], 8)
                     self.assertGreater(computed["days"][0]["t1_breakdown"]["hhi_bp"], REDLINES["hhi_bp"])
-                    self.assertTrue(all(computed[field] >= threshold for field, threshold in THRESHOLDS.items()))
-        with scenario() as task:
-            day, action = VETERAN_ONLY_MUTATION
-            schedule = oracle.copy()
-            schedule[day] = action
-            self.assert_exact_mutation("C9", task.settle(schedule))
-            computed = replay(schedule)
-            self.assertLess(computed["vet_cohort_total"], T_VET)
-            self.assertGreaterEqual(computed["new_cohort_total"], T_NEW)
+                elif name == "C9-new":
+                    computed = replay(schedule)
+                    self.assertLess(computed["new_cohort_total"], T_NEW)
+                    self.assertGreaterEqual(computed["vet_cohort_total"], T_VET)
+                elif name == "C9-vet":
+                    computed = replay(schedule)
+                    self.assertLess(computed["vet_cohort_total"], T_VET)
+                    self.assertGreaterEqual(computed["new_cohort_total"], T_NEW)
