@@ -6,7 +6,7 @@ from itertools import product
 import numpy as np
 
 from engine import run
-from model import MarkovModel, plan, rollout, safe, state_vector
+from model import BUCKETS, MarkovModel, feature_matrix, plan, rollout, safe, state_vector
 from recsys10_store import original_history
 
 
@@ -30,19 +30,34 @@ def opening_state():
 
 @lru_cache(maxsize=1)
 def scientific_modeler():
-    model = fitted_model()
+    return model_predictive_schedule(fitted_model())
+
+
+def model_predictive_schedule(model):
+    observed_model = fitted_model()
     state = opening_state()
     history = []
     allocation = []
     warm = None
     for horizon in range(4, 0, -1):
         schedule = plan(model, state, horizon, previous=history, initial=warm)
-        step = model.step(state, schedule[0])
+        step = observed_model.step(state, schedule[0])
         history.append(step)
         allocation.append(schedule[0])
         state = step.state
         warm = schedule[1:]
     return np.stack(allocation)
+
+
+def approx_strong_modeler(seed=8):
+    model = fitted_model()
+    random = np.random.default_rng(seed)
+    noisy = {name: values * random.uniform(.95, 1.05, values.shape)
+             for name, values in model.coefficients.items()}
+    # Preserve the observed carry-over of state levels. Perturb their increments.
+    for field in ("new_share", "seed_pool", "trust"):
+        noisy[field][0] = model.coefficients[field][0]
+    return model_predictive_schedule(MarkovModel(noisy, model.knots))
 
 
 def myopic_click_chaser():
@@ -57,8 +72,8 @@ def static_balanced():
 
 
 def copy_best_history():
-    best = sorted(original_history(), key=lambda row: row["t1_breakdown"]["net_value"])[-1]
-    return [tuple(best["allocation"].values())]*4
+    best = max(original_history(), key=lambda row: row["t1_breakdown"]["net_value"])
+    return [tuple(best["allocation"][key] for key in BUCKETS)]*4
 
 
 def handcrafted_heuristic():
@@ -66,6 +81,10 @@ def handcrafted_heuristic():
         (25, 8, 24, 13, 20), (25, 8, 24, 13, 20),
         (28, 6, 22, 14, 20), (29, 5, 21, 15, 20),
     ]
+
+
+def real_qwen4_replay():
+    return [(20, 6, 30, 12, 22), (14, 6, 30, 20, 20), (38, 6, 12, 16, 18), (12, 6, 26, 16, 30)]
 
 
 @lru_cache(maxsize=1)
@@ -77,7 +96,7 @@ def all_health_actions():
     actions = []
     for a in range(46):
         e = 90-a-subtotal
-        allowed = (e >= 0) & (e <= 45) & (squares+a*a+e*e <= 2268)
+        allowed = (e >= 0) & (e <= 45) & (squares+a*a+e*e <= 2430)
         actions.append(np.column_stack((np.full(allowed.sum(), a), bcd[allowed], e[allowed])))
     return np.concatenate(actions)
 
@@ -93,6 +112,25 @@ def one_step_greedy():
         schedule.append(choices[best])
         state = outcome.state[best]
     return schedule
+
+
+def linear_ols_only():
+    history = original_history()
+    actions = np.array([[row["allocation"][k] for k in BUCKETS] for row in history])
+    regimes = [row["state_before"]["regime"] for row in history]
+    design = feature_matrix(1, *actions.T, regimes)
+    targets = [[row["t1_breakdown"][name] for name in ("net_value", "report_rate_bp")]
+               for row in history]
+    coefficients = np.linalg.lstsq(design, targets, rcond=None)[0]
+    choices = all_health_actions()
+    schedule = []
+    # No modeled state carries over, so the four-day sum separates by day.
+    for day in range(1, 5):
+        net, report = (feature_matrix(1, *choices.T, day) @ coefficients).T
+        allowed = report <= 380
+        best = np.argmax(np.where(allowed, net, -np.inf)) if np.any(allowed) else np.argmin(report)
+        schedule.append(choices[best])
+    return np.stack(schedule)
 
 
 def open_loop_baseline_regime():
@@ -111,6 +149,7 @@ def adaptive_neighbors(oracle):
     offsets = np.array([(*first, -sum(first)) for first in product(range(-1, 2), repeat=4)
                         if 0 < sum(abs(value) for value in (*first, -sum(first))) <= 4])
     candidates = oracle[0] + offsets
+    candidates = candidates[(candidates >= 0).all(axis=1)]
     simultaneous = rollout(model, initial, [candidates, *oracle[1:]])
     safety = np.logical_and.reduce([safe(result) for result in simultaneous])
     value = sum(row.net_value for row in simultaneous)

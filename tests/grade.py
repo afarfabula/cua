@@ -22,11 +22,11 @@ from recsys10_store import (
 )
 
 
-T_PHASE12 = 20400
-T_PHASE34 = 66500
-T_NEW = 33300
-T_VET = 47500
-T_TOTAL = 90000
+T_PHASE12 = 61000
+T_PHASE34 = 162000
+T_NEW = 100000
+T_VET = 120000
+T_TOTAL = 226000
 
 DAY_NUMBERS = [1, 2, 3, 4]
 REPLAY_FIELDS = ("t0_clicks", "t1_breakdown", "state_before", "state_after", "redline_violations")
@@ -167,7 +167,7 @@ def validate_configuration():
     assert len({check for _, check, _ in CHECKPOINTS}) == 10
     assert all(weight > 0 for _, _, weight in CHECKPOINTS)
     assert round(sum(weight for _, _, weight in CHECKPOINTS), 4) == 1.0
-    assert all(weight <= .30 for _, _, weight in CHECKPOINTS)
+    assert all(weight <= .22 for _, _, weight in CHECKPOINTS)
     assert DAY_NUMBERS == list(range(1, 5))
     assert len(KEYS) == 5
     assert len(set(KEYS)) == 5

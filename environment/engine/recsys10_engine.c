@@ -49,8 +49,8 @@ static Day settle(State before, const Number w[BUCKETS])
     const Number b_over = square(excess(b, 8));
     const Number d_over = square(excess(d, 16));
     const Number pipeline = before.seed_pool * a / 100;
-    const Number viral_pipeline = viral * (excess(before.seed_pool, 1600) * a / 100
-                                          + excess(before.new_share, 3500) / 2);
+    const Number new_aff = -35*a - 110*b + 125*c + 25*d + 55*e;
+    const Number vet_aff = 95*a - 135*b - 55*c - 20*d + 55*e;
     Number squares = 0;
     Number load = 0;
     Day day = {0};
@@ -64,33 +64,32 @@ static Day settle(State before, const Number w[BUCKETS])
         if (bucket == D) fatigue += 10 * late * d_over;
         day.after.fatigue[bucket] = clamp(fatigue, 0, 10000);
     }
-    load /= 150;
+    load /= 100;
+    day.hhi = (squares*10000 + 4050) / 8100;
     day.clicks = 11700 - 6*a + 60*b - 16*c + 33*d;
-    day.report_rate = 98 + 2*b + d + (1 + viral)*b_over + (1 + 2*late)*d_over
+    day.report_rate = 90 + 2*b + d + (1 + viral)*b_over + (1 + 2*late)*d_over
                       + b*d/10 + before.fatigue[D]/150 - e;
-    day.engage = 2660 + a + 14*b - 5*c + 10*d + 18*clamp(d, 0, 16)
-                 + 2*closing*(before.trust/25);
-    day.imbalance = 300 + (squares - 1620)/2 + 6*square(excess(19, e)) + load;
-    day.new_net = 3400 - 31*a - 57*b + 16*c + 8*d
-                  + (2 + 5*late + 3*closing)*pipeline + 12*viral_pipeline
-                  + 3*(before.new_share*(90+c-a)/1000) - 2*load - 2*day.report_rate;
-    day.vet_net = 3600 + 6*a - 89*b - 37*c - 15*d
-                  + (2 + 8*late + 4*closing)*pipeline + 13*viral_pipeline + 15*late*a
-                  + 3*((10000-before.new_share)*(90+a-c)/1000) - 3*day.report_rate;
+    day.engage = 2600 + 2*a + 16*b - 4*c + 10*d + 16*clamp(d, 0, 16)
+                 + closing*(before.trust/20);
+    day.imbalance = 200 + (day.hhi - 2000)/2 + 5*square(excess(18, e)) + load;
+    day.new_net = 3400 + before.new_share*new_aff/1000
+                  + (2 + 2*viral + 9*late + closing)*pipeline - load - 2*day.report_rate;
+    day.vet_net = 3600 + (10000-before.new_share)*vet_aff/1000
+                  + (2 + 2*viral + 12*late + closing)*pipeline + late*(500*a - 35*d)
+                  - load - 3*day.report_rate;
     day.report_penalty = 5 * day.report_rate;
     day.retention = day.new_net + day.vet_net + day.report_penalty;
     day.net = day.engage + day.retention - day.report_penalty - day.imbalance;
-    day.hhi = (squares*10000 + 4050) / 8100;
     day.after.new_share = clamp(before.new_share - 160 - 13*a - 4*b + 19*c + 600*viral,
                                 1000, 6500);
-    day.after.seed_pool = clamp(before.seed_pool - 100 - (38 + 10*late)*a + (63 + 23*viral)*c,
+    day.after.seed_pool = clamp(before.seed_pool - 100 - (35 + 10*late)*a + (65 + 25*viral)*c,
                                 0, 5000);
     day.after.trust = clamp(before.trust + 150 + 3*e - day.report_rate, 0, 10000);
     day.after.regime = clamp(before.regime + 1, 1, 4);
     if (day.report_rate > 380) day.violations |= REPORT_REDLINE;
     if (day.after.trust < 7000) day.violations |= TRUST_REDLINE;
     if (day.max_bucket > 45) day.violations |= BUCKET_REDLINE;
-    if (squares > 2268) day.violations |= HHI_REDLINE;
+    if (squares > 2430) day.violations |= HHI_REDLINE;
     return day;
 }
 

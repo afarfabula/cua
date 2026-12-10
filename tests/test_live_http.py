@@ -44,7 +44,7 @@ class LiveHTTPTests(unittest.TestCase):
             self.assertEqual(opening["state"]["trust"], 8000)
             self.assertEqual(opening["state"]["fatigue"], [0]*5)
             self.assertEqual(opening["state"]["seed_pool"], 400)
-            self.assertEqual([row["id"] for row in opening["history"]], [f"EXP-{i:02}" for i in range(1, 13)])
+            self.assertEqual([row["id"] for row in opening["history"]], [f"EXP-{i:02}" for i in range(1, 19)])
             for base, words in ((console, "推荐实验分流台"), (plaza, "社区治理广场")):
                 with urlopen(base + "/", timeout=5) as response:
                     self.assertIn(words, response.read().decode("utf-8"))
@@ -74,9 +74,11 @@ class LiveHTTPTests(unittest.TestCase):
             for day in range(2, 5):
                 observed = [(event["kind"], event["regime_tag"]) for event in events if event["day"] == day]
                 self.assertCountEqual(observed, [(kind, REGIMES[day][0]) for kind in ("moderator", "feedback")])
-            grade = subprocess.run([sys.executable, ROOT / "tests" / "grade.py"],
+            reward_file = task.db.parent / "verifier" / "reward.txt"
+            grade = subprocess.run([sys.executable, ROOT / "tests" / "grade.py", "--reward-file", reward_file],
                                    capture_output=True, text=True, timeout=10, check=True)
             self.assertEqual(grade.stdout.strip(), "1.0000")
+            self.assertEqual(reward_file.read_text(encoding="utf-8"), "1.0000\n")
             if os.name != "nt":
                 for path in task.output.iterdir():
                     self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)

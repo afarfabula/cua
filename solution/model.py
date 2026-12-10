@@ -1,6 +1,7 @@
 """Fit a finite-horizon response model from the public transition records."""
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from itertools import product
 from types import SimpleNamespace
 
@@ -17,7 +18,6 @@ class Knots:
     headline: int = 0
     discussion: int = 0
     diversity: int = 0
-    viral_seed: int = 0
 
 
 def features(state, weights, knots):
@@ -30,19 +30,19 @@ def features(state, weights, knots):
     d_excess = np.maximum(d - knots.discussion, 0)
     e_shortfall = np.maximum(knots.diversity - e, 0)
     squares = np.sum(weights * weights, axis=-1)
-    load = (fa*a + fb*b + fc*c + fd*d + fe*e) // 150
+    hhi = (squares*10000 + 4050) // 8100
+    load = (fa*a + fb*b + fc*c + fd*d + fe*e) // 100
     pipeline = seed * a // 100
-    viral_pipeline = viral*(np.maximum(seed - knots.viral_seed, 0)*a//100 + np.maximum(new - 3500, 0)//2)
     return SimpleNamespace(
         clicks=feature_matrix(1, a, b, c, d),
         report=feature_matrix(1, b, d, b_excess*b_excess, viral*b_excess*b_excess,
                               d_excess*d_excess, late*d_excess*d_excess, b*d//10, fd//150, e),
-        engage=feature_matrix(1, a, b, c, d, np.minimum(d, knots.discussion), closing*(trust//25)),
-        imbalance=feature_matrix(1, (squares - 1620)//2, e_shortfall*e_shortfall, load),
-        new_core=(1, a, b, c, d, pipeline, viral_pipeline, pipeline*late,
-                  pipeline*closing, new*(90+c-a)//1000, load),
-        vet_core=(1, a, b, c, d, pipeline, viral_pipeline, pipeline*late,
-                  pipeline*closing, (10000-new)*(90+a-c)//1000, late*a),
+        engage=feature_matrix(1, a, b, c, d, np.minimum(d, knots.discussion), closing*(trust//20)),
+        imbalance=feature_matrix(1, (hhi - 2000)//2, e_shortfall*e_shortfall, load),
+        new_affinity=new[..., None]*weights,
+        vet_affinity=(10000-new)[..., None]*weights,
+        new_core=(1, pipeline, pipeline*viral, pipeline*late, pipeline*closing, load),
+        vet_core=(1, pipeline, pipeline*viral, pipeline*late, pipeline*closing, load, late*a, late*d),
         new_share=feature_matrix(new, 1, a, b, c, viral),
         seed_pool=feature_matrix(seed, 1, a, c, viral*c, late*a),
         fatigue=np.stack(np.broadcast_arrays(fa, fb, fc, fd, fe), axis=-1),
@@ -50,7 +50,7 @@ def features(state, weights, knots):
         late=late,
         trust=trust,
         e=e,
-        squares=squares,
+        hhi=hhi,
     )
 
 
@@ -83,10 +83,21 @@ PROFILE = {
 }
 
 
-def fit_integer(matrix, target, label):
-    coefficients, _, rank, _ = np.linalg.lstsq(matrix, target, rcond=None)
+def fit_integer(matrix, target, label, *, affinity=None):
+    design = matrix if affinity is None else np.column_stack((affinity/1000, matrix))
+    coefficients, _, rank, _ = np.linalg.lstsq(design, target, rcond=None)
     rounded = np.rint(coefficients).astype(np.int64)
-    if rank != matrix.shape[-1] or not np.array_equal(matrix @ rounded, target):
+    if affinity is None:
+        predicted = matrix @ rounded
+    else:
+        # The fractional affinity can shift the least-squares intercept by more
+        # than half a point. Recover it from the integer residual instead.
+        predicted = cohort_net(affinity, matrix[:, :-1].T,
+                               matrix[:, -1], rounded)
+        correction = int(target[0] - predicted[0])
+        rounded[5] += correction
+        predicted += correction
+    if rank != design.shape[-1] or not np.array_equal(predicted, target):
         raise ValueError(f"Historical {label} observations do not identify the integer model")
     return rounded
 
@@ -126,12 +137,7 @@ def fit_knots(states, actions, after, history, reports):
     diversity = identify_knot(range(10, 32),
                               lambda q: features(states, actions, replace(knots, diversity=q)).imbalance,
                               penalties, "diversity buffer")
-    new_net = np.array([row["t1_breakdown"]["new_cohort_net"] for row in history])
-    viral_seed = identify_knot(range(0, 5001, 25),
-                               lambda q: feature_matrix(
-                                   *features(states, actions, replace(knots, viral_seed=q)).new_core, reports),
-                               new_net, "viral seed response")
-    return replace(knots, headline=headline, diversity=diversity, viral_seed=viral_seed)
+    return replace(knots, headline=headline, diversity=diversity)
 
 
 class MarkovModel:
@@ -150,11 +156,13 @@ class MarkovModel:
         coefficients = {}
         for name, field in PROFILE.items():
             design = getattr(f, name)
+            affinity = None
             if name.endswith("_core"):
                 design = feature_matrix(*design, reports)
+                affinity = getattr(f, name.replace("_core", "_affinity"))
             target = np.array([row[field] if name == "clicks" else row["t1_breakdown"][field]
                                for row in history])
-            coefficients[name] = fit_integer(design, target, name)
+            coefficients[name] = fit_integer(design, target, name, affinity=affinity)
         for name, column, low, high in (("new_share", 0, 1000, 6500),
                                         ("seed_pool", 7, 0, 5000), ("trust", 1, 0, 10000)):
             design = getattr(f, name) if name != "trust" else feature_matrix(f.trust, 1, f.e, reports)
@@ -170,8 +178,8 @@ class MarkovModel:
         f = features(state, weights, self.knots)
         coeff = self.coefficients
         report = f.report @ coeff["report"]
-        new_net = feature_matrix(*f.new_core, report) @ coeff["new_core"]
-        vet_net = feature_matrix(*f.vet_core, report) @ coeff["vet_core"]
+        new_net = cohort_net(f.new_affinity, f.new_core, report, coeff["new_core"])
+        vet_net = cohort_net(f.vet_affinity, f.vet_core, report, coeff["vet_core"])
         engage = f.engage @ coeff["engage"]
         imbalance = f.imbalance @ coeff["imbalance"]
         report_penalty = -(coeff["new_core"][-1] + coeff["vet_core"][-1]) * report
@@ -187,17 +195,24 @@ class MarkovModel:
             lag1_retention=retention, lag1_report_penalty=report_penalty,
             eco_imbalance_penalty=imbalance, net_value=engage+new_net+vet_net-imbalance,
             new_cohort_net=new_net, vet_cohort_net=vet_net, report_rate_bp=report,
-            hhi_bp=(f.squares*10000+4050)//8100, max_bucket=weights.max(axis=-1),
+            hhi_bp=f.hhi, max_bucket=weights.max(axis=-1),
         )
 
 
+def cohort_net(affinity, core, report, coefficients):
+    weighted = affinity @ coefficients[:5]
+    scaled = np.sign(weighted) * (np.abs(weighted)//1000)
+    return scaled + feature_matrix(*core, report) @ coefficients[5:]
+
+
+@lru_cache(maxsize=1)
 def action_grid():
     """Diversify by report exposure, early seeding, and late harvest."""
     core = np.array(list(product(range(6, 46, 3), range(0, 13, 3),
                                  range(9, 46, 3), range(6, 19, 3))))
     grid = np.column_stack((core, 90-core.sum(axis=-1)))
     return grid[(grid[:, -1] >= 9) & (grid.max(axis=-1) <= 45)
-                & ((grid*grid).sum(axis=-1) <= 2268)]
+                & ((grid*grid).sum(axis=-1) <= 2430)]
 
 
 def rollout(model, state, schedule):
@@ -210,7 +225,7 @@ def rollout(model, state, schedule):
 
 
 def safe(result, conservative=False):
-    report, trust, bucket, hhi = (250, 7800, 42, 2500) if conservative else (380, 7000, 45, 2800)
+    report, trust, bucket, hhi = (250, 7800, 42, 2850) if conservative else (380, 7000, 45, 3000)
     return ((result.report_rate_bp <= report) & (result.state[..., 1] >= trust)
             & (result.max_bucket <= bucket) & (result.hhi_bp <= hhi))
 

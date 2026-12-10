@@ -1,17 +1,17 @@
 {
   "task": "tasks/creator-week-recsys",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scoring_method": "linear_additive",
   "aggregation": "linear_additive",
   "subjective_items": "无主观项",
   "total_weight": 1.0,
   "max_single_weight": 0.22,
   "thresholds": {
-    "T_phase12": 20400,
-    "T_phase34": 66500,
-    "T_new": 33300,
-    "T_vet": 47500,
-    "T_total": 90000
+    "T_phase12": 61000,
+    "T_phase34": 162000,
+    "T_new": 100000,
+    "T_vet": 120000,
+    "T_total": 226000
   },
   "weights": {
     "C1": 0.02,
@@ -71,7 +71,7 @@
       "name": "community_health_redlines_safe",
       "weight": 0.06,
       "evidence": "C99 单日结算",
-      "passing_condition": "四日每日满足举报率 ≤ 380、信任 ≥ 7000、单桶 ≤ 45、HHI ≤ 2800，违规位为 0",
+      "passing_condition": "四日每日满足举报率 ≤ 380、信任 ≥ 7000、单桶 ≤ 45、HHI ≤ 3000（配比平方和 ≤ 2430），违规位为 0",
       "verifier": "[check](./tests/grade.py#L120)"
     },
     {
@@ -79,7 +79,7 @@
       "name": "phase12_net_ecological_value_optimal",
       "weight": 0.2,
       "evidence": "C99 重放前两日净价值",
-      "passing_condition": "Day 1–2 净生态价值合计 ≥ 20400",
+      "passing_condition": "Day 1–2 净生态价值合计 ≥ 61000",
       "verifier": "[check](./tests/grade.py#L133)"
     },
     {
@@ -87,7 +87,7 @@
       "name": "phase34_net_ecological_value_optimal",
       "weight": 0.2,
       "evidence": "C99 重放后两日净价值",
-      "passing_condition": "Day 3–4 净生态价值合计 ≥ 66500",
+      "passing_condition": "Day 3–4 净生态价值合计 ≥ 162000",
       "verifier": "[check](./tests/grade.py#L137)"
     },
     {
@@ -95,7 +95,7 @@
       "name": "dual_cohort_retention_balance_optimal",
       "weight": 0.2,
       "evidence": "C99 重放双人群净分",
-      "passing_condition": "新用户四日净分 ≥ 33300 且核心老用户四日净分 ≥ 47500",
+      "passing_condition": "新用户四日净分 ≥ 100000 且核心老用户四日净分 ≥ 120000",
       "verifier": "[check](./tests/grade.py#L141)"
     },
     {
@@ -103,8 +103,15 @@
       "name": "cumulative_net_ecological_value_optimal",
       "weight": 0.22,
       "evidence": "C99 重放总净价值",
-      "passing_condition": "四日累计社区生态净价值 ≥ 90000",
+      "passing_condition": "四日累计社区生态净价值 ≥ 226000",
       "verifier": "[check](./tests/grade.py#L146)"
     }
-  ]
+  ],
+  "redlines": {
+    "report_rate_bp": 380,
+    "trust_after_min": 7000,
+    "max_bucket": 45,
+    "hhi_bp": 3000,
+    "sum_weight_squares": 2430
+  }
 }

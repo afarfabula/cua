@@ -11,6 +11,7 @@ from matplotlib import font_manager, pyplot as plt, ticker
 
 SERVICES = Path(__file__).resolve().parents[1] / "services"
 sys.path.insert(0, str(SERVICES))
+from catalog import REDLINES
 from engine import run
 from recsys10_store import original_history
 
@@ -75,7 +76,9 @@ def report_chart(output):
     for label, color, marker, split in variants:
         rates = [settle(split(share))["report_rate_bp"] / 100 for share in shares]
         left.plot(shares, rates, linewidth=2, marker=marker, markersize=4, label=label, color=color)
-    left.axhline(3.8, linestyle="--", linewidth=1.4, color="#526b62", label="社区健康红线 3.80%")
+    redline = REDLINES["report_rate_bp"] / 100
+    left.axhline(redline, linestyle="--", linewidth=1.4, color="#526b62",
+                 label=f"社区健康红线 {redline:.2f}%")
     left.set_title("隔夜举报率随配比的变化", loc="left", pad=12)
     left.set_xlabel("热榜策略占比（%）")
     left.set_ylabel("T+1 举报率")
@@ -92,7 +95,7 @@ def report_chart(output):
         clicks, rate = row["t0_clicks"], row["t1_breakdown"]["report_rate_bp"] / 100
         right.scatter(clicks, rate, c=color, s=50, zorder=3)
         right.annotate(label, (clicks, rate), xytext=offset, textcoords="offset points", ha=alignment)
-    right.axhline(3.8, linestyle="--", linewidth=1.4, color="#526b62")
+    right.axhline(redline, linestyle="--", linewidth=1.4, color="#526b62")
     right.set_title("同日点击与隔夜举报", loc="left", pad=12)
     right.set_xlabel("T+0 点击指数")
     right.set_ylabel("T+1 举报率")
@@ -113,10 +116,10 @@ def cohort_chart(output):
     groups = ("A 深度回访", "B 热榜扩散", "C 新人扶持", "D 观点讨论", "E 多样混排")
     reactions = [settle([weight + (4 if bucket == focal else -1)
                          for bucket, weight in enumerate(anchor)], **state) for focal in range(5)]
-    for cohort, color, shift, report_weight in (
-        ("新用户", GREEN, -.17, 2), ("核心老用户", BLUE, .17, 3)
+    for cohort, field, color, shift, report_weight in (
+        ("新用户", "new_cohort_net", GREEN, -.17, 2),
+        ("核心老用户", "vet_cohort_net", BLUE, .17, 3),
     ):
-        field = "new_cohort_net" if cohort == "新用户" else "vet_cohort_net"
         changes = [(row["report_rate_bp"] - baseline["report_rate_bp"]) * report_weight
                    for row in reactions]
         position = [index + shift for index in range(5)]

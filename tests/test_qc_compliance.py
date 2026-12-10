@@ -8,7 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from support import ROOT, scenario
-from engine import InfraError
+from catalog import REDLINES
+from engine import InfraError, replay
 from grade import CHECKPOINTS, T_NEW, T_PHASE12, T_PHASE34, T_TOTAL, T_VET
 from proxies import scientific_modeler
 from recsys10_store import connect
@@ -20,9 +21,9 @@ FROZEN = {
     "task.toml": "9685788d5f7558389a8b571ec9ce324b558d424a0e8071bc245ed08f6fe7fafb",
     ".gitignore": "2d1ea78191777d3fbae54c430c0723d0cbe84e2168719bb0a4207767a721fa51",
     "environment/services/static/images/chart_report_peak.png":
-        "2429723488b63dc9b7fc8ed78de6e0ab3f08882ecd5a1ed51296c0a7e9dca435",
+        "02e951fd60615184ff9501ad803ff8298b6ec60bf2b3ef930cbd31463afdd7d9",
     "environment/services/static/images/chart_cohort_interest.png":
-        "3fb3bf0fa580009b733f9dcc5c14941b14bf245741e0a62800cc035f47ef0810",
+        "8b5fb02788fe5d13c0bb1e120ba20348abdf8d48d85954de8c564a670048004d",
 }
 
 
@@ -35,7 +36,7 @@ class ComplianceTests(unittest.TestCase):
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         metadata = {
             "task": "tasks/creator-week-recsys",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "scoring_method": "linear_additive",
             "aggregation": "linear_additive",
             "subjective_items": "无主观项",
@@ -47,6 +48,7 @@ class ComplianceTests(unittest.TestCase):
             "T_phase12": T_PHASE12, "T_phase34": T_PHASE34,
             "T_new": T_NEW, "T_vet": T_VET, "T_total": T_TOTAL,
         })
+        self.assertEqual(rubric["redlines"], REDLINES)
         expected_weights = [.02, .04, .02, .02, .02, .06, .20, .20, .20, .22]
         self.assertEqual(rubric["weights"], {k: w for (k, _, _), w in zip(CHECKPOINTS, expected_weights)})
         self.assertEqual([entry["weight"] for entry in rubric["checkpoints"]], expected_weights)
@@ -78,6 +80,21 @@ class ComplianceTests(unittest.TestCase):
                 "id": key, "name": check.__name__, "weight": weight,
                 "evidence": row[5], "passing_condition": row[6], "verifier": row[7],
             })
+
+    def test_hhi_boundary_matches_public_docs_and_settlement(self):
+        self.assertEqual(REDLINES["hhi_bp"], 3000)
+        self.assertEqual(REDLINES["sum_weight_squares"], 2430)
+        manual = (ROOT / "environment/workspace_init/README.md").read_text(encoding="utf-8")
+        self.assertIn("EXP-01 至 EXP-18", manual)
+        self.assertIn("`hhi_bp` | ≤ 3000", manual)
+        self.assertIn("`sum_weight_squares` ≤ 2430", manual)
+        for action, expected_hhi, violations in (
+            ((32, 0, 14, 11, 33), 3000, 0),
+            ((13, 0, 37, 13, 27), 3007, 8),
+        ):
+            result = replay([action])["days"][0]
+            self.assertEqual(result["t1_breakdown"]["hhi_bp"], expected_hhi)
+            self.assertEqual(result["redline_violations"], violations)
 
     def test_score_is_independent_and_linear(self):
         source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8")
