@@ -1,0 +1,196 @@
+{
+    "id": "079bd2e8-01f2-47a2-b0ac-9a46f89f39fc",
+    "task_name": "tasks/creator-week-recsys",
+    "trial_name": "4728_237908_instance__DrbzYZG",
+    "trial_uri": "file:///tmp/shared/rollout_result/2026-12-09__12-53-41/4728_237908_instance__DrbzYZG",
+    "task_id": {
+        "path": "4728_237908_instance"
+    },
+    "source": null,
+    "task_checksum": "5aca4f440005a619a87ddd4c94b66cfa297dd1a50cb243a2ac6d4df81aec434f",
+    "config": {
+        "task": {
+            "path": "4728_237908_instance",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "4728_237908_instance__DrbzYZG",
+        "trials_dir": "/tmp/shared/rollout_result/2026-12-09__12-53-41",
+        "install_only": false,
+        "enable_dynamic_instructions": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": 1.0,
+        "verifier_timeout_multiplier": 5.0,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "claude-code-enterprise",
+            "import_path": null,
+            "model_name": "qwen4-max",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": 28800.0,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "override_network_mode": null,
+            "extra_allowed_hosts": [],
+            "extra_denied_hosts": [],
+            "extra_allowed_ips": [],
+            "extra_allowed_ports": [],
+            "extra_allowed_endpoints": [],
+            "extra_allowed_host_gateway_ports": [],
+            "kwargs": {
+                "max_turns": 400,
+                "version": "2.1.296",
+                "reasoning_effort": "xhigh",
+                "context_1m": true,
+                "bench_type": "gui",
+                "allowed_tools": "computer-use-mcp,playwright",
+                "disallowed_tools": "WebFetch,WebSearch"
+            },
+            "env": {
+                "HARBOR_NPM_REGISTRY_URL": "http://172.17.0.1:14873",
+                "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
+                "CLAUDE_ENABLE_STREAM_WATCHDOG": "0",
+                "API_FORCE_IDLE_TIMEOUT": "0",
+                "CLAUDE_ENABLE_BYTE_WATCHDOG": "0",
+                "CLAUDE_CODE_RETRY_WATCHDOG": "1",
+                "API_TIMEOUT_MS": "3300000",
+                "CLAUDE_STREAM_IDLE_TIMEOUT_MS": "1800000",
+                "DISABLE_GROWTHBOOK": "1",
+                "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
+                "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
+                "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "2",
+                "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "750000",
+                "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "****",
+                "DISABLE_COMPACT": "0",
+                "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "****",
+                "MAX_TOKENS_LIMIT": "****",
+                "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING": "1",
+                "JUDGE_MODEL": "azure.gpt-5.6-sol-judge",
+                "JUDGE_BASE_URL": "http://172.17.0.1:4000/v1",
+                "JUDGE_API_KEY": "${JUDGE_API_KEY}",
+                "JUDGE_TIMEOUT": "27060",
+                "JUDGE_MAX_RETRIES": "1",
+                "JUDGE_VIA_PROXY": "true",
+                "SCREEN_WIDTH": "1920",
+                "SCREEN_HEIGHT": "1088",
+                "COMPUTER_USE_RES_TIER": "high",
+                "CAPSOLVER_API_KEY": "CAP-****859",
+                "PROXY_USER": "brd-customer-hl_0c4f2698-zone-qwen_test",
+                "PROXY_PASS": "l1bbtxx5z3ih",
+                "BRIGHTDATA_WSS_ENDPOINT": "wss://brd-customer-hl_8bb0d2f9-zone-tongyi888:weaa1ip1xpj0@brd.superproxy.io:9222",
+                "MCP_TOOL_ALLOWLIST": "*",
+                "MCP_PRESS_KEY_ALLOWLIST": "****",
+                "CU_ACTION_ALLOWLIST": "*",
+                "CU_KEY_ALLOWLIST": "****"
+            },
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/var/lib/dependency",
+                    "target": "/var/lib/dependency",
+                    "read_only": true,
+                    "bind": {
+                        "create_host_path": false
+                    }
+                }
+            ],
+            "extra_docker_compose": [],
+            "env": {},
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "pre_bootstrap": {
+            "commands": [],
+            "env": {},
+            "user": null,
+            "cwd": null,
+            "timeout_sec": null,
+            "continue_on_error": null
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "env": {
+                "JUDGE_MODEL": "azure.gpt-5.6-sol-judge",
+                "JUDGE_BASE_URL": "http://172.17.0.1:4000/v1",
+                "JUDGE_API_KEY": "${JUDGE_API_KEY}",
+                "JUDGE_TIMEOUT": "27060",
+                "JUDGE_MAX_RETRIES": "1",
+                "JUDGE_VIA_PROXY": "true"
+            },
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "b32d5961-62cd-4bc2-a214-5b15f63eb90c"
+    },
+    "agent_info": {
+        "name": "claude-code-enterprise",
+        "version": "2.1.296",
+        "model_info": {
+            "name": "qwen4-max",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 2366901,
+        "n_cache_tokens": 2207910,
+        "n_output_tokens": 92677,
+        "cost_usd": 4.4127775,
+        "rollout_details": null,
+        "metadata": {
+            "internal_error_type": null
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.18
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-12-09T12:53:41.449230Z",
+    "finished_at": "2026-12-09T13:05:24.499516Z",
+    "environment_setup": {
+        "started_at": "2026-12-09T12:53:41.610140Z",
+        "finished_at": "2026-12-09T12:54:02.311245Z"
+    },
+    "pre_bootstrap": null,
+    "agent_setup": {
+        "started_at": "2026-12-09T12:54:02.311318Z",
+        "finished_at": "2026-12-09T12:54:03.887992Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-09T12:54:03.888093Z",
+        "finished_at": "2026-12-09T13:05:09.813392Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-09T13:05:10.892803Z",
+        "finished_at": "2026-12-09T13:05:13.694329Z"
+    },
+    "step_results": null
+}
