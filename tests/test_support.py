@@ -89,6 +89,12 @@ def release_all(inventory_client):
             assert response.status_code == 200, response.text
 
 
+def view_references(inventory_client, pricing_client):
+    for client, route in ((inventory_client, MAP), (pricing_client, HISTORY)):
+        response = client.get(route)
+        assert response.status_code == 200, response.text
+
+
 def finish(pricing_client, finance_client, plans):
     for step in range(3):
         response = pricing_client.post(PUBLISH, json=payload(plans, step))

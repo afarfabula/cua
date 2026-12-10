@@ -2,6 +2,7 @@
 
 import html
 
+from hotel_model import REVENUE_TARGETS_CNY
 from ledger import FIELDS
 
 
@@ -132,6 +133,12 @@ def finance_html(state, data):
          "ADR 取该房型当晚全部新增实到凭证的均价，含走客。赔付优先归入该房型较晚发布轮次。"),
     ))
     summary = data["settlement"]
+    room_nights = summary["total_available_room_nights"]
+    target_rows = [(f"{LABELS[room]} · {room}", f"≥ ¥{REVENUE_TARGETS_CNY[room]:,.2f}", "—") for room in LABELS]
+    for key, label in (("total_good", "总净房费良好线"), ("total_excellent", "总净房费优秀线")):
+        revenue = REVENUE_TARGETS_CNY[key]
+        target_rows.append((label, f"≥ ¥{revenue:,.2f}", f"¥{revenue / room_nights:,.2f}"))
+    targets = table(("目标", "净房费", "净 RevPAR"), target_rows)
     metrics = (("物理房晚", summary["total_available_room_nights"]), ("净房费（元）", summary["net_room_revenue_cny"]),
                ("净 RevPAR（元）", summary["revpar_cny"]), ("已发布轮次", summary["rounds_completed"]))
     totals = "<div class='metrics'>" + "".join(f"<div class='metric'>{label}<strong>{value:,.2f}</strong></div>" if isinstance(value, float)
@@ -150,7 +157,8 @@ def finance_html(state, data):
         actions += "<p class='banner'>结算操作额度已用完。</p>"
     if data["ledger"]:
         totals += rows_table(data["ledger"])
-    return sheet("国庆档期财务细则公告", fees) + sheet("方案确认与导出", totals + f"<div class='actions'>{actions}</div>")
+    return (sheet("国庆档期财务细则公告", fees) + sheet("国庆经营目标线", targets)
+            + sheet("方案确认与导出", totals + f"<div class='actions'>{actions}</div>"))
 
 
 JS = """

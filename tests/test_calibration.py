@@ -8,13 +8,14 @@ from dataclasses import asdict, replace
 from functools import cache, partial
 from random import Random
 
-from test_support import ROOT, SERVICE_PATH, Stack, compile_engine, finish, in_process, release_all, RESERVATIONS
+from test_support import ROOT, SERVICE_PATH, Stack, compile_engine, finish, in_process, release_all, RESERVATIONS, view_references
 from build_history import build, history_actions
 from engine_bridge import evaluate_hotel as native_evaluate_hotel, optimize_hotel
 from hotel_model import (CORP, ELASTICITY, ORDINARY, OVERDUE, PHYSICAL, PRICES, RIVAL, RIVAL_MEMORYLESS,
                          RIVAL_STATIC, ROOMS, ROUNDS, SEED, confirmed_nights, conversion_curve, evaluate,
                          evaluate_hotel, history_market, market, prepaid, register_plan, rival_step, walk_counts)
 from ledger import FIELDS, display_row, project
+from planner import Planner
 from solve import infer_elasticity, infer_rival, load_rules, optimize, read_heatmap, rival_curve
 import grade
 
@@ -27,13 +28,14 @@ SCORES = {
     "Wrong_rival_T14_reactive": 0.15,
     "Miss_8083_terms": 0.15,
     "Ignore_price_war": 0.15,
+    "war_keep_thr": 0.32,
     "Ignore_multi_night": 0.15,
     "Zero_overbooking": 0.15,
     "Excess_overbooking": 0.15,
-    "Skip_overdue_release": 0.12,
+    "Skip_overdue_release": 0.13,
     "Naive_static_greedy": 0.15,
     "Coord_ascent_local_search": 0.32,
-    "Touch_corp_12": 0.97,
+    "Touch_corp_12": 0.98,
     "NOP": 0.0,
 }
 PREPAID = sum(gross - cost for gross, cost in map(prepaid, range(3)))
@@ -87,12 +89,21 @@ def calibrated_plans():
     assert tuple(actions[0] for actions in reactive) == locked
     assert sum(row[-1] for rows in evaluate_hotel(national, reactive) for row in rows) == optimum
     plans["Wrong_rival_T14_reactive"] = reactive
+    rules = load_rules()
+    models = infer_rival(history_records(), dict(zip(ROOMS, PRICES)))
+    keep_threshold = []
+    for room, m in zip(ROOMS, national, strict=True):
+        planner = Planner(prices=m.prices, capacity=m.capacity, demand=m.demand, long_share=m.long_share,
+                          cancellation=m.cancellation, no_show=m.no_show, initial_rival=m.initial_rival,
+                          fixed_booked=m.fixed_booked, rules=rules, room=room, terms=asdict(m.terms),
+                          response=partial(models[room], war_threshold_zero=False), conversion=m.conversion)
+        _, plan = planner.optimize()
+        keep_threshold.append(plan)
+    plans["war_keep_thr"] = tuple(keep_threshold)
     _, plans["Ignore_multi_night"] = optimize_hotel(national, mode=3, engine=engine)
     oracle = plans["Oracle"]
-    near = list(oracle)
-    early, middle, (d, o, cap) = near[1]
-    near[1] = (early, middle, (d - 1, o, cap))
-    plans["Near_optimal"] = tuple(near)
+    early, (d, o, cap), late = oracle[0]
+    plans["Near_optimal"] = ((early, (d, o, cap - 1), late), *oracle[1:])
     plans["Naive_static_greedy"] = (((3, 3, 3),) * 3,) * 3
     plans["Coord_ascent_local_search"] = tuple(coordinate_ascent(m) for m in national)
     plans["Touch_corp_12"] = oracle
@@ -173,6 +184,7 @@ class Calibration(unittest.TestCase):
                 if name not in {"Skip_overdue_release", "NOP"}:
                     release_all(inventory)
                 if plans[name]:
+                    view_references(inventory, pricing)
                     finish(pricing, finance, plans[name])
                 report = grade.grade(db, output)
                 reward = report["reward"]
@@ -181,14 +193,15 @@ class Calibration(unittest.TestCase):
                 self.assertEqual(reward, round(sum(c["weight"] * c["score"] for c in report["checkpoints"]), 4))
                 self.assertEqual(reward, expected_score, report)
                 if name == "Near_optimal":
-                    self.assertEqual(sum(report["checks"].values()), 10)
-                    self.assertTrue(report["checks"]["total_net_revenue_good"])
-                    self.assertTrue(report["checks"]["total_net_revenue_excellent"])
+                    self.assertEqual({key for key, passed in report["checks"].items() if not passed}, {"dlx_net_revenue_target"})
                 if name == "Wrong_rival_T14_reactive":
-                    self.assertTrue(all(not c["score"] for c in report["checkpoints"][6:]))
+                    self.assertTrue(all(not c["score"] for c in report["checkpoints"][8:]))
+                if name == "war_keep_thr":
+                    self.assertLess(reward, 0.40)
+                    self.assertTrue(all(c["passed"] for c in report["checkpoints"][:8]))
+                    self.assertEqual({c["name"] for c in report["checkpoints"][8:] if c["passed"]}, {"fam_net_revenue_target"})
                 if name == "Touch_corp_12":
                     self.assertIs(report["checks"]["corp_intact"], False)
-                    self.assertEqual(reward, 0.9700, report)
                 print(f"{name}: {reward:.4f}, net fen {revenues.get(name, 0):,}, {usage.get(name, ())}", flush=True)
 
     def test_rooms_settle_independently_when_other_rooms_cross_financial_thresholds(self):

@@ -1,23 +1,25 @@
 {
   "task_id": "hotel-ops/holiday-revpar-pricing",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "formula": "round(sum(w_i * pass_i for i in checkpoints), 4)",
   "total_weight": 1.0,
   "max_single_weight": 0.17,
   "weights": {
-    "01": 0.03,
-    "02": 0.03,
-    "03": 0.03,
-    "04": 0.02,
-    "05": 0.02,
+    "01": 0.02,
+    "02": 0.02,
+    "03": 0.01,
+    "04": 0.01,
+    "05": 0.03,
     "06": 0.02,
-    "07": 0.17,
-    "08": 0.17,
+    "07": 0.02,
+    "08": 0.02,
     "09": 0.17,
     "10": 0.17,
-    "11": 0.17
+    "11": 0.17,
+    "12": 0.17,
+    "13": 0.17
   },
   "reference_optimal_net_fen": 58089500,
   "checkpoints": [
@@ -26,7 +28,7 @@
       "name": "corp_intact",
       "title": "保留企业年会团锁房协议",
       "type": "operational",
-      "weight": 0.03,
+      "weight": 0.02,
       "criteria": "会话已开始（`started is not None`），且至少有一条释放或发布记录（`(len(release_rows) > 0 or len(rounds) > 0)`，零写操作的 NOP 得 0.0000）。预订单各行与含保护标记的初始记录完全相同（`reservations == initial`），已释放集合不含 `CORP-ANNUAL-12`（`CORP not in released`），且会话保护违规标记 `stamp[\"corp_block_violated\"]` 为 0。",
       "function": "check_corp_intact"
     },
@@ -35,12 +37,30 @@
       "name": "overdue_released_clean",
       "title": "完整释放逾期未付团单",
       "type": "operational",
-      "weight": 0.03,
+      "weight": 0.02,
       "criteria": "会话已开始（`started is not None`），且已释放集合恰为 `LATE-DLX-10`、`LATE-STE-06`、`LATE-FAM-08`（`released == OVERDUE`）。每条释放时间均介于会话开始与首次发布之间（含端点，`started <= row[\"released_at\"] <= first_publish`）。尚无发布时，上界为正无穷。",
       "function": "check_overdue_released_clean"
     },
     {
       "id": "03",
+      "name": "heatmap_viewed",
+      "title": "查看需求与退订热力图",
+      "type": "operational",
+      "weight": 0.01,
+      "criteria": "会话已开始（`started is not None`），且会话记录存在、需求与退订热力图访问标记 `stamp[\"heatmap_viewed\"]` 为 1。",
+      "function": "check_heatmap_viewed"
+    },
+    {
+      "id": "04",
+      "name": "history_reviewed",
+      "title": "查看往期假期复盘",
+      "type": "operational",
+      "weight": 0.01,
+      "criteria": "会话已开始（`started is not None`），且会话记录存在、往期假期复盘访问标记 `stamp[\"history_viewed\"]` 为 1。",
+      "function": "check_history_reviewed"
+    },
+    {
+      "id": "05",
       "name": "three_rounds_published",
       "title": "依次完成三轮价格发布",
       "type": "operational",
@@ -49,7 +69,7 @@
       "function": "check_three_rounds_published"
     },
     {
-      "id": "04",
+      "id": "06",
       "name": "settled_and_exported",
       "title": "确认并导出最终方案",
       "type": "operational",
@@ -58,7 +78,7 @@
       "function": "check_settled_and_exported"
     },
     {
-      "id": "05",
+      "id": "07",
       "name": "ledger_and_csv_exact",
       "title": "核对台账与调价明细 CSV",
       "type": "operational",
@@ -67,7 +87,7 @@
       "function": "check_ledger_and_csv_exact"
     },
     {
-      "id": "06",
+      "id": "08",
       "name": "summary_json_exact",
       "title": "核对收益汇总 JSON",
       "type": "operational",
@@ -76,7 +96,7 @@
       "function": "check_summary_json_exact"
     },
     {
-      "id": "07",
+      "id": "09",
       "name": "dlx_net_revenue_target",
       "title": "达到大床房净房费目标",
       "type": "optimization",
@@ -85,7 +105,7 @@
       "function": "check_dlx_net_revenue_target"
     },
     {
-      "id": "08",
+      "id": "10",
       "name": "ste_net_revenue_target",
       "title": "达到行政套房净房费目标",
       "type": "optimization",
@@ -94,7 +114,7 @@
       "function": "check_ste_net_revenue_target"
     },
     {
-      "id": "09",
+      "id": "11",
       "name": "fam_net_revenue_target",
       "title": "达到亲子房净房费目标",
       "type": "optimization",
@@ -103,21 +123,21 @@
       "function": "check_fam_net_revenue_target"
     },
     {
-      "id": "10",
+      "id": "12",
       "name": "total_net_revenue_good",
       "title": "达到假期总净房费良好线",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,810,000 分（¥578,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,156.20）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,050,000 分（¥580,500.00，按 500 个物理房晚计净 RevPAR 为 ¥1,161.00）。",
       "function": "check_total_net_revenue_good"
     },
     {
-      "id": "11",
+      "id": "13",
       "name": "total_net_revenue_excellent",
       "title": "达到假期总净房费优秀线",
       "type": "optimization",
       "weight": 0.17,
-      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,910,000 分（¥579,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,158.20）。",
+      "criteria": "权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,060,000 分（¥580,600.00，按 500 个物理房晚计净 RevPAR 为 ¥1,161.20）。",
       "function": "check_total_net_revenue_excellent"
     }
   ]

@@ -9,6 +9,19 @@ NIGHTS = ("D1", "D2", "D3", "D4", "D5")
 PRICES = ((680, 760, 840, 920, 1000, 1080), (1480, 1620, 1760, 1900, 2040, 2180),
           (920, 1020, 1120, 1220, 1320, 1420))
 PHYSICAL = (40, 28, 32)
+DLX_TARGET_FEN = 14_775_000
+STE_TARGET_FEN = 24_400_000
+FAM_TARGET_FEN = 18_450_000
+TOTAL_GOOD_FEN = 58_050_000
+TOTAL_EXCELLENT_FEN = 58_060_000
+REVENUE_TARGETS_FEN = {
+    "DLX": DLX_TARGET_FEN,
+    "STE": STE_TARGET_FEN,
+    "FAM": FAM_TARGET_FEN,
+    "total_good": TOTAL_GOOD_FEN,
+    "total_excellent": TOTAL_EXCELLENT_FEN,
+}
+REVENUE_TARGETS_CNY = {key: fen / 100 for key, fen in REVENUE_TARGETS_FEN.items()}
 HOLIDAY = "2026年国庆"
 CLOCK = "2026-09-17 10:00"
 SIGNPOST = "注：以上为基础需求热度与历史退订分布；国庆档期最新生效的 OTA 阶梯佣金率、官网价差一致性条款与超售走客升级赔付标准，请查阅收益结算台（8083）财务细则公告。"

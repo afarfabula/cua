@@ -28,6 +28,7 @@ CREATE TABLE session_state (
   id INTEGER PRIMARY KEY CHECK (id = 1), session_started_at REAL, stage2_started_at REAL, stage3_started_at REAL,
   reservation_reads INTEGER NOT NULL DEFAULT 0, release_ops INTEGER NOT NULL DEFAULT 0,
   invalid_strikes INTEGER NOT NULL DEFAULT 0, corp_block_violated INTEGER NOT NULL DEFAULT 0,
+  heatmap_viewed INTEGER NOT NULL DEFAULT 0, history_viewed INTEGER NOT NULL DEFAULT 0,
   confirm_ops INTEGER NOT NULL DEFAULT 0, export_ops INTEGER NOT NULL DEFAULT 0
 );
 INSERT INTO session_state(id) VALUES (1);

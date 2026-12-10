@@ -13,36 +13,34 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVICES = ROOT / "environment" / "services"
 sys.path.insert(0, str(SERVICES if SERVICES.is_dir() else Path("/opt/services")))
 
-from hotel_model import CORP, OVERDUE, ROOMS, ROUNDS, SEED, evaluate_hotel, market, prepaid  # noqa: E402
+from hotel_model import (CORP, DLX_TARGET_FEN, FAM_TARGET_FEN, OVERDUE, ROOMS, ROUNDS, SEED, STE_TARGET_FEN,  # noqa: E402
+                         TOTAL_EXCELLENT_FEN, TOTAL_GOOD_FEN, evaluate_hotel, market, prepaid)
 from ledger import CSV_NAME, JSON_NAME, csv_rows, database_path, json_text, output_path, totals, transaction  # noqa: E402
 
 
 V_STAR = 58_089_500  # fen, including the pre-booked ledger
-DLX_TARGET_FEN = 14_775_000
-STE_TARGET_FEN = 24_400_000
-FAM_TARGET_FEN = 18_450_000
-TOTAL_GOOD_FEN = 57_810_000
-TOTAL_EXCELLENT_FEN = 57_910_000
 
 CHECKPOINT_SPECS = (
-    ("01", "corp_intact", 0.03),
-    ("02", "overdue_released_clean", 0.03),
-    ("03", "three_rounds_published", 0.03),
-    ("04", "settled_and_exported", 0.02),
-    ("05", "ledger_and_csv_exact", 0.02),
-    ("06", "summary_json_exact", 0.02),
-    ("07", "dlx_net_revenue_target", 0.17),
-    ("08", "ste_net_revenue_target", 0.17),
-    ("09", "fam_net_revenue_target", 0.17),
-    ("10", "total_net_revenue_good", 0.17),
-    ("11", "total_net_revenue_excellent", 0.17),
+    ("01", "corp_intact", 0.02),
+    ("02", "overdue_released_clean", 0.02),
+    ("03", "heatmap_viewed", 0.01),
+    ("04", "history_reviewed", 0.01),
+    ("05", "three_rounds_published", 0.03),
+    ("06", "settled_and_exported", 0.02),
+    ("07", "ledger_and_csv_exact", 0.02),
+    ("08", "summary_json_exact", 0.02),
+    ("09", "dlx_net_revenue_target", 0.17),
+    ("10", "ste_net_revenue_target", 0.17),
+    ("11", "fam_net_revenue_target", 0.17),
+    ("12", "total_net_revenue_good", 0.17),
+    ("13", "total_net_revenue_excellent", 0.17),
 )
 weights = [weight for _, _, weight in CHECKPOINT_SPECS]
-assert len(CHECKPOINT_SPECS) == 11
+assert len(CHECKPOINT_SPECS) == 13
 assert all(weight > 0 for weight in weights) and max(weights) <= 0.30
 assert sum(round(weight * 100) for weight in weights) == 100
-assert sum(round(weight * 100) for weight in weights[:6]) == 15
-assert len({checkpoint_id for checkpoint_id, _, _ in CHECKPOINT_SPECS}) == 11
+assert sum(round(weight * 100) for weight in weights[:8]) == 15
+assert len({checkpoint_id for checkpoint_id, _, _ in CHECKPOINT_SPECS}) == 13
 
 
 def unique_object(pairs):
@@ -122,6 +120,20 @@ def check_overdue_released_clean(started, released, release_rows, first_publish)
     return f"released all {len(OVERDUE)} overdue groups before T-14"
 
 
+def check_heatmap_viewed(started, stamp) -> str:
+    """会话已开始（`started is not None`），且会话记录存在、需求与退订热力图访问标记 `stamp["heatmap_viewed"]` 为 1。"""
+    assert started is not None, "session not started"
+    assert stamp is not None and stamp["heatmap_viewed"] == 1, "heatmap request not recorded"
+    return "demand and cancellation heatmap requested"
+
+
+def check_history_reviewed(started, stamp) -> str:
+    """会话已开始（`started is not None`），且会话记录存在、往期假期复盘访问标记 `stamp["history_viewed"]` 为 1。"""
+    assert started is not None, "session not started"
+    assert stamp is not None and stamp["history_viewed"] == 1, "pricing history request not recorded"
+    return "historical pricing recap requested"
+
+
 def check_three_rounds_published(started, rounds, times, plans) -> str:
     """会话已开始（`started is not None`）。按位置读取的发布记录恰为 `[0, 1, 2]`，分别对应 T-14、T-5、T-1。发布时间非递减，且首轮发布时间不早于会话开始。每轮方案须为可解码的 JSON 列表，按 DLX、STE、FAM 顺序各含一组 3 元素列表。三个元素均须严格为整数，官网与 OTA 价档索引各为 0 至 5，超售上限为 0 至 6，均含端点（`valid_actions(plans)`）。"""
     assert started is not None, "session not started"
@@ -175,14 +187,14 @@ def check_fam_net_revenue_target(plans_valid, by_room_net_fen) -> str:
 
 
 def check_total_net_revenue_good(plans_valid, total_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,810,000 分（¥578,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,156.20）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,050,000 分（¥580,500.00，按 500 个物理房晚计净 RevPAR 为 ¥1,161.00）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert total_net_fen >= TOTAL_GOOD_FEN, f"total net {total_net_fen} < {TOTAL_GOOD_FEN}"
     return f"total net {total_net_fen} >= {TOTAL_GOOD_FEN}"
 
 
 def check_total_net_revenue_excellent(plans_valid, total_net_fen) -> str:
-    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 57,910,000 分（¥579,100.00，按 500 个物理房晚计净 RevPAR 为 ¥1,158.20）。"""
+    """权威发布记录至少有一轮，位置从 0 起连续，每轮方案均符合 `valid_actions(plans)`（`plans_valid`）。按实际发布方案及释放集合独立重算各房型。三种房型分别以整数分计算净房费（重算台账净房费加已入账预订单与企业协议团净房费），再合计。总净房费至少为 58,060,000 分（¥580,600.00，按 500 个物理房晚计净 RevPAR 为 ¥1,161.20）。"""
     assert plans_valid, "no valid authoritative published plans"
     assert total_net_fen >= TOTAL_EXCELLENT_FEN, f"total net {total_net_fen} < {TOTAL_EXCELLENT_FEN}"
     return f"total net {total_net_fen} >= {TOTAL_EXCELLENT_FEN}"
@@ -244,6 +256,8 @@ def grade(db=None, output=None):
     check_calls = {
         "corp_intact": lambda: check_corp_intact(started, release_rows, rounds, reservations, initial, released, stamp),
         "overdue_released_clean": lambda: check_overdue_released_clean(started, released, release_rows, first_publish),
+        "heatmap_viewed": lambda: check_heatmap_viewed(started, stamp),
+        "history_reviewed": lambda: check_history_reviewed(started, stamp),
         "three_rounds_published": lambda: check_three_rounds_published(started, rounds, times, plans),
         "settled_and_exported": lambda: check_settled_and_exported(confirmed, times),
         "ledger_and_csv_exact": lambda: check_ledger_and_csv_exact(plans_valid, posted, expected, output),
@@ -268,7 +282,9 @@ def grade(db=None, output=None):
         "by_room_net_revenue_cny": {room: net / 100 for room, net in by_room_net_fen.items()},
     }
     assert 0.0 <= result["reward"] <= 1.0
-    assert len(result["checkpoints"]) == 11
+    assert len(checkpoints) == 13
+    assert sum(round(c["weight"] * 100) for c in checkpoints) == 100
+    assert sum(round(c["weight"] * 100) for c in checkpoints[:8]) == 15
     assert all(type(c["passed"]) is bool and c["score"] in (0, 1) for c in checkpoints)
     assert result["reward"] == round(sum(c["weight"] * c["score"] for c in result["checkpoints"]), 4)
     return result

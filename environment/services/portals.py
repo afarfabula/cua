@@ -11,7 +11,8 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from hotel_model import CLOCK, CORP, DEMAND, HOLIDAY, LONG_SHARE, NATIONAL, NIGHTS, PHYSICAL, PRICES, RIVAL, ROOMS, ROUNDS, SIGNPOST, capacity
+from hotel_model import (CLOCK, CORP, DEMAND, HOLIDAY, LONG_SHARE, NATIONAL, NIGHTS, PHYSICAL, PRICES,
+                         REVENUE_TARGETS_CNY, RIVAL, ROOMS, ROUNDS, SIGNPOST, capacity)
 from ledger import (CSV_NAME, JSON_NAME, display_row, export_files, ledger_rows, project, published, released_ids,
                     session, start_session, summary, transaction, utc_stamp)
 from portal_ui import page
@@ -155,7 +156,7 @@ def desk(stage, title):
 
     @app.get("/", response_class=HTMLResponse)
     def home():
-        with transaction(write=stage == 1) as db:
+        with transaction(write=stage in (1, 2)) as db:
             now = time.time()
             state = window(db, now, stage)
             if stage == 1:
@@ -165,6 +166,8 @@ def desk(stage, title):
                            "locked": bool(published(db)), "reads_closed": not rows}
                 state = window(db, now, stage)
             elif stage == 2:
+                if not state["closed"]:
+                    db.execute("UPDATE session_state SET history_viewed = 1")
                 payload = {"pricing": pricing_data(db, now), "history": history_data()}
             else:
                 payload = {"terms": asdict(NATIONAL), "settlement": summary(db), "ledger": list(map(display_row, ledger_rows(db))),
@@ -181,7 +184,9 @@ finance = desk(3, "收益结算台")
 
 @inventory.get("/static/demand_cancel_heatmap.png")
 def heatmap():
-    return FileResponse(HERE / "static" / "demand_cancel_heatmap.png", media_type="image/png")
+    with transaction() as db:
+        db.execute("UPDATE session_state SET heatmap_viewed = 1")
+        return FileResponse(HERE / "static" / "demand_cancel_heatmap.png", media_type="image/png")
 
 
 @inventory.get("/api/reservations")
@@ -240,12 +245,14 @@ def release(reservation_id: str, request: Request):
 @pricing.get("/api/pricing/state")
 @pricing.get("/api/pricing/history")
 def pricing_read(request: Request):
-    with transaction(write=False) as db:
+    is_history = request.url.path.endswith("/history")
+    with transaction(write=is_history) as db:
         now = time.time()
         blocked = check(db, now, 2)
         if blocked:
             return blocked
-        if request.url.path.endswith("/history"):
+        if is_history:
+            db.execute("UPDATE session_state SET history_viewed = 1")
             return {"periods": history_data(), "window": window(db, now, 2)}
         return pricing_data(db, now)
 
@@ -293,6 +300,7 @@ def channel_terms():
             return blocked
         return {"effective_holiday": HOLIDAY, "terms": asdict(NATIONAL),
                 "scope": {"ota_share": "per_room_type", "walk_cliff": "per_room_type_per_night", "parity": "per_room_round"},
+                "revenue_targets_cny": REVENUE_TARGETS_CNY,
                 "window": window(db, now, 3)}
 
 
