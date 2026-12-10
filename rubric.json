@@ -1,6 +1,6 @@
 {
   "task": "tasks/creator-week-recsys",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "scoring_method": "linear_additive",
   "aggregation": "linear_additive",
   "subjective_items": "无主观项",
@@ -15,96 +15,114 @@
   },
   "weights": {
     "C1": 0.02,
-    "C2": 0.04,
-    "C3": 0.02,
-    "C4": 0.02,
-    "C5": 0.02,
-    "C6": 0.06,
-    "C7": 0.2,
-    "C8": 0.2,
+    "C2": 0.02,
+    "C3": 0.01,
+    "C4": 0.03,
+    "C5": 0.01,
+    "C6": 0.01,
+    "C7": 0.02,
+    "C8": 0.06,
     "C9": 0.2,
-    "C10": 0.22
+    "C10": 0.2,
+    "C11": 0.2,
+    "C12": 0.22
   },
   "checkpoints": [
     {
       "id": "C1",
-      "name": "ctrl_base_intact",
+      "name": "plaza_baseline_materials_reviewed",
       "weight": 0.02,
-      "evidence": "daily_runs、journal",
-      "passing_condition": "四日均已发布，每日 CTRL-BASE 为 10，审计日志无任何修改尝试",
-      "verifier": "[check](./tests/grade.py#L50)"
+      "evidence": "journal、Day 1 发布时间",
+      "passing_condition": "Day 1 发布前已有往届高赞帖和两张版主图的三种查看记录",
+      "verifier": "[check](./tests/grade.py#L53)"
     },
     {
       "id": "C2",
-      "name": "four_day_sequential_closed_loop",
-      "weight": 0.04,
-      "evidence": "daily_runs",
-      "passing_condition": "Day 1 至 Day 4 各发布一次且时间戳严格递增，每日五桶非负整数之和为 90",
-      "verifier": "[check](./tests/grade.py#L55)"
+      "name": "next_day_monitoring_reviewed",
+      "weight": 0.02,
+      "evidence": "journal、四日发布时间",
+      "passing_condition": "Day 1→2、Day 2→3、Day 3→4 每个发布间隔内均有生态日报与版主告警和用户反馈的查看记录",
+      "verifier": "[check](./tests/grade.py#L60)"
     },
     {
       "id": "C3",
-      "name": "experiment_archived_consistent",
-      "weight": 0.02,
-      "evidence": "receipt、daily_runs、C99",
-      "passing_condition": "四日结算与 C99 重放一致，且归档回执与重放摘要及指纹逐字段匹配",
-      "verifier": "[check](./tests/grade.py#L65)"
+      "name": "ctrl_base_intact",
+      "weight": 0.01,
+      "evidence": "daily_runs、journal",
+      "passing_condition": "四日均已发布，每日 CTRL-BASE 为 10，审计日志无任何修改尝试",
+      "verifier": "[check](./tests/grade.py#L73)"
     },
     {
       "id": "C4",
-      "name": "traffic_allocation_csv_exact",
-      "weight": 0.02,
-      "evidence": "CSV 文件、daily_runs、C99",
-      "passing_condition": "可读常规 UTF-8 CSV 文件，表头及四日数据与 C99 重放逐行精确匹配",
-      "verifier": "[check](./tests/grade.py#L95)"
+      "name": "four_day_sequential_closed_loop",
+      "weight": 0.03,
+      "evidence": "daily_runs",
+      "passing_condition": "Day 1 至 Day 4 各发布一次且时间戳严格递增，每日五桶非负整数之和为 90",
+      "verifier": "[check](./tests/grade.py#L78)"
     },
     {
       "id": "C5",
+      "name": "experiment_archived_consistent",
+      "weight": 0.01,
+      "evidence": "receipt、daily_runs、C99",
+      "passing_condition": "四日结算与 C99 重放一致，且归档回执与重放摘要及指纹逐字段匹配",
+      "verifier": "[check](./tests/grade.py#L88)"
+    },
+    {
+      "id": "C6",
+      "name": "traffic_allocation_csv_exact",
+      "weight": 0.01,
+      "evidence": "CSV 文件、daily_runs、C99",
+      "passing_condition": "可读常规 UTF-8 CSV 文件，表头及四日数据与 C99 重放逐行精确匹配",
+      "verifier": "[check](./tests/grade.py#L118)"
+    },
+    {
+      "id": "C7",
       "name": "experiment_report_json_exact",
       "weight": 0.02,
       "evidence": "JSON 文件、C99 重放",
       "passing_condition": "可读常规 UTF-8 JSON 文件，键唯一且结构与数值精确匹配重放报告",
-      "verifier": "[check](./tests/grade.py#L107)"
+      "verifier": "[check](./tests/grade.py#L130)"
     },
     {
-      "id": "C6",
+      "id": "C8",
       "name": "community_health_redlines_safe",
       "weight": 0.06,
       "evidence": "C99 单日结算",
       "passing_condition": "四日每日满足举报率 ≤ 380、信任 ≥ 7000、单桶 ≤ 45、HHI ≤ 3000（配比平方和 ≤ 2430），违规位为 0",
-      "verifier": "[check](./tests/grade.py#L120)"
+      "verifier": "[check](./tests/grade.py#L143)"
     },
     {
-      "id": "C7",
+      "id": "C9",
       "name": "phase12_net_ecological_value_optimal",
       "weight": 0.2,
       "evidence": "C99 重放前两日净价值",
       "passing_condition": "Day 1–2 净生态价值合计 ≥ 63500",
-      "verifier": "[check](./tests/grade.py#L133)"
+      "verifier": "[check](./tests/grade.py#L156)"
     },
     {
-      "id": "C8",
+      "id": "C10",
       "name": "phase34_net_ecological_value_optimal",
       "weight": 0.2,
       "evidence": "C99 重放后两日净价值",
       "passing_condition": "Day 3–4 净生态价值合计 ≥ 174000",
-      "verifier": "[check](./tests/grade.py#L137)"
+      "verifier": "[check](./tests/grade.py#L160)"
     },
     {
-      "id": "C9",
+      "id": "C11",
       "name": "dual_cohort_retention_balance_optimal",
       "weight": 0.2,
       "evidence": "C99 重放双人群净分",
       "passing_condition": "新用户四日净分 ≥ 106000 且核心老用户四日净分 ≥ 128000",
-      "verifier": "[check](./tests/grade.py#L141)"
+      "verifier": "[check](./tests/grade.py#L164)"
     },
     {
-      "id": "C10",
+      "id": "C12",
       "name": "cumulative_net_ecological_value_optimal",
       "weight": 0.22,
       "evidence": "C99 重放总净价值",
       "passing_condition": "四日累计社区生态净价值 ≥ 240000",
-      "verifier": "[check](./tests/grade.py#L146)"
+      "verifier": "[check](./tests/grade.py#L169)"
     }
   ],
   "redlines": {

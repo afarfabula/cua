@@ -75,13 +75,18 @@ class PortalHandler(BaseHTTPRequestHandler):
             raise RequestError("请求正文必须为 JSON 对象。")
         return data
 
+    def on_static(self, name):
+        pass
+
     def dispatch(self, method):
         url = urlsplit(self.path).path
         try:
             if method == "GET" and url.startswith("/static/"):
                 name = url.removeprefix("/static/")
                 if name in ASSETS:
-                    self.respond((STATIC / name).read_bytes(), ASSETS[name])
+                    body = (STATIC / name).read_bytes()
+                    self.on_static(name)
+                    self.respond(body, ASSETS[name])
                     return
             self.route(method, url)
         except RequestError as exc:

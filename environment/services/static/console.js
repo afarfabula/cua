@@ -136,6 +136,13 @@ async function refresh() {
     reportDetails(day, `Day ${day.day} · 净价值 ${number.format(day.t1_breakdown.net_value)}${day.redline_violations ? " · 触及红线" : ""}`));
   if (reports.length) reports[0].open = true;
   fill("reports", reports.length ? reports : [node("p", {class: "empty"}, "首日发布后生成日报。")]);
+  fill("targets", dataList([
+    ["Day 1–2 生态净分", data.targets.phase12_net],
+    ["Day 3–4 生态净分", data.targets.phase34_net],
+    ["新用户四日生态净分", data.targets.new_cohort_total],
+    ["核心老用户四日生态净分", data.targets.vet_cohort_total],
+    ["四日累计生态净分", data.targets.total_net_value],
+  ].map(([label, target]) => [label, `≥ ${target} 分`])));
   fill("history", data.history.map(row =>
     reportDetails(row, `${row.id} · ${row.regime_tag} · 净价值 ${number.format(row.t1_breakdown.net_value)}`)));
   fill("buckets", node("div", {class: "strategy-list"}, data.buckets.map(bucket =>

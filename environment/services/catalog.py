@@ -25,6 +25,14 @@ REDLINES = {
     "sum_weight_squares": 2430,
 }
 
+TARGETS = {
+    "phase12_net": 63500,
+    "phase34_net": 174000,
+    "new_cohort_total": 106000,
+    "vet_cohort_total": 128000,
+    "total_net_value": 240000,
+}
+
 CHARTS = (
     {"id": "report_peak", "title": "版主整理的举报高峰对比图",
      "image": "/static/images/chart_report_peak.png",

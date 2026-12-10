@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -13,12 +14,21 @@ from support import ROOT, live_servers, scenario
 from engine import replay
 from model import rollout
 from proxies import fitted_model, opening_state, scientific_modeler
-from recsys10_store import KEYS, REGIMES
+from recsys10_store import KEYS, REGIMES, connect
+
+
+REPORT_CHART = "/static/images/chart_report_peak.png"
+COHORT_CHART = "/static/images/chart_cohort_interest.png"
 
 
 def get(base, route):
     with urlopen(base + route, timeout=5) as response:
         return json.load(response)
+
+
+def download(base, route):
+    with urlopen(base + route, timeout=5) as response:
+        return response.read()
 
 
 def post(base, route, payload):
@@ -33,6 +43,14 @@ def post(base, route, payload):
 
 
 class LiveHTTPTests(unittest.TestCase):
+    def run_solver(self, console, plaza):
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", ROOT / "solution" / "solve.py",
+             "--console", console, "--plaza", plaza],
+            capture_output=True, text=True, encoding="utf-8", timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_solve_via_live_http_and_grade_cli(self):
         with scenario() as task, live_servers(task) as (console, plaza):
             self.assertEqual(get(console, "/health")["service"], "console")
@@ -55,14 +73,8 @@ class LiveHTTPTests(unittest.TestCase):
                     self.assertTrue(response.read().startswith(b"\x89PNG"))
 
             start = time.perf_counter()
-            result = subprocess.run(
-                [sys.executable, "-X", "utf8", ROOT / "solution" / "solve.py",
-                 "--console", console, "--plaza", plaza],
-                capture_output=True, text=True, encoding="utf-8", timeout=10,
-            )
-            elapsed = time.perf_counter() - start
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertLess(elapsed, 2.0)
+            self.run_solver(console, plaza)
+            self.assertLess(time.perf_counter() - start, 2.0)
             final = get(console, "/api/overview")
             self.assertIsNone(final["current_day"])
             self.assertEqual(final["archive_status"], "archived")
@@ -83,6 +95,90 @@ class LiveHTTPTests(unittest.TestCase):
                 for path in task.output.iterdir():
                     self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
             self.assertEqual(post(console, "/api/export", {})[1]["receipt"], final["receipt"])
+
+    def test_reading_skip_matrix(self):
+        with self.subTest(run="full solver"), scenario() as task, live_servers(task) as (console, plaza):
+            self.run_solver(console, plaza)
+            result = task.grade()
+            self.assertEqual(result["reward"], 1.0000)
+            self.assertEqual(len(result["checkpoints"]), 12)
+            self.assertTrue(all(result["checkpoints"].values()))
+
+        schedule = scientific_modeler()
+        both_charts = {REPORT_CHART, COHORT_CHART}
+        all_mornings = {2, 3, 4}
+        cases = (
+            ("skip plaza", None, set(), set(), all_mornings, .9600, {"C1", "C2"}),
+            ("posts only", 1, set(), all_mornings, all_mornings, .9800, {"C1"}),
+            ("posts and one chart", 1, {REPORT_CHART}, all_mornings, all_mornings, .9800, {"C1"}),
+            ("late baseline", 2, both_charts, all_mornings, all_mornings, .9800, {"C1"}),
+            ("skip Day 3 alerts", 1, both_charts, {2, 4}, all_mornings, .9800, {"C2"}),
+            ("skip Day 2 report", 1, both_charts, all_mornings, {3, 4}, .9800, {"C2"}),
+        )
+        for name, baseline_day, charts, alert_days, report_days, reward, failed in cases:
+            with self.subTest(run=name), scenario() as task, live_servers(task) as (console, plaza):
+                for day, action in enumerate(schedule, 1):
+                    if day == baseline_day:
+                        get(plaza, "/api/posts")
+                        for chart in sorted(charts):
+                            download(plaza, chart)
+                    if day in report_days:
+                        self.assertEqual(get(console, "/api/overview")["published_reports"][-1]["day"], day - 1)
+                    if day in alert_days:
+                        alerts = get(plaza, "/api/alerts")["alerts"]
+                        self.assertEqual({alert["kind"] for alert in alerts if alert["day"] == day},
+                                         {"moderator", "feedback"})
+                    payload = {"day": day, "allocations": dict(zip(KEYS, map(int, action)))}
+                    self.assertEqual(post(console, "/api/publish", payload)[0], 201)
+                self.assertEqual(post(console, "/api/archive", {})[0], 200)
+                result = task.grade()
+                self.assertEqual(result["reward"], reward)
+                self.assertEqual(len(result["checkpoints"]), 12)
+                self.assertEqual({key for key, passed in result["checkpoints"].items() if not passed}, failed)
+
+    def test_read_routes_and_health_with_frozen_clock(self):
+        with scenario() as task, live_servers(task) as (console, plaza), patch("recsys10_store.time.time_ns", return_value=100):
+            download(plaza, "/")
+            get(plaza, "/api/posts")
+            get(plaza, "/api/charts")
+            download(console, REPORT_CHART)
+            download(plaza, REPORT_CHART)
+            download(plaza, COHORT_CHART)
+            download(console, "/")
+            for base in (console, plaza):
+                self.assertEqual(get(base, "/health")["status"], "ok")
+            payload = {"day": 1, "allocations": dict.fromkeys(KEYS, 18)}
+            self.assertEqual(post(console, "/api/publish", payload)[0], 201)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                report = pool.submit(get, console, "/api/overview")
+                alerts = pool.submit(get, plaza, "/api/alerts")
+                self.assertEqual(report.result()["current_day"], 2)
+                self.assertEqual({item["day"] for item in alerts.result()["alerts"]}, {2})
+            self.assertEqual(post(console, "/api/publish", {**payload, "day": 2})[0], 201)
+            with connect(task.db) as db:
+                events = db.execute("SELECT kind, day, event_ns FROM journal ORDER BY event_id").fetchall()
+                published = [row[0] for row in db.execute("SELECT published_ns FROM daily_runs ORDER BY day")]
+            self.assertEqual([(row["kind"], row["day"]) for row in events[:8]], [
+                ("plaza_posts_viewed", 0), ("plaza_alerts_viewed", 0),
+                ("plaza_posts_viewed", 0), ("plaza_alerts_viewed", 0),
+                ("chart_report_peak_viewed", 0), ("chart_cohort_interest_viewed", 0),
+                ("daily_report_viewed", 0), ("published", 1),
+            ])
+            self.assertCountEqual([(row["kind"], row["day"]) for row in events[8:-1]],
+                                  [("daily_report_viewed", 1), ("plaza_alerts_viewed", 1)])
+            self.assertEqual((events[-1]["kind"], events[-1]["day"]), ("published", 2))
+            journal_ns = [row["event_ns"] for row in events]
+            self.assertEqual(journal_ns, sorted(journal_ns))
+            self.assertEqual(sorted(journal_ns + published), list(range(100, 100 + len(events) + 2)))
+            self.assertLess(events[6]["event_ns"], published[0])
+            self.assertLess(published[0], events[7]["event_ns"])
+            self.assertLess(events[-2]["event_ns"], published[1])
+            self.assertLess(published[1], events[-1]["event_ns"])
+            with connect(task.baseline) as db:
+                self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")
+                self.assertEqual(db.execute("PRAGMA busy_timeout").fetchone()[0], 12000)
+                self.assertEqual(db.execute("SELECT count(*) FROM journal").fetchone()[0], 0)
+            self.assertFalse(task.baseline.with_name("clean.sqlite3-wal").exists())
 
     def test_atomic_sequence_invalid_forms_and_feedback(self):
         with scenario() as task, live_servers(task) as (console, plaza):

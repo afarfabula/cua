@@ -12,7 +12,7 @@ import sqlite3
 from tempfile import NamedTemporaryFile
 import time
 
-from catalog import BUCKETS, HISTORY_INPUTS, KEYS, REDLINES, REGIMES
+from catalog import BUCKETS, HISTORY_INPUTS, KEYS, REDLINES, REGIMES, TARGETS
 from engine import InfraError, replay, run
 
 
@@ -89,6 +89,7 @@ def connect(path, *, writable=False):
         raise InfraError(f"could not open SQLite database: {path}") from exc
     connection.row_factory = sqlite3.Row
     try:
+        connection.execute("PRAGMA busy_timeout = 12000")
         with connection:
             yield connection
     finally:
@@ -148,9 +149,25 @@ def archive_receipt(connection):
     return strict_json(row["payload"]) if row else None
 
 
+def monotonic_ns(connection):
+    journal_ns, daily_ns = connection.execute("""
+        SELECT (SELECT COALESCE(MAX(event_ns), 0) FROM journal),
+               (SELECT COALESCE(MAX(published_ns), 0) FROM daily_runs)
+    """).fetchone()
+    return max(time.time_ns(), journal_ns + 1, daily_ns + 1)
+
+
 def event(connection, kind, day, payload):
     connection.execute("INSERT INTO journal(kind, day, event_ns, payload) VALUES (?, ?, ?, ?)",
-                       (kind, day, time.time_ns(), json_text(payload)))
+                       (kind, day, monotonic_ns(connection), json_text(payload)))
+
+
+def record_view(path, *kinds):
+    with connect(path, writable=True) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        published_days = connection.execute("SELECT count(*) FROM daily_runs").fetchone()[0]
+        for kind in kinds:
+            event(connection, kind, published_days, {})
 
 
 def live_state(rows):
@@ -167,6 +184,7 @@ def overview(path):
         return {
             "buckets": [{"id": k, "name": name, "description": desc} for k, name, desc in BUCKETS],
             "ctrl_base": 10, "adjustable_points": 90, "redlines": REDLINES,
+            "targets": TARGETS,
             "current_day": len(days) + 1 if len(days) < 4 else None,
             "state": {**state, "vet_share": 10000-state["new_share"], "regime_tag": tag,
                       "regime_name": title, "regime_brief": brief},
@@ -241,7 +259,7 @@ def publish(path, payload):
             raise RequestError("五个可调策略必须为非负整数，合计 90。")
         schedule = [*allocation_rows(rows), [allocation[key] for key in KEYS]]
         settled = replay(schedule)["days"][-1]
-        published_ns = max(time.time_ns(), rows[-1]["published_ns"] + 1 if rows else 0)
+        published_ns = monotonic_ns(connection)
         connection.execute("INSERT INTO daily_runs VALUES (?, ?, ?, ?, ?)",
                            (day, ctrl, json_text(allocation), json_text(settled), published_ns))
         event(connection, "published", day, {"allocation": allocation})

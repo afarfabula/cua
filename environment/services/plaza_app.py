@@ -3,7 +3,7 @@
 import os
 
 from catalog import CHARTS, POSTS
-from recsys10_store import RequestError, alerts, connect, paths
+from recsys10_store import RequestError, alerts, connect, paths, record_view
 from web import PortalHandler, page, serve
 
 
@@ -19,11 +19,18 @@ BODY = """
 
 
 class Plaza(PortalHandler):
+    def on_static(self, name):
+        if name == "images/chart_report_peak.png":
+            record_view(paths()[0], "chart_report_peak_viewed")
+        elif name == "images/chart_cohort_interest.png":
+            record_view(paths()[0], "chart_cohort_interest_viewed")
+
     def route(self, method, url):
         if method != "GET":
             raise RequestError("此页面只提供读取。", 405)
         db, _, _ = paths()
         if url == "/":
+            record_view(db, "plaza_posts_viewed", "plaza_alerts_viewed")
             alternate = os.environ.get("RECSYS10_CONSOLE_URL", "http://localhost:8082")
             self.respond(page("社区治理广场", "plaza", "推荐实验分流台", alternate, BODY).encode("utf-8"),
                          "text/html; charset=utf-8")
@@ -32,10 +39,12 @@ class Plaza(PortalHandler):
                 connection.execute("SELECT count(*) FROM alerts").fetchone()
             self.json({"status": "ok", "service": "plaza"})
         elif url == "/api/posts":
+            record_view(db, "plaza_posts_viewed", "plaza_alerts_viewed")
             self.json({"posts": POSTS, "live_posts": alerts(db)})
         elif url == "/api/charts":
             self.json({"charts": CHARTS})
         elif url == "/api/alerts":
+            record_view(db, "plaza_alerts_viewed")
             self.json({"alerts": alerts(db)})
         else:
             raise RequestError("页面不存在。", 404)

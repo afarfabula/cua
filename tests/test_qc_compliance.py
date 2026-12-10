@@ -6,11 +6,12 @@ import re
 import struct
 import unittest
 from unittest.mock import patch
+from urllib.request import urlopen
 
 import numpy as np
 
-from support import ROOT, scenario
-from catalog import REDLINES
+from support import ROOT, live_servers, scenario
+from catalog import REDLINES, TARGETS
 from engine import InfraError, replay
 from grade import CHECKPOINTS, T_NEW, T_PHASE12, T_PHASE34, T_TOTAL, T_VET
 from model import safe
@@ -23,6 +24,8 @@ FROZEN = {
     "proposal.md": "5267929786f12ec4c114aa6c99c616e2fbe28e3b044565dcc0accf15128a613a",
     "task.toml": "9685788d5f7558389a8b571ec9ce324b558d424a0e8071bc245ed08f6fe7fafb",
     ".gitignore": "2d1ea78191777d3fbae54c430c0723d0cbe84e2168719bb0a4207767a721fa51",
+    "environment/engine/recsys10_engine.c":
+        "196e7e940ac79223e8267d5ebedd1e7b63c2e592c08edd127179577f85be0a62",
     "environment/services/static/images/chart_report_peak.png":
         "02e951fd60615184ff9501ad803ff8298b6ec60bf2b3ef930cbd31463afdd7d9",
     "environment/services/static/images/chart_cohort_interest.png":
@@ -39,7 +42,7 @@ class ComplianceTests(unittest.TestCase):
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         metadata = {
             "task": "tasks/creator-week-recsys",
-            "version": "0.3.0",
+            "version": "0.4.0",
             "scoring_method": "linear_additive",
             "aggregation": "linear_additive",
             "subjective_items": "无主观项",
@@ -57,7 +60,7 @@ class ComplianceTests(unittest.TestCase):
             "T_new": T_NEW, "T_vet": T_VET, "T_total": T_TOTAL,
         }, thresholds)
         self.assertEqual(rubric["redlines"], REDLINES)
-        expected_weights = [.02, .04, .02, .02, .02, .06, .20, .20, .20, .22]
+        expected_weights = [.02, .02, .01, .03, .01, .01, .02, .06, .20, .20, .20, .22]
         self.assertEqual(rubric["weights"], {k: w for (k, _, _), w in zip(CHECKPOINTS, expected_weights)})
         self.assertEqual([entry["weight"] for entry in rubric["checkpoints"]], expected_weights)
         self.assertEqual(round(sum(expected_weights), 4), 1.0)
@@ -75,7 +78,7 @@ class ComplianceTests(unittest.TestCase):
             "Passing condition", "Verifier", "Reward delta if failed", "Independence", "覆盖状态",
         ])
         rows = all_rows[2:]
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 12)
         for row, (key, check, weight), entry in zip(rows, CHECKPOINTS, rubric["checkpoints"], strict=True):
             self.assertEqual(len(row), 11)
             self.assertEqual((row[0], row[2], row[3], float(row[4]), float(row[8])),
@@ -88,6 +91,23 @@ class ComplianceTests(unittest.TestCase):
                 "id": key, "name": check.__name__, "weight": weight,
                 "evidence": row[5], "passing_condition": row[6], "verifier": row[7],
             })
+
+    def test_public_targets_match_grader(self):
+        expected = {
+            "phase12_net": 63500, "phase34_net": 174000, "new_cohort_total": 106000,
+            "vet_cohort_total": 128000, "total_net_value": 240000,
+        }
+        self.assertEqual(TARGETS, expected)
+        self.assertEqual((T_PHASE12, T_PHASE34, T_NEW, T_VET, T_TOTAL), tuple(expected.values()))
+        manual = (ROOT / "environment/workspace_init/README.md").read_text(encoding="utf-8")
+        table = re.search(r"^## 生态考核目标线\n(.*?)(?=^## |\Z)", manual, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(table)
+        self.assertIn("生态净分整数分", table[1])
+        self.assertEqual({field: int(value) for field, value in re.findall(r"`(\w+)` \| ≥ (\d+) 分 \|", table[1])},
+                         expected)
+        with scenario() as task, live_servers(task) as (console, _):
+            with urlopen(console + "/api/overview", timeout=5) as response:
+                self.assertEqual(json.load(response)["targets"], expected)
 
     def test_hhi_boundary_matches_public_docs_and_settlement(self):
         self.assertEqual(REDLINES["hhi_bp"], 3000)
@@ -115,7 +135,7 @@ class ComplianceTests(unittest.TestCase):
         source = (ROOT / "tests" / "grade.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         nodes = list(ast.walk(tree))
-        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in nodes), 20)
+        self.assertGreaterEqual(sum(isinstance(node, ast.Assert) for node in nodes), 22)
         self.assertFalse(any(isinstance(node, ast.Pow) for node in nodes))
         self.assertFalse(any(isinstance(node, ast.Return)
                              for handler in nodes if isinstance(handler, ast.ExceptHandler)

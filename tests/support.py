@@ -16,7 +16,7 @@ from catalog import KEYS
 from console_app import Console
 from grade import grade
 from plaza_app import Plaza
-from recsys10_store import archive, initialize, publish
+from recsys10_store import archive, initialize, publish, record_view
 
 
 class Scenario:
@@ -26,8 +26,14 @@ class Scenario:
         self.output = root / "output"
         initialize(self.baseline, self.db)
 
-    def settle(self, schedule):
+    def settle(self, schedule, *,
+               baseline_views=("plaza_posts_viewed", "chart_report_peak_viewed", "chart_cohort_interest_viewed"),
+               interday_views=True):
+        if baseline_views:
+            record_view(self.db, *baseline_views)
         for day, weights in enumerate(schedule, 1):
+            if day > 1 and interday_views:
+                record_view(self.db, "daily_report_viewed", "plaza_alerts_viewed")
             publish(self.db, {"day": day, "allocations": dict(zip(KEYS, map(int, weights)))})
         if len(schedule) == 4:
             archive(self.db, self.output)

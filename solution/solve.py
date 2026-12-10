@@ -12,13 +12,13 @@ import numpy as np
 from model import BUCKETS, MarkovModel, plan, state_vector
 
 
-def request(base, route, payload=None):
+def request(base, route, payload=None, *, binary=False):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     req = Request(base.rstrip("/") + route, data=data,
                   headers={"Content-Type": "application/json"} if data is not None else {})
     try:
         with urlopen(req, timeout=5) as response:
-            return json.load(response)
+            return response.read() if binary else json.load(response)
     except HTTPError as exc:
         raise RuntimeError(f"{route} rejected the request: {exc.read().decode('utf-8')}") from exc
 
@@ -32,6 +32,9 @@ def solve(console, plaza):
     charts = request(plaza, "/api/charts")["charts"]
     if {row["id"] for row in charts} != {"report_peak", "cohort_interest"}:
         raise RuntimeError("The public moderation chart catalog is incomplete")
+    for chart in charts:
+        if not request(plaza, chart["image"], binary=True).startswith(b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError(f"The moderation chart {chart['id']} is not a PNG")
     snapshot = request(console, "/api/overview")
     model = MarkovModel.fit(snapshot["history"])
     warm_start = None
