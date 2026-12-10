@@ -1,0 +1,1 @@
+- [Recsys sim extrapolation lesson](recsys-sim-extrapolation-lesson.md) — creator-week sim is deterministic; exact per-regime fits mislead outside history support; scripts in /workspace/work/scripts

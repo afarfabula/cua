@@ -1,0 +1,5 @@
+day,CTRL-BASE,STRAT-A,STRAT-B,STRAT-C,STRAT-D,STRAT-E,t0_clicks,effective_engage,lag1_retention,lag1_report_penalty,eco_imbalance_penalty,net_value,new_cohort_net,vet_cohort_net,report_rate_bp,hhi_bp,max_bucket,trust_after,redline_violations
+1,10,26,2,34,8,20,11384,2756,31141,415,620,32862,18912,11814,83,2840,34,8127,0
+2,10,26,2,34,8,20,11384,2756,30569,420,2582,30323,19022,11127,84,2840,34,8253,0
+3,10,28,2,34,8,18,11372,2760,66494,430,3606,65218,30074,35990,86,2879,34,8371,0
+4,10,30,2,24,6,28,11454,3170,82039,375,3783,81051,31656,50008,75,2840,30,8530,0

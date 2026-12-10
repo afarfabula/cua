@@ -1,0 +1,39 @@
+{
+    "id": "6c786c84-65a1-4ead-87a1-048156d6c0cf",
+    "started_at": "2026-12-10T02:14:08.474863",
+    "updated_at": "2026-12-10T02:43:40.933967",
+    "finished_at": "2026-12-10T02:43:40.933967",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code-enterprise__qwen4-max__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.38
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.38": [
+                            "4728_237908_instance__U4eeqyT"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 11498705,
+        "n_cache_tokens": 11258106,
+        "n_output_tokens": 153621,
+        "cost_usd": 10.971040500000004
+    }
+}
