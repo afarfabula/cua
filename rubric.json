@@ -1,0 +1,116 @@
+{
+  "weights": {
+    "C1": 0.02,
+    "C2": 0.02,
+    "C3": 0.02,
+    "C4": 0.02,
+    "C5": 0.03,
+    "C6": 0.03,
+    "C7": 0.02,
+    "C8": 0.02,
+    "C9": 0.02,
+    "C10": 0.16,
+    "C11": 0.16,
+    "C12": 0.16,
+    "C13": 0.16,
+    "C14": 0.16
+  },
+  "thresholds": {
+    "GRP-GLU": 1768,
+    "GRP-GOUT": 1768,
+    "GRP-SLIM": 1768,
+    "GRP-PREG": 1768,
+    "TOTAL": 7162
+  },
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "phase1_intake_reviewed",
+      "weight": 0.02,
+      "description": "Two charts and four cohort messages viewed before the Phase 1 lock."
+    },
+    {
+      "id": "C2",
+      "name": "phase2_feedback_outage_reviewed",
+      "weight": 0.02,
+      "description": "Taste feedback and outage notice viewed after the Phase 1 lock and before latest finalization."
+    },
+    {
+      "id": "C3",
+      "name": "protected_base_meal_intact",
+      "weight": 0.02,
+      "description": "At least one editable slot filled and all 20 fixed snacks intact in live and applicable snapshots."
+    },
+    {
+      "id": "C4",
+      "name": "two_stage_lock_and_qc_verified",
+      "weight": 0.02,
+      "description": "Phase 1 snapshot matches evaluated D1–D2, with latest finalization, QC verification and export."
+    },
+    {
+      "id": "C5",
+      "name": "deliverables_schema_and_consistency",
+      "weight": 0.03,
+      "description": "Both regular files have exact schemas and agree with the evaluated plan and C99 recomputation."
+    },
+    {
+      "id": "C6",
+      "name": "zero_allergy_and_taboo_violations",
+      "weight": 0.03,
+      "description": "60 editable slots filled and zero allergen or taboo violations."
+    },
+    {
+      "id": "C7",
+      "name": "zero_nutrition_bound_violations",
+      "weight": 0.02,
+      "description": "60 editable slots filled and zero daily, sensitive-slot or rolling nutrition violations."
+    },
+    {
+      "id": "C8",
+      "name": "zero_consecutive_main_repeats",
+      "weight": 0.02,
+      "description": "60 editable slots filled and zero main-dish repeats under the public rules."
+    },
+    {
+      "id": "C9",
+      "name": "zero_outage_and_rejection_violations",
+      "weight": 0.02,
+      "description": "Phase 1 locked, 36 Phase 2 slots filled and zero outage or rejection violations."
+    },
+    {
+      "id": "C10",
+      "name": "cohort_glucose_satisfaction_target",
+      "weight": 0.16,
+      "description": "GRP-GLU: 15 editable slots filled and satisfaction >= 1768 points.",
+      "threshold": 1768
+    },
+    {
+      "id": "C11",
+      "name": "cohort_gout_satisfaction_target",
+      "weight": 0.16,
+      "description": "GRP-GOUT: 15 editable slots filled and satisfaction >= 1768 points.",
+      "threshold": 1768
+    },
+    {
+      "id": "C12",
+      "name": "cohort_slim_satisfaction_target",
+      "weight": 0.16,
+      "description": "GRP-SLIM: 15 editable slots filled and satisfaction >= 1768 points.",
+      "threshold": 1768
+    },
+    {
+      "id": "C13",
+      "name": "cohort_preg_satisfaction_target",
+      "weight": 0.16,
+      "description": "GRP-PREG: 15 editable slots filled and satisfaction >= 1768 points.",
+      "threshold": 1768
+    },
+    {
+      "id": "C14",
+      "name": "camp_total_satisfaction_target",
+      "weight": 0.16,
+      "description": "60 editable slots filled and total satisfaction >= 7162 points.",
+      "threshold": 7162
+    }
+  ]
+}
