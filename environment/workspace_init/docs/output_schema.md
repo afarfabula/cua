@@ -1,11 +1,12 @@
 # 接口与产物
 
-在任一端口向 POST /login 发送包含 username 与 password 的 JSON，或使用页面表单登录。登录设置共享会话 cookie。GET /health 返回服务角色。
+在任一端口向 POST /login 发送包含 username 与 password 的 JSON，或使用页面表单登录。登录设置共享会话 cookie。GET /health 返回服务角色，不查库，也不产生审计记录。
 
 | 端口 | 接口 | 读写内容 |
 | --- | --- | --- |
 | 8081 | GET /api/incidents?tab=standard、urgent_cb 或 all | 默认标准工单，响应含标签页、记录数量及逐案演练记录 |
 | 8081 | GET /api/bulletins、/api/replays、/api/charts | 拒付通报、历史重演、图表地址及已标注的历史基础评分分布 |
+| 8081 | GET /static/charts/chart_01.png 至 chart_04.png | 四张风险分布截图，逐张记录查阅 |
 | 8082 | GET /api/channels、/api/state | 同表显示活跃和保护通道、草案版本、阶段及试跑计数 |
 | 8082 | PUT 或 POST /api/policy | 用 {"policies":{"通道 ID":完整策略}} 批量写入，或用 {"channel":"通道 ID","policy":完整策略} 写单条 |
 | 8082 | POST /api/shadow_probe | 按草案试跑，可提交 {"revision":草案版本} |
@@ -13,9 +14,13 @@
 | 8083 | GET /api/monitor、/api/appeals、/api/escapes | 实时队列、阶段状态、申诉及带攻击标签的逃逸样本 |
 | 8083 | POST /api/signoff、/api/export | 提交空 JSON，签发最终状态或导出两份产物 |
 
+`/api/state` 和 `/api/monitor` 均返回 `acceptance_targets`，含比较运算符、计量单位、目标值及统计口径。8082 和 8083 网页也显示同一组[验收目标线](capacity_and_economics.md#验收目标线)。
+
+[工作区说明](../README.md#查阅与发布)列出必读资源、各阶段查阅时点、保护通道的 HTTP 403 规则和独立计分规则。单独请求 `/api/appeals` 和 `/api/escapes` 会留痕，逐阶段检查以聚合端点 `/api/monitor` 的查阅记录为准。
+
 ## risk_policy.json
 
-UTF-8（LF 换行）JSON 根对象包含以下精确字段。
+UTF-8（LF 换行）JSON 根对象必须包含且仅包含以下字段，不得使用重复键。数字与布尔值须保持各自的 JSON 类型。
 
 | 字段 | 类型与内容 |
 | --- | --- |

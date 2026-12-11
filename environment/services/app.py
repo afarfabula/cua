@@ -1,7 +1,9 @@
 """Three authenticated risk-operations portals backed by a shared SQLite ledger."""
+from decimal import Decimal
 from functools import lru_cache
 import hashlib
 import hmac
+from html import escape
 import os
 from pathlib import Path
 import secrets
@@ -159,13 +161,21 @@ def replay_records():
     return records
 
 
+def record_vault_view(resource):
+    with data.database(write=True) as db:
+        data.check_identity(db, CATALOG)
+        data.record_view(db, "vault", resource)
+
+
 if ROLE == "vault":
     @APP.get("/static/charts/{name}")
     def chart_image(request: Request, name: str):
         require_session(request)
         if name not in {f"chart_{i:02}.png" for i in range(1, 5)}:
             raise HTTPException(404, "Unknown chart")
-        return FileResponse(STATIC / "charts" / name, media_type="image/png")
+        record_vault_view(f"chart:{name}")
+        return FileResponse(STATIC / "charts" / name, media_type="image/png",
+                            headers={"Cache-Control": "no-store"})
 
     @APP.get("/api/incidents")
     def incidents(request: Request, tab: str = "standard"):
@@ -173,6 +183,7 @@ if ROLE == "vault":
         tabs = {key: len(incident_items(key)) for key in ("standard", "urgent_cb")}
         if tab not in (*tabs, "all"):
             raise HTTPException(400, "Unknown incident tab")
+        record_vault_view(f"incidents:{tab}")
         items = incident_items(tab)
         return {"tab": tab, "total_count": sum(tabs.values()), "returned": len(items),
                 "tabs": tabs, "incidents": items}
@@ -180,16 +191,20 @@ if ROLE == "vault":
     @APP.get("/api/bulletins")
     def bulletins(request: Request):
         require_session(request)
+        record_vault_view("bulletins")
         return {"bulletins": CATALOG["bulletins"]}
 
     @APP.get("/api/replays")
     def replays(request: Request):
         require_session(request)
-        return {"replays": replay_records()}
+        records = replay_records()
+        record_vault_view("replays")
+        return {"replays": records}
 
     @APP.get("/api/charts")
     def charts(request: Request):
         require_session(request)
+        record_vault_view("charts:meta")
         return {"charts": [{"channel": channel, "title": CATALOG["channels"][channel]["name"],
                             "url": f"/static/charts/chart_{i:02}.png",
                             "cohort": "historical_CARD_TEST_PROBE",
@@ -210,6 +225,7 @@ def decision_state(current, history):
             "probe_fee_cents": data.PROBE_FEE, "draft": current["draft"],
             "committed_policies": history[-1]["policy"] if history else None,
             "stage_history": [data.public_metrics(x) for x in metrics],
+            "acceptance_targets": data.PUBLIC_TARGETS,
             "net_yield_cents": data.net_total(metrics, current["probes_used"])}
 
 
@@ -317,7 +333,7 @@ def monitor_data(current, history):
             "capacity": last["capacity"] if last else CATALOG["capacity"][0],
             "overflow_orders": last["overflow_orders"] if last else 0, "stage_breakdown": breakdown,
             "regime": regime, "observed_shift": SHIFT[regime], "appeals": appeals,
-            "escaped_fraud_samples": samples,
+            "escaped_fraud_samples": samples, "acceptance_targets": data.PUBLIC_TARGETS,
             "net_yield_cents": data.net_total(breakdown, current["probes_used"])}
 
 
@@ -325,22 +341,26 @@ if ROLE == "monitor":
     @APP.get("/api/monitor")
     def monitor(request: Request):
         require_session(request)
-        with data.database() as db:
-            return monitor_data(*load_state(db))
+        with data.database(write=True) as db:
+            current, history = load_state(db)
+            data.record_view(db, "monitor", "monitor")
+            return monitor_data(current, history)
 
     @APP.get("/api/appeals")
     def appeals(request: Request):
         require_session(request)
-        with data.database() as db:
+        with data.database(write=True) as db:
             current, history = load_state(db)
+            data.record_view(db, "monitor", "appeals")
         tickets, _ = observed_activity(current, history)
         return {"stage": current["stage"], "appeals": tickets}
 
     @APP.get("/api/escapes")
     def escapes(request: Request):
         require_session(request)
-        with data.database() as db:
+        with data.database(write=True) as db:
             current, history = load_state(db)
+            data.record_view(db, "monitor", "escapes")
         _, samples = observed_activity(current, history)
         regime = CATALOG["regimes"][current["regime"]]
         return {"stage": current["stage"], "samples": samples,
@@ -370,12 +390,11 @@ if ROLE == "monitor":
 
 
 def page(body, *, signed_in=False):
-    import html
     nav = ('<nav><a data-port="8081">事件工单库</a><a data-port="8082">风控决策台</a>'
            '<a data-port="8083">复核与签发</a></nav>') if signed_in else ""
     return (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>{html.escape(TITLE)}</title><link rel="stylesheet" href="/static/portal.css">'
+            f'<title>{escape(TITLE)}</title><link rel="stylesheet" href="/static/portal.css">'
             f'<script defer src="/static/portal.js"></script></head><body data-role="{ROLE}" '
             f'data-session="{int(signed_in)}"><header><div><p>{ENGLISH_TITLE}</p><h1>{TITLE}</h1></div>'
             f'{nav}</header><main>{body}</main></body></html>')
@@ -386,6 +405,23 @@ def login_panel(message=""):
             '<form method="post" action="/login"><label>用户名<input name="username" required '
             'autocomplete="username"></label><label>密码<input name="password" type="password" '
             'required autocomplete="current-password"></label><button>登录</button></form></section>')
+
+
+def acceptance_panel():
+    rows = []
+    for key, target in data.PUBLIC_TARGETS.items():
+        group = target.values() if key == "channel_net_yield_min_cents" else (target,)
+        for item in group:
+            limit = (f"{item['cents']:,} 美分（${Decimal(item['usd']):,.2f}）"
+                     if "cents" in item else f"{item['orders']} 单")
+            cells = (item["label"], item["operator"], limit, item["scope"])
+            rows.append("<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in cells) + "</tr>")
+    return ('<section><h2>验收目标线</h2><div id="targets"><div class="table-wrap"><table>'
+            '<thead><tr><th>指标</th><th>比较</th><th>目标</th><th>统计口径</th></tr></thead>'
+            '<tbody>' + "".join(rows) + '</tbody></table></div></div></section>')
+
+
+ACCEPTANCE_PANEL = acceptance_panel()
 
 
 PANELS = {
@@ -399,7 +435,7 @@ PANELS = {
 <section><h2>风险评分分布</h2><div class="chart-grid" id="charts"></div></section>
 <section><h2>历史重演</h2><p>展开记录，比较策略、队列、分通道处置结果和净收益。</p>
 <div id="replays"></div></section><p id="status" role="status"></p>""",
-    "decision": """
+    "decision": ACCEPTANCE_PANEL + """
 <section><h2>灰度发布</h2><div class="stats" id="decision-stats"></div><p>
 保存策略草案后，可影子试跑或发布下一阶段。影子试跑最多四次，每次扣除 $250.00。
 发布即生效且不可回退。</p><div class="table-wrap"><table><thead><tr><th>通道</th><th>自动拦截线</th>
@@ -409,7 +445,7 @@ PANELS = {
 <button id="rollout" class="primary">发布下一阶段</button></div><p id="status" role="status"></p></section>
 <section><h2>影子试跑结果</h2><div id="probe-output">保存草案后可运行试跑。</div></section>
 <section><h2>已发布阶段</h2><div id="rollouts"></div></section>""",
-    "monitor": """
+    "monitor": ACCEPTANCE_PANEL + """
 <section><h2>实时复核队列</h2><div class="stats" id="monitor-stats"></div>
 <p id="shift"></p><button id="refresh">刷新遥测</button><div id="monitor-stages"></div></section>
 <section><h2>误杀申诉</h2><div class="cards" id="appeals"></div></section>

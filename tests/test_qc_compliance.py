@@ -1,8 +1,11 @@
 """Quality controls for evidence, checkpoint isolation, and public disclosure."""
 import ast
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 import csv
 from decimal import Decimal
 import hashlib
+from html import unescape
 import json
 import os
 import re
@@ -10,17 +13,18 @@ import sqlite3
 import stat
 import subprocess
 import sys
+from urllib.request import Request
 
 from PIL import Image
 
 from environment.seed import init_db
 from environment.services import common as data
 from grade import CHECKPOINTS, InfraError, channel_yield, grade, load_anchors
-from support import HTTPCase, PLANS, ROOT, WorkspaceCase, as_plan, plans_for_changes
+from support import CHART_NAMES, HTTPCase, PLANS, ROOT, VAULT_RESOURCES, WorkspaceCase, as_plan, plans_for_changes
 
 FROZEN = {
     "task.toml": "cb1c20d41fa9ceecb04f2188fe9d6e1df8af121a00f5a7e4bf9aa9fbbe264856",
-    ".gitignore": "f7afe01c13e85a06819d57378060344f91a87e4e0d3542f285111eb05ab7ee96",
+    ".gitignore": "e403c991e6710184f9e3b995c63e44ecf47c36daddd26e6ce66510da10517ad0",
     ".gitattributes": "bd74c942def50797986eebd4f4b0fbd1f8209ac3e2a18e874bde7d04f4e34bf4",
     "instruction.md": "6a3dd036f75985d01a6acd4e55446c7cf5fe006a24a2776e71f862d1c3869ce9",
     "proposal.md": "d979db03cb7887901dd0c2c6ead491650151d725bb1d248cda069ebfaa96148e",
@@ -32,7 +36,7 @@ CHART_HASHES = {
     "chart_04.png": "acffa5e21bc8714e0e15ea79e2e7cc3bdb87c8089e7fcdd358c8c662eb34b604",
 }
 PRIVATE_KEYS = {
-    "thresholds", "weight", "catch_rates", "friction_rates", "double_friction",
+    "weight", "catch_rates", "friction_rates", "double_friction",
     "renewal_cliff", "split_synergy", "token_bypass", "micro_token_relief", "wave_additions", "branch_upper_bounds_cents",
     "next_regime", "reachable_optimum_cents", "score_watch", "score_buckets",
     "blocked_legitimate", "blocked_fraud", "grey_legitimate", "grey_fraud",
@@ -49,11 +53,23 @@ def keys(value):
     return set()
 
 
+def assert_public_target_text(case, text):
+    for cents in (480000, 2230000, 46960000, 10800000, 9270000, 69350000):
+        case.assertIn(f"{cents:,} 美分（${Decimal(cents) / 100:,.2f}）", text)
+    for token in ("800 单", "0 单", "<=", ">=", "==", "overflow_orders", "review_cost_cents",
+                  "congestion_cost_cents", "overflow_loss_cents", "review_orders",
+                  "channels[ch].net_yield_cents", "probes_used * 25,000"):
+        case.assertIn(token, text)
+
+
 class IntegrityTests(WorkspaceCase):
     def test_frozen_files_and_lf(self):
         for name, digest in FROZEN.items():
             with self.subTest(name=name):
-                self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), digest)
+                raw = (ROOT / name).read_bytes()
+                if name == ".gitignore":
+                    raw = raw.replace(b"\r\n", b"\n")
+                self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
         for folder in (ROOT / "environment", ROOT / "tests", ROOT / "solution"):
             for path in folder.rglob("*"):
                 if path.is_file() and (path.name == "Dockerfile" or path.suffix in
@@ -82,15 +98,15 @@ class IntegrityTests(WorkspaceCase):
         self.assertEqual(ast.unparse(reward.value),
                          'round(sum((item["weight"] * item["score"] for item in checkpoints)), 4)'.replace('"', "'"))
         self.assertEqual(sum(Decimal(str(row[2])) for row in CHECKPOINTS), Decimal("1.00"))
-        self.assertEqual([x[2] for x in CHECKPOINTS], [0.02] * 5 + [0.10] + [0.15] * 4 + [0.20])
+        self.assertEqual([x[2] for x in CHECKPOINTS], [0.02] * 5 + [0.10] + [0.14] * 4 + [0.20] + [0.02] * 2)
         definitions = {x.name: x.lineno for x in tree.body if isinstance(x, ast.FunctionDef)}
         markup = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
         rows = [line for line in markup.splitlines() if line.startswith("|")]
-        self.assertEqual(len(rows), 13)
+        self.assertEqual(len(rows), 15)
         self.assertTrue(all(len(row.strip("|").split("|")) == 11 for row in rows))
         self.assertNotIn("?0.", markup)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.4.0")
+        self.assertEqual(rubric["version"], "0.5.0")
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         self.assertEqual(rubric["weights"], {cid: w for cid, _, w in CHECKPOINTS})
@@ -98,7 +114,10 @@ class IntegrityTests(WorkspaceCase):
         self.assertEqual(rubric["max_single_weight"], 0.20)
         thresholds = load_anchors()["thresholds"]
         documented = {}
+        instruction = (ROOT / "instruction.md").read_text(encoding="utf-8")
         for row, rubric_item, (check_id, fn, weight) in zip(rows[2:], rubric["checkpoints"], CHECKPOINTS, strict=True):
+            quote = row.split("「", 1)[1].split("」", 1)[0]
+            self.assertIn(quote, instruction)
             link = f"tests/grade.py#L{definitions[fn.__name__]}"
             self.assertIn(link + ")", row)
             self.assertIn(f"| -{weight:.2f} |", row)
@@ -120,27 +139,57 @@ class IntegrityTests(WorkspaceCase):
     def test_clean_baseline_and_engine_failure_are_infrastructure_errors(self):
         corrupted = self.root / "corrupt.db"
         corrupted.write_bytes(b"invalid SQLite")
-        for path in (corrupted, self.root / "missing.db"):
-            with self.subTest(path=path.name), self.assertRaises(InfraError):
-                self.grade(path)
+        mismatched, _ = self.fresh("mismatched")
+        with data.database(mismatched, write=True) as db:
+            db.execute("UPDATE identity SET catalog_sha256='wrong'")
+        for path in (corrupted, self.root / "missing.db", mismatched):
+            with self.subTest(path=path.name):
+                with self.assertRaises(InfraError):
+                    self.grade(path)
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "tests/grade.py"), "--db", str(path),
+                     "--baseline", str(self.clean), "--engine", str(self.binary),
+                     "--output", str(self.output), "--logs", str(self.root / "logs")],
+                    cwd=ROOT, env=os.environ | {"PYTHONPATH": str(ROOT)},
+                    capture_output=True, text=True, timeout=10)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("InfraError", result.stderr)
+                self.assertFalse((self.root / "logs/reward.txt").exists())
         with self.assertRaises(InfraError):
             grade(self.db, self.output, self.root / "missing-engine.exe", self.clean)
-        with data.database(self.clean, write=True) as db:
-            db.execute("UPDATE identity SET catalog_sha256='wrong'")
         with self.assertRaises(InfraError):
-            self.grade()
-        result = subprocess.run([sys.executable, str(ROOT / "tests/grade.py"), "--db", str(self.db),
-                                 "--baseline", str(self.clean), "--engine", str(self.binary),
-                                 "--output", str(self.output), "--logs", str(self.root / "logs")],
-                                cwd=ROOT, capture_output=True, text=True, timeout=10)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("InfraError", result.stderr)
-        self.assertFalse((self.root / "logs/reward.txt").exists())
+            grade(self.db, self.output, self.binary, mismatched)
+
+    def test_invalid_view_evidence(self):
+        for field, value in (("ts_ns", "text"), ("stage", "text"), ("after_audit_id", "text"),
+                             ("portal", b"vault"), ("resource", b"bulletins"), ("ts_ns", 0)):
+            with self.subTest(field=field, value=value):
+                db_path, output = self.fresh(f"invalid-view-{field}-{type(value).__name__}")
+                with data.database(db_path, write=True) as db:
+                    data.record_view(db, "vault", "bulletins")
+                    data.record_view(db, "vault", "bulletins")
+                    db.execute("DROP TRIGGER views_no_update")
+                    db.execute(f"UPDATE views SET {field}=? WHERE id=2", (value,))
+                with self.assertRaises(InfraError):
+                    self.grade(db_path, output)
+
+    def test_read_only_clean_baseline_and_wal_live_grading(self):
+        self.populate()
+        self.clean.chmod(0o400)
+        with data.database(self.clean) as clean, data.database(self.db, write=True) as live:
+            self.assertEqual(clean.execute("PRAGMA journal_mode").fetchone()[0], "delete")
+            self.assertEqual(live.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+            self.assertEqual(self.grade()["reward"], 1.0)
 
     def test_reset_and_append_only_audit(self):
         self.populate()
         with self.assertRaises(sqlite3.IntegrityError), data.database(self.db, write=True) as db:
             db.execute("DELETE FROM audit")
+        for statement in ("UPDATE views SET stage=0", "DELETE FROM views"):
+            with self.subTest(statement=statement):
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "views is append-only"):
+                    with data.database(self.db, write=True) as db:
+                        db.execute(statement)
         init_db.reset(self.db, self.clean, self.output)
         self.assertEqual(self.grade()["reward"], 0)
         self.assertEqual(list(self.output.iterdir()), [])
@@ -164,18 +213,28 @@ class IntegrityTests(WorkspaceCase):
         workspace = ROOT / "environment/workspace_init"
         archive = json.loads((workspace / "archive/2026_10_drill_risk_policy.json").read_text(encoding="utf-8"))
         self.assertEqual((archive["drill_date"], archive["status"]), ("2026-10-18", "archived_obsolete_drill"))
-        tokens = [*PRIVATE_KEYS, *load_anchors()["thresholds"]]
+        tokens = PRIVATE_KEYS | set(load_anchors()["thresholds"])
         for path in workspace.rglob("*"):
             if path.is_file():
                 public = path.read_text(encoding="utf-8")
                 self.assertFalse(any(re.search(r"\b" + re.escape(x) + r"\b", public) for x in tokens), path)
+        for name in ("README.md", "docs/capacity_and_economics.md"):
+            with self.subTest(name=name):
+                assert_public_target_text(self, (workspace / name).read_text(encoding="utf-8"))
+        js = (ROOT / "environment/services/static/portal.js").read_text(encoding="utf-8")
+        self.assertNotIn('" ? "', js)
+        self.assertNotIn('join("?")', js)
+        for bulletin in self.catalog["bulletins"]:
+            if bulletin["id"] in ("CB-21", "CB-38"):
+                for stale in ("约四美元", "六十余美元", "六百八十美元"):
+                    self.assertNotIn(stale, bulletin["notice"])
         self.assertLess(len((ROOT / "environment/engine/fraud_engine.c").read_text(encoding="utf-8").splitlines()), 450)
         solver = ast.parse((ROOT / "solution/solve.py").read_text(encoding="utf-8"))
         modules = {x.module for x in ast.walk(solver) if isinstance(x, ast.ImportFrom)}
         self.assertFalse(any(x and x.split(".")[0] in {"environment", "tests", "pathlib", "sqlite3"} for x in modules))
 
 
-class OrthogonalityTests(WorkspaceCase):
+class CheckpointAssertions:
     def only_fails(self, check_id):
         result = self.grade()
         expected = next(Decimal(str(w)) for name, _, w in CHECKPOINTS if name == check_id)
@@ -184,6 +243,8 @@ class OrthogonalityTests(WorkspaceCase):
         self.assertEqual(Decimal(str(result["reward"])) - Decimal("1.0000"), -expected)
         return result
 
+
+class OrthogonalityTests(CheckpointAssertions, WorkspaceCase):
     def test_C1_protected_attempt(self):
         self.populate()
         with data.database(self.db, write=True) as db:
@@ -205,19 +266,52 @@ class OrthogonalityTests(WorkspaceCase):
     def test_C4_policy_artifact(self):
         self.populate()
         target = self.output / data.JSON_NAME
-        doc = json.loads(target.read_text(encoding="utf-8"))
-        doc["policies"]["SUB_RENEWAL"]["joint_guards"]["token_whitelist_exempt"] = 1
-        target.write_text(data.canonical(doc), encoding="utf-8", newline="\n")
-        self.only_fails("C4")
+        original = json.loads(target.read_text(encoding="utf-8"))
+        variants = {f"missing {key}": {k: v for k, v in original.items() if k != key}
+                    for key in original}
+        variants.update({
+            "extra field": original | {"extra": 0},
+            "wrong scalar type": original | {"stage_percent": "100"},
+            "wrong bool-as-int type": deepcopy(original),
+            "wrong cumulative yield": original | {"net_yield_cents": original["net_yield_cents"] + 1},
+            "wrong nested summary": deepcopy(original),
+        })
+        guards = variants["wrong bool-as-int type"]["policies"]["SUB_RENEWAL"]["joint_guards"]
+        guards["token_whitelist_exempt"] = int(guards["token_whitelist_exempt"])
+        variants["wrong nested summary"]["channel_summary"]["APAC_HIGH"]["review_orders"] += 1
+        serialized = {name: data.canonical(doc) for name, doc in variants.items()}
+        serialized["duplicate key"] = '{"schema_version":"1.0",' + data.canonical(original)[1:]
+        self.assertEqual(len(serialized), 12)
+        for name, content in serialized.items():
+            with self.subTest(name=name):
+                target.write_text(content, encoding="utf-8", newline="\n")
+                self.only_fails("C4")
 
     def test_C5_audit_artifact(self):
         self.populate()
         target = self.output / data.CSV_NAME
         with target.open(encoding="utf-8", newline="") as handle:
-            headers, first, second, *rest = list(csv.reader(handle))
-        with target.open("w", encoding="utf-8", newline="") as handle:
-            csv.writer(handle, lineterminator="\n").writerows([headers, second, first, *rest])
-        self.only_fails("C5")
+            rows = list(csv.reader(handle))
+        guard = rows[0].index("bin_velocity_guard")
+        money = rows[0].index("net_yield_cents")
+        variants = {
+            "missing column": [r[:-1] for r in rows],
+            "extra column": [r + ["extra"] for r in rows],
+            "swapped rows": [rows[0], rows[2], rows[1], *rows[3:]],
+            "missing stage": rows[:-len(data.CHANNELS)],
+            "boolean words": deepcopy(rows),
+            "formatted currency": deepcopy(rows),
+            "wrong numeric value": deepcopy(rows),
+        }
+        for row in variants["boolean words"][1:]:
+            row[guard] = {"0": "false", "1": "true"}[row[guard]]
+        variants["formatted currency"][1][money] = f"${int(rows[1][money]) / 100:.2f}"
+        variants["wrong numeric value"][1][money] = str(int(rows[1][money]) + 1)
+        for name, content in variants.items():
+            with self.subTest(name=name):
+                with target.open("w", encoding="utf-8", newline="") as handle:
+                    csv.writer(handle, lineterminator="\n").writerows(content)
+                self.only_fails("C5")
 
     def test_C6_review_allocation_only(self):
         result = self.economic_mutation("C6")
@@ -242,6 +336,14 @@ class OrthogonalityTests(WorkspaceCase):
         result = self.economic_mutation("C11")
         self.assertLess(result["total_net_yield_cents"], load_anchors()["thresholds"]["T_total"])
 
+    def test_C12_vault_views_missing(self):
+        self.populate(vault_views=False)
+        self.only_fails("C12")
+
+    def test_C13_monitor_views_missing(self):
+        self.populate(monitor_views=False)
+        self.only_fails("C13")
+
     def economic_mutation(self, check_id):
         self.populate(plans_for_changes(PLANS["mutations"][check_id]))
         return self.only_fails(check_id)
@@ -258,8 +360,8 @@ class OrthogonalityTests(WorkspaceCase):
         self.assertGreater(result["total_net_yield_cents"], anchors["thresholds"]["T_total"])
 
     def test_partial_rollout_independent_artifacts(self):
-        self.populate(PLANS["reference"][:1], signoff=False)
-        self.assertEqual(self.grade()["checks"], {f"C{i}": i in (1, 4, 5) for i in range(1, 12)})
+        self.populate(PLANS["reference"][:1], signoff=False, vault_views=True)
+        self.assertEqual(self.grade()["checks"], {f"C{i}": i in (1, 4, 5, 12) for i in range(1, 14)})
 
     def test_symbolic_link_artifact_fails_its_own_check(self):
         self.populate()
@@ -276,7 +378,7 @@ class OrthogonalityTests(WorkspaceCase):
         self.only_fails("C4")
 
 
-class PublicPortalTests(HTTPCase):
+class PublicPortalTests(CheckpointAssertions, HTTPCase):
     def assert_channel_schema(self, metrics):
         self.assertEqual(set(metrics["channels"]), set(data.CHANNELS))
         expected = {"legitimate_orders", "fraud_orders", "review_orders", "overflow_orders",
@@ -323,10 +425,37 @@ class PublicPortalTests(HTTPCase):
         channels = self.client.request(8082, "/api/channels")["channels"]
         self.assertEqual([x["id"] for x in channels], [*data.CHANNELS, data.VIP])
         self.assertTrue(channels[-1]["protected"])
-        self.assertFalse(keys(self.client.request(8083, "/api/monitor")) & PRIVATE_KEYS)
+        limits = load_anchors()["thresholds"]
+        for port, path in ((8082, "/api/state"), (8083, "/api/monitor")):
+            page = self.client.request(port, "/", binary=True).decode()
+            self.assertIn("验收目标线", page)
+            assert_public_target_text(self, unescape(page))
+            response = self.client.request(port, path)
+            self.assertFalse(keys(response) & PRIVATE_KEYS)
+            targets = response["acceptance_targets"]
+            for key, value, operator, scope in (
+                ("full_rollout_overflow_orders_eq", 0, "==", "overflow_orders"),
+                ("total_review_orders_min", limits["T_review_min"], ">=", "review_orders"),
+            ):
+                self.assertEqual(targets[key]["orders"], value)
+                self.assertEqual(targets[key]["operator"], operator)
+                self.assertIn(scope, targets[key]["scope"])
+            channels = targets["channel_net_yield_min_cents"]
+            self.assertEqual(set(channels), set(data.CHANNELS))
+            for item, limit, operator, scope in (
+                (targets["queue_cost_max_cents"], "T_queue", "<=", "overflow_loss_cents"),
+                (targets["total_net_yield_min_cents"], "T_total", ">=", "probes_used * 25,000"),
+                *((channels[ch], limit, ">=", "channels[ch].net_yield_cents") for ch, limit in
+                  zip(data.CHANNELS, ("T_micro", "T_apac", "T_gift", "T_sub"), strict=True)),
+            ):
+                self.assertEqual(item["cents"], limits[limit])
+                self.assertEqual(item["usd"], f"{Decimal(limits[limit]) / 100:.2f}")
+                self.assertEqual(item["operator"], operator)
+                self.assertIn(scope, item["scope"])
 
     def test_probe_quota_rollout_telemetry_and_repeated_delivery(self):
         self.login()
+        self.read_vault()
         self.expect_http(409, 8082, "/api/rollout", {"stage": 100})
         self.expect_http(409, 8083, "/api/signoff", {})
         live = []
@@ -378,6 +507,75 @@ class PublicPortalTests(HTTPCase):
             self.assertFalse(keys(doc) & PRIVATE_KEYS)
             self.assert_channel_schema({"channels": doc["channel_summary"]})
         self.assertEqual(self.grade()["reward"], 1.0)
+
+    def test_reading_skip_matrix(self):
+        def backfill_vault(stage):
+            if stage == 10:
+                self.read_vault()
+
+        def individual_monitor_reads(stage):
+            if stage == 40:
+                for path in ("/api/appeals", "/api/escapes"):
+                    self.client.request(8083, path)
+
+        cases = (
+            ("skip vault", "C12", {"vault_resources": ()}),
+            ("standard only", "C12", {"vault_resources": tuple(
+                r for r in VAULT_RESOURCES if r != "incidents:urgent_cb")}),
+            ("all incidents", None, {"vault_resources": ("incidents:all", *VAULT_RESOURCES[2:])}),
+            ("skip bulletins", "C12", {"vault_resources": tuple(r for r in VAULT_RESOURCES if r != "bulletins")}),
+            ("skip fourth chart", "C12", {"vault_resources": VAULT_RESOURCES[:-1]}),
+            ("backfill vault", "C12", {"vault_resources": (), "after_stage": backfill_vault}),
+            *((f"skip monitor {stage}", "C13", {"monitor_stages": tuple(s for s in data.STAGES if s != stage)})
+              for stage in data.STAGES),
+            ("individual monitor reads", "C13", {"monitor_stages": (10, 100),
+                                                "after_stage": individual_monitor_reads}),
+            ("monitor after signoff", None, {"monitor_stages": (10, 40),
+                                             "after_signoff": lambda: self.client.request(8083, "/api/monitor")}),
+        )
+        for name, failed, options in cases:
+            with self.subTest(name=name):
+                init_db.reset(self.db, self.clean, self.output)
+                self.run_rollout(PLANS["reference"], **options)
+                if failed is None:
+                    self.assertEqual(self.grade()["reward"], 1.0)
+                else:
+                    self.only_fails(failed)
+
+    def test_concurrent_vault_reads(self):
+        self.login()
+        requests = [
+            ("/api/incidents?tab=all", "incidents:all"),
+            ("/api/bulletins", "bulletins"),
+            ("/api/charts", "charts:meta"),
+            ("/api/replays", "replays"),
+            *((f"/static/charts/{name}", f"chart:{name}") for name in CHART_NAMES),
+        ]
+
+        def fetch(entry):
+            path, resource = entry
+            req = Request(f"http://127.0.0.1:8081{path}")
+            with self.client.opener.open(req, timeout=10) as response:
+                self.assertEqual(response.status, 200)
+                if resource.startswith("chart:"):
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                self.assertTrue(response.read())
+
+        with ThreadPoolExecutor(max_workers=8) as workers:
+            list(workers.map(fetch, requests))
+        with data.database(self.db) as db:
+            views = data.view_rows(db)
+        self.assertCountEqual([(r["portal"], r["stage"], r["after_audit_id"], r["resource"]) for r in views],
+                              [("vault", 0, 0, resource) for _, resource in requests])
+        self.assertTrue(all(a["ts_ns"] < b["ts_ns"] for a, b in zip(views, views[1:])))
+
+    def test_health_does_not_write(self):
+        for port, role in ((8081, "vault"), (8082, "decision"), (8083, "monitor")):
+            self.assertEqual(self.client.request(port, "/health"), {"status": "ok", "role": role})
+        with data.database(self.db) as db:
+            self.assertEqual(data.view_rows(db), [])
+            self.assertEqual(data.audit_rows(db), [])
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")
 
     def test_active_single_update_validation_and_protected_batch(self):
         self.login()

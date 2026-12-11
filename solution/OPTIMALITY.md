@@ -1,6 +1,6 @@
-# FRAUD4 v0.4.0 calibration and optimality
+# FRAUD4 v0.5.0 calibration and optimality
 
-The reference solver reads both incident tabs, issuer bulletins, chart cohorts, and RP-01 through RP-13 over public HTTP. The first seven replays give a full-rank yield system in margin, churn, combined chargeback and dispute fee, and review cost for each channel. The same rows isolate base friction, review rejection and catch, and the four single-switch rates. RP-08 isolates the APAC friction clash. RP-11 supplies the saturated queue observation used to infer congestion curvature.
+The reference solver reads both incident tabs, issuer bulletins, all four chart images and their cohort metadata, and RP-01 through RP-13 over public HTTP. The first seven replays give a full-rank yield system in margin, churn, combined chargeback and dispute fee, and review cost for each channel. The same rows isolate base friction, review rejection and catch, and the four single-switch rates. RP-08 isolates the APAC friction clash. RP-11 supplies the saturated queue observation used to infer congestion curvature.
 
 ## Replay residuals
 
@@ -49,4 +49,4 @@ The certificate retains ten distinct policy prefixes per queue depth. For the fi
 | CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 55,992,649 cents |
 | CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 70,072,540 cents |
 
-All eight recorded Qwen4 policies score **0.1000**. The recorded Opus linear model scores **0.2000** with a queue cost of 448,900 cents, passing C1–C6. Choosing each channel's best raw replay scores **0.1000**. The reference solver also earns full credit with zero probes. The gates exercise 14 hand-guessed variants, 33 surface heuristics, three additional full-credit rollouts, and 11 checkpoint mutations with isolated reward losses. [Calibration tests](../tests/test_calibration.py)
+All eight recorded Qwen4 policies score **0.1400**. The recorded Opus linear model scores **0.2400** with a queue cost of 448,900 cents, passing C1–C6, C12, and C13. Choosing each channel's best raw replay scores at most **0.1400**. The reference solver also earns full credit with zero probes. The gates exercise 14 hand-guessed variants, 33 surface heuristics, three additional full-credit rollouts, and 13 checkpoint mutations with isolated reward losses. [Calibration tests](../tests/test_calibration.py)

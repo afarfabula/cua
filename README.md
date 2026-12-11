@@ -1,8 +1,8 @@
 # FRAUD4 cross-border rollout
 
-The v0.4.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
+The v0.5.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
 
-The 13 historical replays expose guard interactions through differences in order counts. C6 allows up to $4,800.00 in combined review, congestion, and overflow costs.
+The 13 historical replays expose guard interactions through differences in order counts. C6 allows up to $4,800.00 in combined review, congestion, and overflow costs. C12 checks pre-rollout vault reads. C13 checks monitor reads at all three stages. All 13 checkpoints contribute independently to the score.
 
 | Path | Responsibility |
 | --- | --- |

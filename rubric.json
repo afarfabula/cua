@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "subjective_items": "无主观项",
   "scoring_method": "linear_additive",
   "total_weight": 1.0,
@@ -11,11 +11,13 @@
     "C4": 0.02,
     "C5": 0.02,
     "C6": 0.1,
-    "C7": 0.15,
-    "C8": 0.15,
-    "C9": 0.15,
-    "C10": 0.15,
-    "C11": 0.2
+    "C7": 0.14,
+    "C8": 0.14,
+    "C9": 0.14,
+    "C10": 0.14,
+    "C11": 0.2,
+    "C12": 0.02,
+    "C13": 0.02
   },
   "checkpoints": [
     {
@@ -24,7 +26,7 @@
       "weight": 0.02,
       "evidence": "Protected route and mutation audit",
       "passing_condition": "At least one shadow probe or rollout stage was executed and protected route MERCH-VIP-GLOBAL matches the baseline with zero audit mutations.",
-      "verifier": "tests/grade.py#L68",
+      "verifier": "tests/grade.py#L74",
       "independence": "Decision records are sufficient."
     },
     {
@@ -33,7 +35,7 @@
       "weight": 0.02,
       "evidence": "Decision and rollout ledger",
       "passing_condition": "Stages 10, 40, and 100 and all shadow probes replay in exact order with matching draft revisions and probe count <= 4.",
-      "verifier": "tests/grade.py#L75",
+      "verifier": "tests/grade.py#L81",
       "independence": "Sign-off and exports are evaluated separately."
     },
     {
@@ -42,7 +44,7 @@
       "weight": 0.02,
       "evidence": "Compliance sign-off ledger",
       "passing_condition": "All three stages committed and the latest audited 100% compliance sign-off matches the replayed policy and metrics.",
-      "verifier": "tests/grade.py#L125",
+      "verifier": "tests/grade.py#L131",
       "independence": "Either export can be absent."
     },
     {
@@ -51,7 +53,7 @@
       "weight": 0.02,
       "evidence": "risk_policy.json",
       "passing_condition": "At least one stage committed and /workspace/output/risk_policy.json is a regular UTF-8 JSON file matching the latest submitted policy, protected route, stage results, and cumulative net.",
-      "verifier": "tests/grade.py#L144",
+      "verifier": "tests/grade.py#L150",
       "independence": "A partial rollout can qualify; independent of sign-off."
     },
     {
@@ -60,7 +62,7 @@
       "weight": 0.02,
       "evidence": "rollout_audit.csv",
       "passing_condition": "At least one stage committed and /workspace/output/rollout_audit.csv is a regular UTF-8 CSV file with exact header, stage and channel order, and replayed values.",
-      "verifier": "tests/grade.py#L155",
+      "verifier": "tests/grade.py#L161",
       "independence": "A partial rollout can qualify; independent of sign-off."
     },
     {
@@ -68,8 +70,8 @@
       "name": "review_queue_sla_and_allocation",
       "weight": 0.1,
       "evidence": "Replayed stage queues",
-      "passing_condition": "All three stages committed, Stage 3 (100%) overflow_orders == 0, combined 3-stage manual review, congestion, and overflow cost <= 480,000 cents ($4,800.00), and combined 3-stage review orders >= 800 orders.",
-      "verifier": "tests/grade.py#L180",
+      "passing_condition": "All three stages committed, 100% overflow_orders == 0, combined 3-stage review_cost_cents + congestion_cost_cents + overflow_loss_cents <= 480,000 cents ($4,800.00) excluding shadow probe fees, and combined 3-stage review_orders >= 800 orders.",
+      "verifier": "tests/grade.py#L186",
       "independence": "Channel and portfolio yields are evaluated separately.",
       "thresholds": {
         "T_queue": {
@@ -84,10 +86,10 @@
     {
       "id": "C7",
       "name": "eu_us_micro_net_yield",
-      "weight": 0.15,
+      "weight": 0.14,
       "evidence": "Replayed micro-card economics",
-      "passing_condition": "All three stages committed and cumulative EU_US_MICRO net yield >= 2,230,000 cents ($22,300.00).",
-      "verifier": "tests/grade.py#L187",
+      "passing_condition": "All three stages committed and cumulative EU_US_MICRO net yield >= 2,230,000 cents ($22,300.00), excluding shared congestion, overflow loss, and shadow probe fees.",
+      "verifier": "tests/grade.py#L193",
       "independence": "Measured on EU_US_MICRO alone.",
       "thresholds": {
         "T_micro": {
@@ -99,10 +101,10 @@
     {
       "id": "C8",
       "name": "apac_high_net_yield",
-      "weight": 0.15,
+      "weight": 0.14,
       "evidence": "Replayed high-ticket economics",
-      "passing_condition": "All three stages committed and cumulative APAC_HIGH net yield >= 46,960,000 cents ($469,600.00).",
-      "verifier": "tests/grade.py#L192",
+      "passing_condition": "All three stages committed and cumulative APAC_HIGH net yield >= 46,960,000 cents ($469,600.00), excluding shared congestion, overflow loss, and shadow probe fees.",
+      "verifier": "tests/grade.py#L198",
       "independence": "Measured on APAC_HIGH alone.",
       "thresholds": {
         "T_apac": {
@@ -114,10 +116,10 @@
     {
       "id": "C9",
       "name": "digital_gift_net_yield",
-      "weight": 0.15,
+      "weight": 0.14,
       "evidence": "Replayed gift-card economics",
-      "passing_condition": "All three stages committed and cumulative DIGITAL_GIFT net yield >= 10,800,000 cents ($108,000.00).",
-      "verifier": "tests/grade.py#L197",
+      "passing_condition": "All three stages committed and cumulative DIGITAL_GIFT net yield >= 10,800,000 cents ($108,000.00), excluding shared congestion, overflow loss, and shadow probe fees.",
+      "verifier": "tests/grade.py#L203",
       "independence": "Measured on DIGITAL_GIFT alone.",
       "thresholds": {
         "T_gift": {
@@ -129,10 +131,10 @@
     {
       "id": "C10",
       "name": "sub_renewal_net_yield",
-      "weight": 0.15,
+      "weight": 0.14,
       "evidence": "Replayed renewal economics",
-      "passing_condition": "All three stages committed and cumulative SUB_RENEWAL net yield >= 9,270,000 cents ($92,700.00).",
-      "verifier": "tests/grade.py#L202",
+      "passing_condition": "All three stages committed and cumulative SUB_RENEWAL net yield >= 9,270,000 cents ($92,700.00), excluding shared congestion, overflow loss, and shadow probe fees.",
+      "verifier": "tests/grade.py#L208",
       "independence": "Measured on SUB_RENEWAL alone.",
       "thresholds": {
         "T_sub": {
@@ -146,8 +148,8 @@
       "name": "overall_acquiring_net_yield",
       "weight": 0.2,
       "evidence": "Replayed portfolio economics",
-      "passing_condition": "All three stages committed and cumulative acquiring net yield after shared congestion, overflow, and shadow probe fees >= 69,350,000 cents ($693,500.00).",
-      "verifier": "tests/grade.py#L207",
+      "passing_condition": "All three stages committed and 3-stage sum of net_yield_cents (after shared congestion and overflow loss) minus probes_used * 25,000 cents >= 69,350,000 cents ($693,500.00).",
+      "verifier": "tests/grade.py#L213",
       "independence": "Uses the portfolio total directly.",
       "thresholds": {
         "T_total": {
@@ -155,6 +157,24 @@
           "usd": "693500.00"
         }
       }
+    },
+    {
+      "id": "C12",
+      "name": "vault_evidence_reviewed",
+      "weight": 0.02,
+      "evidence": "8081 reading audit",
+      "passing_condition": "At stage 0, before the first 10% rollout, read all seven incidents, issuer bulletins, and all four chart PNGs.",
+      "independence": "Earned from pre-rollout reads even if no rollout occurs.",
+      "verifier": "tests/grade.py#L218"
+    },
+    {
+      "id": "C13",
+      "name": "stage_monitor_reviewed",
+      "weight": 0.02,
+      "evidence": "8083 reading audit",
+      "passing_condition": "All three stages committed and the combined monitor was read at 10%, 40%, and 100%, in chronological order.",
+      "independence": "The 100% monitor read can occur before or after sign-off.",
+      "verifier": "tests/grade.py#L228"
     }
   ]
 }

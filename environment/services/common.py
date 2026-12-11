@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,7 +38,36 @@ CHANNEL_KEYS = (
     "completed_legitimate", "lost_legitimate", "escaped_fraud",
     "review_cost_cents", "net_yield_cents",
 )
-SCHEMA_VERSION = "FRAUD4-db-1"
+SCHEMA_VERSION = "FRAUD4-db-2"
+
+
+def money_target(label, operator, cents, scope):
+    dollars, remainder = divmod(cents, 100)
+    return {"label": label, "operator": operator, "cents": cents,
+            "usd": f"{dollars}.{remainder:02d}", "scope": scope}
+
+
+PUBLIC_TARGETS = {
+    "full_rollout_overflow_orders_eq": {
+        "label": "全量复核溢出", "operator": "==", "orders": 0,
+        "scope": "100% 阶段的 overflow_orders",
+    },
+    "queue_cost_max_cents": money_target(
+        "复核队列成本", "<=", 480000,
+        "三个阶段的 review_cost_cents + congestion_cost_cents + overflow_loss_cents 之和，不含影子试跑费"),
+    "total_review_orders_min": {
+        "label": "人工复核订单", "operator": ">=", "orders": 800,
+        "scope": "三个阶段的 review_orders 之和",
+    },
+    "channel_net_yield_min_cents": {
+        ch: money_target(ch, ">=", cents,
+                        "三个阶段的 channels[ch].net_yield_cents 之和，不含共享拥堵、溢出损失或影子试跑费")
+        for ch, cents in zip(CHANNELS, (2230000, 46960000, 10800000, 9270000), strict=True)
+    },
+    "total_net_yield_min_cents": money_target(
+        "累计收单净收益", ">=", 69350000,
+        "三个阶段的 net_yield_cents 之和（已扣共享拥堵及溢出损失），再扣 probes_used * 25,000 美分"),
+}
 
 
 class InfraError(RuntimeError):
@@ -179,7 +209,19 @@ def database(path=DB_PATH, *, write=False, create=False):
     db = sqlite3.connect(f"{path.as_uri()}?mode={mode}", uri=True, timeout=10)
     db.row_factory = sqlite3.Row
     try:
+        db.execute("PRAGMA busy_timeout=10000")
         db.execute("PRAGMA foreign_keys=ON")
+        if write and not create:
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    db.execute("PRAGMA journal_mode=WAL").fetchone()
+                    break
+                except sqlite3.OperationalError as exc:
+                    # Switching from DELETE mode can return BUSY without invoking the timeout.
+                    if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.01)
         db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield db
         db.commit()
@@ -216,6 +258,19 @@ def stages(db):
 def audit_rows(db):
     rows = db.execute("SELECT * FROM audit ORDER BY id")
     return [dict(row) | {"payload": json.loads(row["payload"])} for row in rows]
+
+
+def record_view(db, portal, resource):
+    stage = db.execute("SELECT stage FROM live WHERE id=1").fetchone()[0]
+    after_audit_id = db.execute("SELECT COALESCE(MAX(id), 0) FROM audit").fetchone()[0]
+    prev = db.execute("SELECT COALESCE(MAX(ts_ns), 0) FROM views").fetchone()[0]
+    ts_ns = max(time.time_ns(), prev + 1)
+    db.execute("INSERT INTO views(ts_ns, stage, after_audit_id, portal, resource) VALUES(?,?,?,?,?)",
+               (ts_ns, stage, after_audit_id, portal, resource))
+
+
+def view_rows(db):
+    return [dict(row) for row in db.execute("SELECT * FROM views ORDER BY id")]
 
 
 def signoffs(db):

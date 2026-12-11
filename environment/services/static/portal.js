@@ -67,6 +67,14 @@ function table(headers, rows) {
     div.append(sheet);
     return div;
 }
+function renderTargets(targets) {
+    const rows = Object.entries(targets).flatMap(([key, target]) =>
+        key === "channel_net_yield_min_cents" ? Object.values(target) : [target]);
+    element("targets").replaceChildren(table(["指标", "比较", "目标", "统计口径"],
+        rows.map(({label, operator, cents, orders, scope}) =>
+            [label, operator, cents === undefined ? orders + " 单" :
+                cents.toLocaleString("en-US") + " 美分（" + money(cents) + "）", scope])));
+}
 function metricsTable(metrics) {
     return table(["通道", "正常订单", "欺诈订单", "正常成交", "正常流失", "逃逸欺诈", "灰单", "溢出", "复核费用", "净收益"],
         Object.entries(metrics.channels).map(([id, x]) => [id, x.legitimate_orders, x.fraud_orders, x.completed_legitimate,
@@ -144,6 +152,7 @@ async function decision() {
     async function refresh() {
         let channels;
         [state, channels] = await Promise.all([api("/api/state"), api("/api/channels")]);
+        renderTargets(state.acceptance_targets);
         statistics(element("decision-stats"), [["已上线", state.stage + "%"],
             ["下一阶段", state.next_stage === null ? "已全量" : state.next_stage + "%"],
             ["试跑已用", state.probes_used + "/" + state.max_probes],
@@ -225,17 +234,18 @@ async function decision() {
 async function monitor() {
     async function refresh() {
         const x = await api("/api/monitor");
+        renderTargets(x.acceptance_targets);
         statistics(element("monitor-stats"), [["已上线", x.stage_percent + "%"],
             ["灰单", x.review_orders + " / " + x.capacity], ["溢出", x.overflow_orders],
             ["累计净收益", money(x.net_yield_cents)]]);
-        element("shift").textContent = x.regime + " ? " + x.observed_shift;
+        element("shift").textContent = x.regime + " · " + x.observed_shift;
         element("monitor-stages").replaceChildren(...x.stage_breakdown.map(
             (item) => details(metricLabel(item), metricsTable(item))));
         element("appeals").replaceChildren(...x.appeals.map((item) =>
             card(item.id, "涉及 " + item.affected_orders + " 笔正常订单", item.summary)));
         element("escapes").replaceChildren(...x.escaped_fraud_samples.map((item) =>
             card(item.id, item.channel, [item.pattern, item.payment_flow, item.attack_tag,
-                item.linked_score_band?.join("?")].filter(Boolean).join(" ? "))));
+                item.linked_score_band?.join("–")].filter(Boolean).join(" · "))));
         if (!x.appeals.length) element("appeals").append(node("p", "暂无申诉。"));
         if (!x.escaped_fraud_samples.length) element("escapes").append(node("p", "暂无逃逸样本。"));
         lock("signoff", x.stage_percent !== 100);

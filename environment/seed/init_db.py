@@ -14,11 +14,14 @@ SCHEMA = (
     "regime INTEGER NOT NULL, policy TEXT NOT NULL, metrics TEXT NOT NULL)",
     "CREATE TABLE audit(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, stage INTEGER NOT NULL, "
     "channel TEXT, payload TEXT NOT NULL)",
+    "CREATE TABLE views(id INTEGER PRIMARY KEY, ts_ns INTEGER NOT NULL, stage INTEGER NOT NULL, "
+    "after_audit_id INTEGER NOT NULL, portal TEXT NOT NULL, resource TEXT NOT NULL)",
     "CREATE TABLE signoffs(id INTEGER PRIMARY KEY, snapshot TEXT NOT NULL)",
 )
-AUDIT_TRIGGERS = tuple(
-    f"CREATE TRIGGER audit_no_{verb} BEFORE {verb.upper()} ON audit "
-    "BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END"
+APPEND_ONLY_TRIGGERS = tuple(
+    f"CREATE TRIGGER {table}_no_{verb} BEFORE {verb.upper()} ON {table} "
+    f"BEGIN SELECT RAISE(ABORT, '{table} is append-only'); END"
+    for table in ("audit", "views")
     for verb in ("update", "delete")
 )
 
@@ -39,7 +42,7 @@ def initialize(path, catalog=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with data.database(path, write=True, create=True) as db:
-        for stmt in (*SCHEMA, *AUDIT_TRIGGERS):
+        for stmt in (*SCHEMA, *APPEND_ONLY_TRIGGERS):
             db.execute(stmt)
         db.execute("INSERT INTO identity VALUES(1,:schema,:catalog_sha256)", data.identity(catalog))
         insert_live(db, catalog)
@@ -48,7 +51,7 @@ def initialize(path, catalog=None):
 def check_clean(db, catalog):
     data.check_identity(db, catalog)
     if (data.state(db) != initial_live(catalog) or data.stages(db)
-            or data.audit_rows(db) or data.signoffs(db)):
+            or data.audit_rows(db) or data.view_rows(db) or data.signoffs(db)):
         raise data.InfraError("Clean database baseline mismatch")
 
 
@@ -62,12 +65,13 @@ def reset(path, clean, output):
             raise ValueError("Output must be a regular workspace directory")
         for name in (data.JSON_NAME, data.CSV_NAME):
             (output / name).unlink(missing_ok=True)
-        for verb in ("update", "delete"):
-            db.execute(f"DROP TRIGGER audit_no_{verb}")
-        for table in ("live", "stages", "audit", "signoffs"):
+        for table in ("audit", "views"):
+            for verb in ("update", "delete"):
+                db.execute(f"DROP TRIGGER {table}_no_{verb}")
+        for table in ("live", "stages", "audit", "views", "signoffs"):
             db.execute(f"DELETE FROM {table}")
         insert_live(db, catalog)
-        for stmt in AUDIT_TRIGGERS:
+        for stmt in APPEND_ONLY_TRIGGERS:
             db.execute(stmt)
 
 

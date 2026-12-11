@@ -367,6 +367,8 @@ def solve(*, host="http://127.0.0.1", probes=3):
                  for row in client.request(8081, f"/api/incidents?tab={tab}")["incidents"]]
     records = client.request(8081, "/api/replays")["replays"]
     charts = client.request(8081, "/api/charts")["charts"]
+    for item in charts:
+        client.request(8081, item["url"], binary=True)
     channels = [row["id"] for row in client.request(8082, "/api/channels")["channels"] if not row["protected"]]
     bulletins = client.request(8081, "/api/bulletins")["bulletins"]
     if {row["channel"] for row in bulletins} != set(channels) or [x["channel"] for x in charts] != channels:

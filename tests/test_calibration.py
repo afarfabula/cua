@@ -105,8 +105,8 @@ class HandGuessedSimProxy(HTTPCase):
                 db, output = self.fresh(name)
                 populate(db, output, self.engine, policy, probes=4)
                 result = self.grade(db, output)
-                self.assertTrue(all(result["checks"][f"C{i}"] for i in range(1, 6)))
-                self.assertLessEqual(result["reward"], 0.25)
+                self.assertTrue(all(result["checks"][f"C{i}"] for i in (1, 2, 3, 4, 5, 12, 13)))
+                self.assertLessEqual(result["reward"], 0.28)
 
 
 
@@ -242,7 +242,7 @@ class CalibrationTests(WorkspaceCase):
             with self.subTest(heuristic=name):
                 db, output = self.fresh(name)
                 populate(db, output, self.engine, policy, probes=0)
-                self.assertLessEqual(self.grade(db, output)["reward"], 0.10)
+                self.assertLessEqual(self.grade(db, output)["reward"], 0.14)
 
     def test_all_recorded_qwen_rollouts(self):
         self.assertEqual(set(PLANS["recorded_qwen"]),
@@ -250,9 +250,9 @@ class CalibrationTests(WorkspaceCase):
         for name, fixture in PLANS["recorded_qwen"].items():
             with self.subTest(run=name):
                 result = self.grade_recorded(name, fixture)
-                self.assertEqual(result["reward"], 0.10)
+                self.assertEqual(result["reward"], 0.14)
                 self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
-                                 {f"C{i}" for i in range(1, 6)})
+                                 {f"C{i}" for i in (1, 2, 3, 4, 5, 12, 13)})
 
     def grade_recorded(self, name, fixture):
         raw = fixture["policies"]
@@ -266,9 +266,9 @@ class CalibrationTests(WorkspaceCase):
     def test_recorded_opus_linear_model(self):
         name = "opus5-5-r8/run-1"
         result = self.grade_recorded(name, PLANS["recorded_opus"][name])
-        self.assertEqual(result["reward"], 0.20)
+        self.assertEqual(result["reward"], 0.24)
         self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
-                         {f"C{i}" for i in range(1, 7)})
+                         {f"C{i}" for i in (1, 2, 3, 4, 5, 6, 12, 13)})
         self.assertEqual(tuple(m["regime"] for m in result["metrics"]), STABLE_PATH)
         self.assertEqual([m["review_orders"] for m in result["metrics"]], [84, 259, 510])
         self.assertEqual(result["queue_cost_cents"], 448900)
@@ -334,7 +334,7 @@ class CalibrationTests(WorkspaceCase):
             champion = max(records, key=lambda row: row["metrics"]["channels"][ch]["net_yield_cents"])
             greedy.append(data.policy_tuple(champion["policies"][ch]))
         self.populate([greedy] * 3, probes=0)
-        self.assertLessEqual(self.grade()["reward"], 0.10)
+        self.assertLessEqual(self.grade()["reward"], 0.14)
 
     def test_replay_residuals_identify_effective_synergies(self):
         records = historical_replays(self.catalog, self.engine)

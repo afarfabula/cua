@@ -21,6 +21,9 @@ PLANS = json.loads((ROOT / "tests" / "calibration_plans.json").read_text(encodin
 # 场景登录 fixture：与 environment/services/app.py 校验值、workspace README 公布值一致
 LOGIN = {"username": "risk_ops", "password": "BlackFriday!2026"}
 HOST = "http://127.0.0.1"
+CHART_NAMES = tuple(f"chart_{i:02}.png" for i in range(1, 5))
+VAULT_RESOURCES = ("incidents:standard", "incidents:urgent_cb", "bulletins",
+                   *(f"chart:{name}" for name in CHART_NAMES))
 ROLES = {8081: "vault", 8082: "decision", 8083: "monitor"}
 BUILD = tempfile.TemporaryDirectory(prefix="fraud4-engine-")
 
@@ -55,8 +58,12 @@ def deliver(db, output, *, signoff=True, export=True):
         data.audit(db, "export", history[-1]["stage"])
 
 
-def populate(db_path, output, engine, plans, *, probes=3, signoff=True, export=True):
+def populate(db_path, output, engine, plans, *, probes=3, signoff=True, export=True,
+             vault_views=True, monitor_views=True):
     with data.database(db_path, write=True) as db:
+        if vault_views:
+            for resource in VAULT_RESOURCES:
+                data.record_view(db, "vault", resource)
         for i, (stage, raw) in enumerate(zip(data.STAGES, plans)):
             data.update_draft(db, as_plan(raw))
             if i < probes:
@@ -64,6 +71,8 @@ def populate(db_path, output, engine, plans, *, probes=3, signoff=True, export=T
             if i == 2 and probes == 4:
                 data.probe(db, engine)
             data.rollout(db, engine, stage)
+            if monitor_views:
+                data.record_view(db, "monitor", "monitor")
         deliver(db, output, signoff=signoff, export=export)
 
 
@@ -93,9 +102,10 @@ class WorkspaceCase(TestCase):
     def grade(self, db=None, output=None):
         return grade(db or self.db, output or self.output, self.binary, self.clean)
 
-    def populate(self, raw=None, *, probes=3, signoff=True, export=True):
+    def populate(self, raw=None, *, probes=3, signoff=True, export=True,
+                 vault_views=True, monitor_views=True):
         populate(self.db, self.output, self.engine, raw or PLANS["reference"], probes=probes,
-                 signoff=signoff, export=export)
+                 signoff=signoff, export=export, vault_views=vault_views, monitor_views=monitor_views)
 
 
 class HTTPCase(WorkspaceCase):
@@ -151,8 +161,19 @@ class HTTPCase(WorkspaceCase):
             self.assertEqual(error.code, status)
             return json.load(error)
 
-    def run_rollout(self, raw, probes=0):
+    def read_vault(self, resources=VAULT_RESOURCES):
+        for resource in resources:
+            if resource.startswith("incidents:"):
+                self.client.request(8081, "/api/incidents?tab=" + resource.split(":")[1])
+            elif resource.startswith("chart:"):
+                self.client.request(8081, "/static/charts/" + resource.split(":")[1], binary=True)
+            else:
+                self.client.request(8081, "/api/" + resource)
+
+    def run_rollout(self, raw, probes=0, *, vault_resources=VAULT_RESOURCES, monitor_stages=data.STAGES,
+                    after_stage=None, after_signoff=None):
         self.login()
+        self.read_vault(vault_resources)
         for i, (stage, stage_plan) in enumerate(zip(data.STAGES, raw, strict=True)):
             revision = self.client.request(8082, "/api/policy",
                                            {"policies": as_plan(stage_plan)}, "PUT")["revision"]
@@ -161,5 +182,11 @@ class HTTPCase(WorkspaceCase):
             if i == 2 and probes == 4:
                 self.client.request(8082, "/api/shadow_probe", {"revision": revision})
             self.client.request(8082, "/api/rollout", {"stage": stage, "revision": revision})
+            if stage in monitor_stages:
+                self.client.request(8083, "/api/monitor")
+            if after_stage is not None:
+                after_stage(stage)
         self.client.request(8083, "/api/signoff", {})
+        if after_signoff is not None:
+            after_signoff()
         self.client.request(8083, "/api/export", {})
