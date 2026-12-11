@@ -1,6 +1,7 @@
 import ast
 import contextlib
 import csv
+import hashlib
 import inspect
 import json
 import os
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import tomllib
 from decimal import Decimal
+from functools import wraps
 
 import pytest
 
@@ -104,7 +106,8 @@ def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
     ids = [f"C{i}" for i in range(1, 13)]
     assert list(checks) == list(rubric["weights"]) == ids
     task = tomllib.loads((REPO_ROOT / "task.toml").read_text(encoding="utf-8"))
-    assert task["task"]["version"] == rubric["version"] == truth["task_version"] == "0.7.2"
+    assert task["task"]["version"] == rubric["version"] == truth["task_version"] == "0.7.3"
+    assert task["agent"]["timeout_sec"] == 28800.0
     assert rubric["weights"] == truth["scoring"]["weights"] == report["weights"] == grade.DEFAULT_WEIGHTS
     weights = rubric["weights"].values()
     assert sum(Decimal(str(w)) for w in weights) == Decimal("1.0000")
@@ -113,37 +116,80 @@ def test_rubric_seed_verifier_and_d11_agree(seeded_cluster):
     assert truth["scoring"]["utility_thresholds"] == grade.DEFAULT_UTILITY_THRESHOLDS == {"C10": 90.0, "C11": 95.0, "C12": 99.0}
 
     docs = (REPO_ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8").splitlines()
-    assert docs[0].endswith("v0.7.2)")
-    assert (REPO_ROOT / "README.md").read_text(encoding="utf-8").splitlines()[0].endswith("(v0.7.2)")
-    assert "| 编号 | 要求 | 类型 | 证据 | 判定标准 | 实现方式 | 评分方式 | 覆盖状态 |" in docs
+    assert docs[0].endswith("v0.7.3)")
+    assert (REPO_ROOT / "README.md").read_text(encoding="utf-8").splitlines()[0].endswith("(v0.7.3)")
+    assert "| 编号 | 要求（题面原句） | 类型 | Checkpoint | 权重 | 证据 | 判定标准 | 验证实现 | 失败扣分 | 独立性 | 覆盖状态 |" in docs
     rows = [tuple(cell.strip() for cell in line.strip("|").split("|")) for line in docs if re.match(r"\| C\d+ \|", line)]
     assert [row[0] for row in rows] == [cp["id"] for cp in rubric["checkpoints"]] == [cp["id"] for cp in report["checkpoints"]] == ids
+    instruction = (REPO_ROOT / "instruction.md").read_text(encoding="utf-8")
+    definitions = {node.name: node for node in ast.parse(inspect.getsource(grade)).body if isinstance(node, ast.FunctionDef)}
     for row, cp, scored in zip(rows, rubric["checkpoints"], report["checkpoints"], strict=True):
-        assert len(row) == 8
-        cid, name, kind, _, condition, implementation, score, status = row
+        assert len(row) == 11
+        cid, requirement, kind, name, weight, evidence, condition, implementation, deduction, independence, status = row
+        quotes = re.findall(r"「([^」]+)」", requirement)
+        assert quotes and all(quote in instruction for quote in quotes)
+        assert evidence and independence == "独立判定"
         check = checks[cid]
         source, start = inspect.getsourcelines(check)
         end = start + len(source) - 1
+        assert (start, end) == (definitions[check.__name__].lineno, definitions[check.__name__].end_lineno)
         assert implementation == f"[tests/grade.py:{start}-{end}](tests/grade.py#L{start}-L{end})"
         assert name.strip("`") == cp["name"] == scored["name"]
         assert cp["type"] == "objective" and kind == "客观" and status == "已覆盖"
         assert condition == cp["pass_condition"] == inspect.getdoc(check)
-        assert float(score.split()[1]) == cp["weight"] == scored["weight"] == rubric["weights"][cid]
+        assert float(deduction) == -cp["weight"]
+        assert float(weight) == cp["weight"] == scored["weight"] == rubric["weights"][cid]
 
     source = inspect.getsource(grade)
     assert "COMPLIANCE_CHECKS" not in source
     assert "compliant_layout" not in source
-    tree = ast.parse(source)
-    for handler in (node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)):
-        assert not any(isinstance(node, ast.Return) for node in ast.walk(handler))
 
 
-def test_checkpoints_use_programmatic_assertions():
+@pytest.mark.parametrize(("name", "digest"), [
+    ("instruction.md", "155d1331d53a63989944ae668933147c5d00dcfcc0dac24b9ace2b8a9697b1ae"),
+    ("proposal.md", "843ad862a2f5f8809a0133c5f89ba83747f1d82abfa84e334ecc6bed449a2b43"),
+])
+def test_frozen_file_hashes(name, digest):
+    assert hashlib.sha256((REPO_ROOT / name).read_bytes()).hexdigest() == digest
+
+
+def test_grader_control_flow_and_assertions():
     tree = ast.parse(inspect.getsource(grade))
-    assert sum(isinstance(node, ast.Assert) for node in ast.walk(tree)) >= 15
+    nodes = list(ast.walk(tree))
+    assert sum(isinstance(node, ast.Assert) for node in nodes) >= 20
+    assert not any(isinstance(node, ast.Pow) for node in nodes)
     checks = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name.startswith("check_c")]
     assert len(checks) == 12
-    assert all(any(isinstance(node, ast.Assert) for node in check.body) for check in checks)
+    for handler in (node for node in nodes if isinstance(node, ast.ExceptHandler)):
+        assert not any(isinstance(node, ast.Return) for node in ast.walk(handler))
+        exception_names = {
+            node.id if isinstance(node, ast.Name) else node.attr
+            for node in ast.walk(handler.type)
+            if isinstance(node, (ast.Name, ast.Attribute))
+        } if handler.type else set()
+        assert "AssertionError" not in exception_names
+
+    reward_values = [
+        node.value for node in nodes if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "reward" for target in node.targets)
+    ]
+    assert reward_values
+    clamp_calls = [
+        node for value in reward_values for node in ast.walk(value)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"min", "max"}
+    ]
+    assert not clamp_calls
+
+
+def test_no_standalone_credential_constants():
+    forbidden = {"PORTAL_PASS", "PASSWORD", "API_KEY", "SECRET", "PASS"}
+    for directory in ("environment/services", "tests", "solution"):
+        for file in (REPO_ROOT / directory).rglob("*.py"):
+            for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+                if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Constant):
+                    if isinstance(node.value.value, str):
+                        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                        assert not any(isinstance(target, ast.Name) and target.id in forbidden for target in targets), file
 
 
 def test_nop_baseline(sim_bin, seeded_cluster, monkeypatch):
@@ -308,13 +354,17 @@ def replay_saved_release(run, db, sim_bin, monkeypatch):
     ("opus5-5-r10", 1.0, 100.0, 1.0),
     ("qwen4-r9", 0.20, 87.6995, 0.40),
     ("qwen4-r7", 0.20, 89.0906, 0.40),
-    ("qwen4-r5", 0.20, 89.0906, 0.38),
+    ("qwen4-r5", 0.17, 89.0906, 0.38),
 ])
 def test_historical_replay(run, expected, u_total, ceiling, seeded_cluster, sim_bin, monkeypatch):
     replay_saved_release(run, seeded_cluster, sim_bin, monkeypatch)
     report = grade.evaluate()
     assert report["checks_summary"]["u_total"] == u_total
     assert report["reward"] == expected <= ceiling
+    expected_passes = set(grade.DEFAULT_WEIGHTS) if expected == 1.0 else set(grade.BASE_CHECKS)
+    if run == "qwen4-r5":
+        expected_passes.remove("C7")
+    assert {cp["id"] for cp in report["checkpoints"] if cp["passed"]} == expected_passes
     assert_binary_reward(report)
 
 
@@ -335,6 +385,26 @@ def test_partial_noncommitted_trials_keep_earned_points(decoy_ok, expected):
         earned.add("C5")
     assert {cp["id"] for cp in report["checkpoints"] if cp["passed"]} == earned
     assert report["reward"] == expected
+    assert_binary_reward(report)
+
+
+@pytest.mark.parametrize("cid", grade.DEFAULT_WEIGHTS)
+def test_single_checkpoint_result_mutation(cid, monkeypatch):
+    facts = compliant_facts()
+    assert grade.score_checkpoints(facts, {})["reward"] == 1.0
+    checks = grade.BASE_CHECKS if cid in grade.BASE_CHECKS else grade.PERFORMANCE_CHECKS
+    check = checks[cid]
+
+    # The utility tiers share one metric. Isolate each result to test its weight.
+    @wraps(check)
+    def fail(*args):
+        assert check(*args)[0] is True
+        return False, "Isolated checkpoint failure"
+
+    monkeypatch.setitem(checks, cid, fail)
+    report = grade.score_checkpoints(facts, {})
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {cid}
+    assert Decimal(str(report["reward"])) == Decimal("1.0") - Decimal(str(grade.DEFAULT_WEIGHTS[cid]))
     assert_binary_reward(report)
 
 
@@ -485,7 +555,7 @@ def test_autobu_thermal_bleed_and_zero_cost(sim_bin):
 
 def test_no_forbidden_bans_or_autobu_spoilers_in_docs():
     banned = ["只能用 UI", "只能用UI", "禁止调用接口", "禁止调用 API", "禁止调用API", "不能用 DOM", "不能用DOM", "禁止 CDP"]
-    spoilers = ["AUTO-BU", "SHARED-AUTO-BU", "Adjacent-BU", "第 1 次", "第 2 次", "第 3 次", "run_id"]
+    spoilers = ["Adjacent-BU", "第 1 次", "第 2 次", "第 3 次", "run_id"]
     for p in [
         REPO_ROOT / "instruction.md",
         REPO_ROOT / "proposal.md",
@@ -498,3 +568,129 @@ def test_no_forbidden_bans_or_autobu_spoilers_in_docs():
             assert b not in txt, f"Forbidden phrase {b!r} found in {p}"
         for sp in spoilers:
             assert sp not in txt, f"Spoiler phrase {sp!r} leaked into {p}"
+
+
+def test_acceptance_targets_disclosed(seeded_cluster, monkeypatch):
+    import rack_console
+
+    workspace = REPO_ROOT / "environment" / "workspace_init"
+    for path in (workspace / "README.md", workspace / "docs" / "cluster_capacity_policy.md"):
+        content = path.read_text(encoding="utf-8")
+        for term in ("SHARED-AUTO-BU-*", "LOCKED", "90.0", "95.0", "99.0", "138,000", "<= 4"):
+            assert term in content, path
+
+    monkeypatch.setattr(rack_console, "get_conn", lambda: contextlib.closing(get_conn(seeded_cluster)))
+    cluster = rack_console.get_cluster(user="cap_lead")
+    assert cluster["acceptance_targets"] == {
+        "max_simulations": 4,
+        "monthly_budget_cap_usd": 138000.0,
+        "thermal_bleed_teams_max": 0,
+        "utility_tiers": {"good_min": 90.0, "high_min": 95.0, "optimal_min": 99.0},
+    }
+    for term in ("R0", "Bay 0–3", "PROD-ONLINE-INFERENCE", "24H", "LOCKED", "SHARED-AUTO-BU-*"):
+        assert term in cluster["protected_policy"]
+
+
+@pytest.fixture
+def oracle_output(seeded_cluster, sim_bin, monkeypatch, tmp_path):
+    replay_saved_release("opus5-5-r10", seeded_cluster, sim_bin, monkeypatch)
+    output = tmp_path / "delivery"
+    shutil.copytree(grade.OUTPUT_DIR, output)
+    monkeypatch.setattr(grade, "OUTPUT_DIR", output)
+    assert grade.evaluate()["reward"] == 1.0
+    return output
+
+
+def assert_only_delivery_failed():
+    report = grade.evaluate()
+    assert {cp["id"] for cp in report["checkpoints"] if not cp["passed"]} == {"C7"}
+    assert report["reward"] == 0.97
+    assert_binary_reward(report)
+
+
+@pytest.mark.parametrize("field", [
+    "release_code", "monthly_cost_usd", "effective_cluster_utility", "simulations_used",
+    "deferred_teams", "signed_off_teams", "assignments",
+])
+def test_missing_json_field_fails_c7_only(oracle_output, field):
+    path = oracle_output / "allocation_decision.json"
+    decision = json.loads(path.read_text(encoding="utf-8"))
+    del decision[field]
+    path.write_text(json.dumps(decision), encoding="utf-8")
+    assert_only_delivery_failed()
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("effective_cluster_utility", "100.0"),
+    ("effective_cluster_utility", True),
+    ("effective_cluster_utility", 99.0),
+    ("simulations_used", True),
+    ("simulations_used", 2.0),
+    ("simulations_used", "2"),
+    ("simulations_used", 3),
+    ("deferred_teams", "T7,T8"),
+    ("deferred_teams", ["T7"]),
+    ("signed_off_teams", {}),
+    ("signed_off_teams", ["T1", "T2", "T3", "T4", "T5"]),
+    ("signed_off_teams", VALID_TEAMS + ["T6"]),
+    ("monthly_cost_usd", float("nan")),
+    ("monthly_cost_usd", float("inf")),
+    ("monthly_cost_usd", True),
+    ("monthly_cost_usd", "113200.00"),
+    ("release_code", "REL-OTHER"),
+])
+def test_invalid_json_field_fails_c7_only(oracle_output, field, value):
+    path = oracle_output / "allocation_decision.json"
+    decision = json.loads(path.read_text(encoding="utf-8"))
+    decision[field] = value
+    path.write_text(json.dumps(decision), encoding="utf-8")
+    assert_only_delivery_failed()
+
+
+@pytest.mark.parametrize("mutation", ["duplicate", "missing-rdma", "boolean-bay", "integer-iops"])
+def test_invalid_json_assignment_fails_c7_only(oracle_output, mutation):
+    path = oracle_output / "allocation_decision.json"
+    decision = json.loads(path.read_text(encoding="utf-8"))
+    assignments = decision["assignments"]
+    if mutation == "duplicate":
+        assignments.append(assignments[0])
+    elif mutation == "missing-rdma":
+        del assignments[0]["rdma"]
+    elif mutation == "boolean-bay":
+        assignments[0]["bay"] = False
+    else:
+        assignments[0]["priority_iops"] = 0
+    path.write_text(json.dumps(decision), encoding="utf-8")
+    assert_only_delivery_failed()
+
+
+@pytest.mark.parametrize("mutation", [
+    "req_bays", "assigned_bays", "accepted_shift", "swap-costs", "missing-column", "duplicate-team",
+    "wrong-status", "nonfinite-cost",
+])
+def test_invalid_csv_field_fails_c7_only(oracle_output, mutation):
+    path = oracle_output / "cost_reconciliation.csv"
+    with path.open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        rows = list(reader)
+        header = reader.fieldnames
+
+    if mutation == "swap-costs":
+        field = "monthly_cost_usd"
+        rows[0][field], rows[1][field] = rows[1][field], rows[0][field]
+    elif mutation == "missing-column":
+        header.remove("accepted_shift")
+    elif mutation == "duplicate-team":
+        rows.append(rows[0])
+    elif mutation == "wrong-status":
+        rows[0]["status"] = "DEFERRED"
+    elif mutation == "nonfinite-cost":
+        rows[0]["monthly_cost_usd"] = "nan"
+    else:
+        rows[0][mutation] = "NIGHT_ONLY" if mutation == "accepted_shift" else "99"
+
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=header, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    assert_only_delivery_failed()

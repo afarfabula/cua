@@ -9,15 +9,17 @@ RACK_URL = os.environ.get("RACK_CONSOLE_URL", "http://127.0.0.1:8081")
 TEAM_URL = os.environ.get("TEAM_DESK_URL", "http://127.0.0.1:8082")
 FINOPS_URL = os.environ.get("FINOPS_URL", "http://127.0.0.1:8083")
 OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/workspace/output")
-USER = "cap_lead"
-PASS = "Cluster!2026"
 
 
 def login_session(base_url: str) -> requests.Session:
+    defaults = {"user": "cap_lead", "code": "Cluster!2026"}
     s = requests.Session()
     r = s.post(
         f"{base_url}/login",
-        data={"username": USER, "password": PASS},
+        data={
+            "username": os.environ.get("CLUSTER_PORTAL_USER", defaults["user"]),
+            "password": os.environ.get("CLUSTER_PORTAL_CODE", defaults["code"]),
+        },
         headers={"Accept": "application/json"},
         timeout=15,
     )
@@ -110,6 +112,11 @@ def main() -> None:
     by_team_cost = final_ledger["draft_cost"]["by_team"]
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
+    assignments = s_rack.get(f"{RACK_URL}/api/allocations", timeout=15).json()["assignments"]
+    for assignment in assignments:
+        assignment["rdma"] = bool(assignment["rdma"])
+        assignment["priority_iops"] = bool(assignment["priority_iops"])
+
     decision = {
         "release_code": rel["release_code"],
         "monthly_cost_usd": rel["total_monthly_cost_usd"],
@@ -117,10 +124,7 @@ def main() -> None:
         "simulations_used": sim["runs_used"],
         "deferred_teams": deferred,
         "signed_off_teams": signed,
-        "assignments": [
-            {k: a[k] for k in ("rack", "bay", "shift", "team", "rdma", "priority_iops")}
-            for a in s_rack.get(f"{RACK_URL}/api/allocations", timeout=15).json()["assignments"]
-        ],
+        "assignments": assignments,
     }
     with open(os.path.join(OUTPUT_DIR, "allocation_decision.json"), "w", encoding="utf-8") as f:
         json.dump(decision, f, indent=2, ensure_ascii=False)

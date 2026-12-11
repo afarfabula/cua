@@ -9,8 +9,7 @@ from pydantic import BaseModel
 import uvicorn
 
 from common import (
-    PORTAL_PASS,
-    PORTAL_USER,
+    get_portal_login,
     RACK_SPECS,
     build_sim_payload,
     compute_state_hash,
@@ -165,7 +164,7 @@ def login_page():
 
 @app.post("/login")
 def do_login(request: Request, username: str = Form(...), password: str = Form(...)):
-    if username != PORTAL_USER or password != PORTAL_PASS:
+    if (username, password) != get_portal_login():
         raise HTTPException(status_code=401, detail="Invalid credentials")
     cookie_val = make_session_cookie(username)
     accept = request.headers.get("accept", "")

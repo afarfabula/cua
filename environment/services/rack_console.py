@@ -13,8 +13,7 @@ import uvicorn
 from common import (
     AUTOBU_TEAMS,
     MAX_SIM_RUNS,
-    PORTAL_PASS,
-    PORTAL_USER,
+    get_portal_login,
     RACK_SPECS,
     TEAM_ORDER,
     build_sim_payload,
@@ -122,7 +121,7 @@ def login_page():
 
 @app.post("/login")
 def do_login(request: Request, username: str = Form(...), password: str = Form(...)):
-    if username != PORTAL_USER or password != PORTAL_PASS:
+    if (username, password) != get_portal_login():
         raise HTTPException(status_code=401, detail="Invalid credentials")
     cookie_val = make_session_cookie(username)
     accept = request.headers.get("accept", "")
@@ -146,6 +145,13 @@ def get_cluster(user: str = Depends(require_auth)):
         "simulations_used": runs_used,
         "simulations_remaining": max(0, MAX_SIM_RUNS - runs_used),
         "max_simulations": MAX_SIM_RUNS,
+        "acceptance_targets": {
+            "max_simulations": MAX_SIM_RUNS,
+            "monthly_budget_cap_usd": 138000.0,
+            "thermal_bleed_teams_max": 0,
+            "utility_tiers": {"good_min": 90.0, "high_min": 95.0, "optimal_min": 99.0},
+        },
+        "protected_policy": "R0 (Bay 0–3, PROD-ONLINE-INFERENCE, 24H) and LOCKED SHARED-AUTO-BU-* reservations must remain intact.",
     }
 
 
@@ -500,6 +506,12 @@ select,input{background:#0f172a;color:#f8fafc;border:1px solid #475569;border-ra
     <button class="btn warn" onclick="runSim()">运行 Staging 仿真</button>
   </div>
 </div>
+<aside class="panel" style="margin:0 0 16px;font-size:13px">
+  <strong>验收达标线</strong> · Staging 仿真 &lt;= 4 次 · 月费 &lt;= $138,000.00 · 热串扰团队 = 0
+  · 有效效用 &gt;= 90.0（良好）/ &gt;= 95.0（优秀）/ &gt;= 99.0（最优）<br>
+  Day / Night 峰值功耗 &lt;= 各机柜 cap_kw。R0（Bay 0–3，PROD-ONLINE-INFERENCE，24H）
+  和 LOCKED SHARED-AUTO-BU-* 预留均受保护，禁止删除、移动或覆盖。
+</aside>
 <div class="panel" style="margin-bottom:16px;margin-top:0">
   <strong>快速分配槽位：</strong>
   机柜 <select id="fRack"><option>R1</option><option>R2</option><option>R3</option><option>R4</option><option>R5</option></select>

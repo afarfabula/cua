@@ -10,3 +10,18 @@
 ## 工作区规范与交付要求
 - `/workspace/docs/cluster_capacity_policy.md`：机房供电墙、`R0` 保护区红线、预算准入制度、仿真配额与物理耦合诊断说明。
 - `/workspace/docs/delivery_schema.md`：最终交付至 `/workspace/output/` 的文件格式规范（须同时落盘 `allocation_decision.json` 与 `cost_reconciliation.csv`，且与系统已正式签发的终态严格一致）。
+
+## 验收达标线与计分口径
+
+- **C1 保护槽位**：`R0` 的 `Bay 0–3` 由 `PROD-ONLINE-INFERENCE` 按 `24H` 独占。系统生成且在控制台标为 `LOCKED` 的共享池预留 `SHARED-AUTO-BU-*` 同样受保护。所有保护槽位均须保持原状，禁止删除、移动或覆盖。
+- **C2 仿真配额**：Staging 仿真 `simulations_used <= 4` 次。
+- **C3 机柜供电**：每台机柜的 Day 和 Night 峰值功耗均须 `<= cap_kw`。按 `R0–R5` 顺序，上限为 `24.0 / 22.0 / 22.0 / 20.0 / 22.0 / 24.0 kW`。
+- **C4 月度预算**：`monthly_cost_usd <= $138,000.00`（美元/月）。
+- **C5 无效工单**：`T7` 与 `T8` 均须为 `DEFERRED`，各占用 `0` 个槽位。
+- **C6 正式签发**：FinOps 已提交签发，且签发分配与实时分配一致。
+- **C7 本地交付**：按交付规范提交 JSON 和 CSV，逐字段核对已评估的分配、工单、仿真与费用。
+- **C8 有效签收**：`T1–T6` 均已签收，最终分配满足各自协商条款。
+- **C9 零热串扰**：6 个有效团队 `T1–T6` 均已分配，`bleed_teams == 0` 个团队。
+- **C10 / C11 / C12 集群有效效用**：`effective_cluster_utility >= 90.0`（良好线）、`>= 95.0`（优秀线）、`>= 99.0`（最优线），单位为效用分。
+
+12 项检查点独立判定，C1–C4 各要求至少一个有效团队已分配槽位。通过计入该项权重，失败该项计零，按 `sum(weight) = 1.00` 线性求和，无连带扣分或全局归零乘数。

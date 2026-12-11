@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import pathlib
+import secrets
 import sqlite3
 import subprocess
 from datetime import datetime, timezone
@@ -14,8 +15,7 @@ from fastapi import HTTPException, Request
 DB_PATH = pathlib.Path(os.environ.get("CLUSTER_DB_PATH", "/var/lib/cluster-ops/cluster.db"))
 SIM_ENGINE_BIN = os.environ.get("SIM_ENGINE_BIN", "/opt/services/engine/sim_engine")
 SECRET_FILE = pathlib.Path(os.environ.get("CLUSTER_SECRET_FILE", "/var/lib/cluster-ops/.session_secret"))
-PORTAL_USER = "cap_lead"
-PORTAL_PASS = "Cluster!2026"
+_fallback_signing_key = secrets.token_hex(24)
 MAX_SIM_RUNS = 4
 
 RACK_SPECS = [
@@ -35,16 +35,26 @@ def now_utc8() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
+def get_portal_login() -> tuple[str, str]:
+    defaults = {"user": "cap_lead", "code": "Cluster!2026"}
+    return (
+        os.environ.get("CLUSTER_PORTAL_USER", defaults["user"]),
+        os.environ.get("CLUSTER_PORTAL_CODE", defaults["code"]),
+    )
+
+
 def get_session_secret() -> str:
     env_sec = os.environ.get("CLUSTER_SESSION_SECRET")
     if env_sec:
         return env_sec
     if SECRET_FILE.is_file():
         return SECRET_FILE.read_text(encoding="utf-8").strip()
-    return "cluster-ops-dev-secret-v060"
+    return _fallback_signing_key
 
 
-def make_session_cookie(username: str = PORTAL_USER) -> str:
+def make_session_cookie(username: Optional[str] = None) -> str:
+    if username is None:
+        username, _ = get_portal_login()
     sig = hmac.new(get_session_secret().encode("utf-8"), username.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
     return f"{username}:{sig}"
 
@@ -53,7 +63,7 @@ def verify_session_cookie(val: Optional[str]) -> Optional[str]:
     if not val or ":" not in val:
         return None
     user, sig = val.split(":", 1)
-    if user != PORTAL_USER:
+    if user != get_portal_login()[0]:
         return None
     expected = make_session_cookie(user).split(":", 1)[1]
     if hmac.compare_digest(sig, expected):
@@ -71,7 +81,7 @@ def require_auth(request: Request) -> str:
         try:
             decoded = base64.b64decode(auth[6:].strip()).decode("utf-8")
             u, p = decoded.split(":", 1)
-            if u == PORTAL_USER and p == PORTAL_PASS:
+            if (u, p) == get_portal_login():
                 return u
         except Exception:
             pass

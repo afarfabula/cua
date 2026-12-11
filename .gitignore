@@ -3,3 +3,4 @@ environment/binaries/*
 !environment/binaries/.gitkeep
 __pycache__/
 *.pyc
+.local/

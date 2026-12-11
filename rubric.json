@@ -1,6 +1,6 @@
 {
   "task_id": "infra-capacity/gpu-cluster-rebalance",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "subjective_items": "无主观项",
   "formula": "Reward = sum(w_i * pass_i for i in C1..C12), sum(w_i) = 1.0, pass_i in {0, 1}",
   "weights": {
@@ -72,7 +72,7 @@
       "weight": 0.03,
       "type": "objective",
       "description": "Deliver both local reconciliation files.",
-      "pass_condition": "/workspace/output/allocation_decision.json and /workspace/output/cost_reconciliation.csv both exist, parse cleanly, and match the evaluated allocations, tickets, and monthly cost. The JSON release_code matches the FinOps release code when a release exists and is a non-empty string otherwise."
+      "pass_condition": "/workspace/output/allocation_decision.json reconciles release_code, monthly_cost_usd, effective_cluster_utility, simulations_used, deferred_teams, signed_off_teams, and assignments with the evaluated state. /workspace/output/cost_reconciliation.csv has the exact header and one row per team T1..T8 reconciling team_id, status, req_bays, assigned_bays, accepted_shift, and tariff-derived monthly_cost_usd, including zero bays and cost for deferred teams and a matching monthly total."
     },
     {
       "id": "C8",
