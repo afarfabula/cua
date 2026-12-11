@@ -159,6 +159,9 @@ def snapshot(job_id, meta, client, stall_min):
         job = client.get_job(job_id) or {}
     except Exception as exc:
         return f"ERROR: 查询 job 失败：{exc}", "ERROR"
+    if meta.get("group_id", "-") in (None, "", "-"):
+        meta = dict(meta)
+        meta["group_id"] = job.get("group_id") or "-"
     events = fetch_events(client, job_id)
     stats = analyze(events, now, stall_min)
 
