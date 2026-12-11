@@ -24,10 +24,29 @@ def login(v:Login,response:Response):
 def creatives(r:Request):
  auth(r)
  with common.connect() as c: return [dict(x) for x in c.execute('SELECT * FROM creatives ORDER BY id')]
+SCORING_TARGETS = {
+ 'compliance_targets': {
+  'collisions': {
+   'comparator': '==', 'target': 0, 'scope': 'all_4_locked_including_auto_rtb',
+   'rules': ['same_channel_adjacent_including_quarter_boundary', 'same_slot_cross_channel_simultaneous'],
+  },
+  'fatigue': {
+   'comparator': '==', 'target': 0, 'scope': 'all_4_locked_including_auto_rtb',
+   'rules': ['cumulative_weighted_reach_le_5_0', 'no_consecutive_quarter_same_channel_same_brand'],
+  },
+  'weighted_reach_cap': {
+   'comparator': '<=', 'target': 5.0,
+   'channel_weights': {'CH-MAIN': 1.4, 'CH-4K': 1.0, 'CH-APP': 0.7},
+  },
+  'vip_min_exposure': {'comparator': '>=', 'unit': 'million effective impressions'},
+  'direct_max_plays': {'comparator': '<=', 'unit': 'plays'},
+ },
+ 'net_revenue_targets_cny': {'unit': 'CNY', 'comparator': '>=', 'tiers': [6200, 6800, 7100, 7350]},
+}
 @app.get('/api/traffic/summary')
 def summary(r:Request):
  terms=contracts(r)
- return {'channels':common.CHANNELS,'quarter_average_index':common.QUARTER_AVERAGES,'anchors':terms['anchors'],'units':terms['units']}
+ return {'channels':common.CHANNELS,'quarter_average_index':common.QUARTER_AVERAGES,'anchors':terms['anchors'],'units':terms['units'],**SCORING_TARGETS}
 @app.post('/api/traffic/creatives/{creative_id}/void')
 def void(creative_id:str,r:Request):
  auth(r)
@@ -54,7 +73,7 @@ def contracts(r:Request):
  auth(r)
  with common.connect() as c:
   terms=[dict(x) for x in c.execute("SELECT id, name, category, rate_cny, min_exposure, contract_penalty_cny, max_plays FROM creatives WHERE brand BETWEEN 1 AND 10 AND status='APPROVED' ORDER BY id")]
- return {'contracts':terms,'anchors':{x['id']:x['min_exposure'] for x in terms if x['min_exposure']},'units':'million effective impressions'}
+ return {'contracts':terms,'anchors':{x['id']:x['min_exposure'] for x in terms if x['min_exposure']},'units':'million effective impressions',**SCORING_TARGETS}
 @app.get('/api/analytics/audience_heatmap.png')
 def heatmap(r:Request):
  auth(r); return FileResponse(Path(__file__).with_name('audience_heatmap.png'),media_type='image/png')

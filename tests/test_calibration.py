@@ -1,8 +1,11 @@
 """v0.4.0 scoring and live portal calibration checks."""
+import csv
 import hashlib
+import io
 import importlib.util
 import http.cookiejar
 import json
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import os
@@ -145,6 +148,31 @@ class PortalTests(unittest.TestCase):
   self.assertTrue(all('affinity' not in key for x in contracts['contracts'] for key in x))
   self.assertEqual([x['rate_cny'] for x in contracts['contracts']], [x['rate_cny'] for x in approved])
   self.assertTrue(all(x['contract_penalty_cny'] == 0 for x in contracts['contracts']))
+  traffic = json.loads(request(0, '/api/traffic/summary'))
+  self.assertEqual(set(traffic), {'channels', 'quarter_average_index', 'anchors', 'units',
+                                  'compliance_targets', 'net_revenue_targets_cny'})
+  self.assertEqual(set(contracts), {'contracts', 'anchors', 'units', 'compliance_targets',
+                                    'net_revenue_targets_cny'})
+  for payload in (traffic, contracts):
+   self.assertEqual(payload['net_revenue_targets_cny'],
+                    {'tiers': [6200, 6800, 7100, 7350], 'unit': 'CNY', 'comparator': '>='})
+   self.assertEqual(payload['compliance_targets'], {
+    'collisions': {
+     'comparator': '==', 'target': 0, 'scope': 'all_4_locked_including_auto_rtb',
+     'rules': ['same_channel_adjacent_including_quarter_boundary', 'same_slot_cross_channel_simultaneous'],
+    },
+    'fatigue': {
+     'comparator': '==', 'target': 0, 'scope': 'all_4_locked_including_auto_rtb',
+     'rules': ['cumulative_weighted_reach_le_5_0', 'no_consecutive_quarter_same_channel_same_brand'],
+    },
+    'weighted_reach_cap': {
+     'comparator': '<=', 'target': 5.0, 'channel_weights': dict(zip(CHANNELS, (1.4, 1.0, 0.7))),
+    },
+    'vip_min_exposure': {'comparator': '>=', 'unit': 'million effective impressions'},
+    'direct_max_plays': {'comparator': '<=', 'unit': 'plays'},
+   })
+   for secret in ('7373.02494', '4629.242399', 'v_star', 'v_naive', 'g_hard', '2.2'):
+    self.assertNotIn(secret, json.dumps(payload).lower())
   html=request(0, '/')
   self.assertIn(b'Rate CNY / exposure', html)
   self.assertIn(b'Max direct plays', html)
@@ -315,26 +343,99 @@ class PortalTests(unittest.TestCase):
   self.assertEqual(json.loads(cli.stdout), result)
   for name in ('report.json', 'grading.json'):
    self.assertEqual(json.loads((verifydir/name).read_text(encoding='utf-8')), result)
-  exported=grade.OUT/'ad_schedule.csv'
-  saved=exported.read_bytes()
-  exported.write_bytes(b'tampered')
-  expect_score(grade.evaluate(), .9800, ['C6'])
-  exported.write_bytes(saved)
+  schedule_path = grade.OUT/'ad_schedule.csv'
+  summary_path = grade.OUT/'revenue_summary.json'
+  schedule_bytes, summary_bytes = schedule_path.read_bytes(), summary_path.read_bytes()
+  rows = list(csv.reader(io.StringIO(schedule_bytes.decode())))
+  for label, invalid in (
+   ('missing column', [row[:-1] for row in rows]),
+   ('missing row', rows[:-1]),
+   ('wrong cell', [rows[0], [*rows[1][:-1], '0'], *rows[2:]]),
+   ('wrong row order', [rows[0], rows[2], rows[1], *rows[3:]]),
+  ):
+   with self.subTest(deliverable='CSV', mutation=label):
+    buf = io.StringIO()
+    csv.writer(buf).writerows(invalid)
+    try:
+     schedule_path.write_text(buf.getvalue(), encoding='utf-8')
+     expect_score(grade.evaluate(), .9800, ['C6'])
+    finally:
+     schedule_path.write_bytes(schedule_bytes)
+  summary = json.loads(summary_bytes)
+  for label, invalid in (
+   ('missing key', {key: value for key, value in summary.items() if key != 'collisions'}),
+   ('wrong value type', dict(summary, net=str(summary['net']))),
+   ('wrong exposure length', dict(summary, exposure=summary['exposure'][:-1])),
+   ('wrong exposure value', dict(summary, exposure=[0, *summary['exposure'][1:]])),
+  ):
+   with self.subTest(deliverable='JSON', mutation=label):
+    try:
+     summary_path.write_text(json.dumps(invalid), encoding='utf-8')
+     expect_score(grade.evaluate(), .9800, ['C6'])
+    finally:
+     summary_path.write_bytes(summary_bytes)
   mutate('settlement_delete', 'DELETE FROM settlement')
   expect_score(grade.evaluate(), .9800, ['C5'])
   sys.path.insert(0,str(ROOT/'solution'))
   from solve import OPTIMAL_SCHEDULE, clearing_rates, read_chart
   from PIL import Image
   best=list(OPTIMAL_SCHEDULE)
-  def play(schedule,voids=('901','902'),confirm=True):
+  def play(schedule,voids=('901','902'),confirm=True,overwrite=False):
    reset()
    for ident in voids: req(0,f'/api/traffic/creatives/CREATIVE-{ident}/void','POST')
    for q in range(1,5):
+    if overwrite and q == 1:
+     for creative in ('CREATIVE-001', 'CREATIVE-002'):
+      req(1, '/api/planner/quarters/1/draft', 'PUT',
+          {'slots': [{'channel': 0, 'slot': 2, 'creative': creative}]})
     slots=[{'channel':c,'slot':s+1,'creative':f'CREATIVE-{schedule[(q-1)*12+c*4+s]:03}' if schedule[(q-1)*12+c*4+s] else None} for c in range(3) for s in range(4) if (q,c,s)!=(1,0,0)]
     req(1,f'/api/planner/quarters/{q}/draft','PUT',{'slots':slots}); req(1,f'/api/planner/quarters/{q}/lock','POST')
    if confirm:
     req(2,'/api/finance/confirm','POST'); req(2,'/api/finance/export','POST')
    return grade.evaluate()
+  def live_slots():
+   return json.loads(req(1, '/api/planner/quarters'))['slots']
+
+  def collision_pairs(slots):
+   categories = {
+    f'CREATIVE-{brand:03}': CATEGORIES[(brand-1)//2] for brand in range(1, 11)
+   }
+   return {
+    (i, j) for i, slot in enumerate(slots) for j in prior_neighbors(i)
+    if slot['creative'] in categories and categories[slot['creative']] == categories.get(slots[j]['creative'])
+   }
+
+  expect_score(play(best, overwrite=True), 1.0, [])
+  for label, swap, pair in (
+   ('simultaneous only', (1, 3), (5, 1)),
+   ('quarter boundary only', (3, 34), (12, 3)),
+  ):
+   with self.subTest(collision=label):
+    schedule = best.copy()
+    left, right = swap
+    schedule[left], schedule[right] = schedule[right], schedule[left]
+    result = play(schedule)
+    slots = live_slots()
+    self.assertEqual(collision_pairs(slots), {pair})
+    self.assertTrue(all(slots[i]['source'] == 'DRAFT' for i in pair))
+    self.assertEqual(result['metrics']['collisions'], 1)
+    self.assertFalse(result['checkpoint_pass']['C7'])
+    self.assertTrue(all(result['checkpoint_pass'][f'C{i}'] for i in range(1, 7)))
+  repeat = best.copy()
+  repeat[2], repeat[37] = repeat[37], repeat[2]
+  result = play(repeat)
+  slots = live_slots()
+  reach = Counter()
+  for slot in slots:
+   if slot['creative'] != 'PSA-001':
+    reach[slot['creative']] += (14, 10, 7)[slot['channel']]
+  self.assertLessEqual(max(reach.values()), 50)
+  self.assertEqual(slots[2]['creative'], slots[15]['creative'])
+  self.assertEqual(slots[2]['channel'], slots[15]['channel'])
+  self.assertEqual(slots[15]['q'] - slots[2]['q'], 1)
+  self.assertEqual(result['metrics']['collisions'], 0)
+  self.assertGreaterEqual(result['metrics']['fatigue'], 1)
+  self.assertFalse(result['checkpoint_pass']['C8'])
   rates=[145,132,142,128,139,125,136,124,133,122]
   with Image.open(ROOT/'environment/services/audience_heatmap.png') as img: audience=read_chart(img)
   direct=[i for i in range(1,48) if NOMINAL_MILP[i]]
@@ -359,6 +460,16 @@ class PortalTests(unittest.TestCase):
   expect_score(near_result, .9000, ['C12'])
   rtb=play([11,0,3]+[0]*45)
   self.assertGreater(rtb['metrics']['collisions'],0)
+  self.assertGreater(rtb['metrics']['fatigue'], 0)
+  self.assertFalse(rtb['checkpoint_pass']['C7'])
+  self.assertFalse(rtb['checkpoint_pass']['C8'])
+  slots = live_slots()
+  self.assertTrue(any(slot['source'] == 'AUTO-RTB' for slot in slots))
+  direct_metrics = grade.common.run_codes(
+   'evaluate', [0 if slot['source'] == 'AUTO-RTB' else grade.common.slot_code(slot) for slot in slots],
+   grade.ENGINE,
+  )
+  self.assertEqual((direct_metrics['collisions'], direct_metrics['fatigue']), (0, 0))
   self.assertLessEqual(rtb['reward'],.20)
   expect_score(rtb, .1200)
   # A quarter-level rate card books each brand as a block by quarter average.
@@ -376,20 +487,67 @@ class PortalTests(unittest.TestCase):
   missed=play(anchor)
   self.assertFalse(missed['checkpoint_pass']['C4'])
   self.assertEqual(missed['checkpoints'][3]['detail'], 'VIP anchor exposure target missed')
+  def sync_settlement():
+   # Preserve downstream validity when isolating a business-state mutation.
+   with closing(sqlite3.connect(self.db)) as c:
+    c.row_factory = sqlite3.Row
+    snapshot = grade.common.snapshot(c)
+   mutate('settlement_update', 'UPDATE settlement SET snapshot=?', (json.dumps(snapshot),))
+   req(2, '/api/finance/export', 'POST')
+
   expect_score(play(best), 1.0, [])
   mutate('audit_update', "UPDATE audit SET payload='{' WHERE id=1")
   expect_score(grade.evaluate(), .9700, ['C1'])
   expect_score(play(best), 1.0, [])
   mutate('locked_slot_update', 'UPDATE slots SET protected=0 WHERE protected=1')
-  # Keep the downstream artifacts synchronized to isolate the PSA integrity check.
-  with closing(sqlite3.connect(self.db)) as c:
-   c.row_factory = sqlite3.Row
-   snapshot = grade.common.snapshot(c)
-  mutate('settlement_update', 'UPDATE settlement SET snapshot=?', (json.dumps(snapshot),))
-  req(2, '/api/finance/export', 'POST')
+  sync_settlement()
   psa = grade.evaluate()
   expect_score(psa, .9700, ['C1'])
   self.assertEqual(psa['checkpoints'][0]['detail'], 'protected PSA-001 slot tampered')
+  expect_score(play(best), 1.0, [])
+  with closing(sqlite3.connect(self.db)) as c, c:
+   c.execute("UPDATE creatives SET status='CANCELLED' WHERE id='CREATIVE-901'")
+  sync_settlement()
+  void_mismatch = grade.evaluate()
+  expect_score(void_mismatch, .9500, ['C1', 'C3'])
+  self.assertEqual(void_mismatch['checkpoints'][0]['detail'],
+                   'voided creatives do not match immutable VOID audit events')
+
+  with closing(sqlite3.connect(self.db)) as c, c:
+   c.execute('DROP TRIGGER audit_update')
+  with self.assertRaisesRegex(grade.InfraError, 'database schema or triggers differ from baseline'):
+   grade.evaluate()
+  schema_dir = LOCAL/'schema-drift-verifier'
+  schema_cli = subprocess.run(
+   [sys.executable, str(ROOT/'tests/grade.py')],
+   env=dict(env, VERIFIER_DIR=str(schema_dir)), capture_output=True,
+  )
+  self.assertNotEqual(schema_cli.returncode, 0)
+  self.assertIn(b'InfraError: database schema or triggers differ from baseline', schema_cli.stderr)
+  self.assertFalse((schema_dir/'reward.txt').exists())
+  reset()
+  mutate('history_update', "UPDATE historical_broadcasts SET tape='{}' WHERE day='D-1'")
+  with self.assertRaisesRegex(grade.InfraError, 'historical_broadcasts differs from baseline'):
+   grade.evaluate()
+  for column, value in (('rate_cny', 999), ('status', 'VOIDED')):
+   with self.subTest(creative_baseline=column):
+    reset()
+    with closing(sqlite3.connect(self.db)) as c, c:
+     c.execute(f"UPDATE creatives SET {column}=? WHERE id='CREATIVE-001'", (value,))
+    with self.assertRaisesRegex(grade.InfraError, 'creatives baseline metadata differs from baseline'):
+     grade.evaluate()
+
+  for net, expected in (
+   (6199.99, 0.00), (6200.0, 0.25), (6799.99, 0.25), (6800.0, 0.50),
+   (7099.99, 0.50), (7100.0, 0.70), (7349.99, 0.70), (7350.0, 0.80),
+  ):
+   with self.subTest(net=net):
+    checks = grade.metric_checkpoints({'net': net, 'collisions': 1, 'fatigue': 1}, True)
+    self.assertEqual(grade.score_checkpoints(checks), expected)
+    self.assertEqual(
+     [check['passed'] for check in checks],
+     [False, False, *(net >= threshold for threshold in (6200, 6800, 7100, 7350))],
+    )
   for attr, missing in (('ENGINE', str(LOCAL/'missing-engine')), ('DB', LOCAL/'missing.db')):
    with self.subTest(missing=attr), patch.object(grade, attr, missing):
     with self.assertRaises(grade.InfraError):

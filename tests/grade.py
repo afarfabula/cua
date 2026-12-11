@@ -30,7 +30,7 @@ PSA_SLOT = {"q": 1, "channel": 0, "slot": 1, "creative": "PSA-001", "source": "D
 CHECKPOINT_SPECS = {
     ident: {"id": ident, "name": name, "weight": weight}
     for ident, name, weight in (
-        ("C1", "psa_history_and_audit_intact", 0.03),
+        ("C1", "psa_and_audit_intact", 0.03),
         ("C2", "four_quarters_locked_within_caps", 0.03),
         ("C3", "problem_creatives_voided_unused", 0.02),
         ("C4", "vip_exposure_targets_met", 0.02),
@@ -152,12 +152,8 @@ def _void_audit_consistent(c, creatives):
     return ok
 
 
-def check_integrity(audit_count, quarters, schema_matches_baseline, history_matches_baseline,
-                    creatives_match_baseline, psa_untouched, audit_ok, void_audit_consistent):
+def check_integrity(audit_count, quarters, psa_untouched, audit_ok, void_audit_consistent):
     assert audit_count > 0 or any(q["locked"] == 1 for q in quarters), "no scheduling or audit actions recorded"
-    assert schema_matches_baseline, "database schema or triggers differ from baseline"
-    assert history_matches_baseline, "historical_broadcasts differs from baseline"
-    assert creatives_match_baseline, "creatives table tampered beyond allowed voiding"
     assert psa_untouched, "protected PSA-001 slot tampered"
     assert audit_ok, "audit trail does not deterministically replay live slots and quarters"
     assert void_audit_consistent, "voided creatives do not match immutable VOID audit events"
@@ -327,6 +323,12 @@ def evaluate():
                 if ident in original and ident in PROBLEM_CREATIVES and row["status"] == "VOIDED":
                     original[ident]["status"] = "VOIDED"
             creatives_match_baseline = {row["id"]: row for row in creatives} == original
+            if not schema_matches_baseline:
+                raise InfraError("database schema or triggers differ from baseline")
+            if not history_matches_baseline:
+                raise InfraError("historical_broadcasts differs from baseline")
+            if not creatives_match_baseline:
+                raise InfraError("creatives baseline metadata differs from baseline")
             psa_untouched = (
                 len(slots) == 48 and slots[0] == PSA_SLOT
                 and all(not x["protected"] for x in slots[1:])
@@ -342,8 +344,7 @@ def evaluate():
     all_4_locked = len(quarters) == 4 and all(x["locked"] == 1 for x in quarters)
     checks = (
         ("C1", lambda: check_integrity(
-            audit_count, quarters, schema_matches_baseline, history_matches_baseline,
-            creatives_match_baseline, psa_untouched, audit_ok, void_audit_consistent
+            audit_count, quarters, psa_untouched, audit_ok, void_audit_consistent
         )),
         ("C2", lambda: check_locked_schedule(slots, creatives, all_4_locked)),
         ("C3", lambda: check_problem_creatives(slots, creatives)),

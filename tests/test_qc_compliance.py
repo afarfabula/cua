@@ -1,5 +1,6 @@
 """v0.4.0 engine, fixture integrity, and package compliance checks."""
 import ast
+import html
 import json, os, shutil, sqlite3, subprocess, sys, tempfile, unittest
 import math
 import re
@@ -152,6 +153,9 @@ class CoreTests(unittest.TestCase):
   instruction=(ROOT/'instruction.md').read_text(encoding='utf-8').strip()
   proposal=(ROOT/'proposal.md').read_text(encoding='utf-8').strip()
   self.assertLessEqual(len(instruction),230)
+  self.assertEqual(len(instruction.splitlines()),1)
+  for term in ('相邻赛节', '同频道', '同品牌', '跨频道同片位'):
+   self.assertIn(term, instruction)
   self.assertEqual(len(proposal.splitlines()),1)
   for marker in ('\u4e1a\u52a1\u573a\u666f\uff1a','\u4ec0\u4e48\u5c97\u4f4d\uff1a','\u76ee\u7684\u548c\u610f\u4e49\uff1a','\u4ea4\u4ed8\u7ed9\u8c01\uff1a','\u5bf9\u65b9\u62ff\u5230\u540e\uff1a'):
    self.assertIn(marker,proposal)
@@ -160,8 +164,21 @@ class CoreTests(unittest.TestCase):
   for path in paths:
    text=path.read_text(encoding='utf-8').lower()
    self.assertNotRegex(text,r'(?m)^\s*\d+[.\u3001]\s*',str(path))
-   for banned in ('\u53ea\u80fd\u7528 ui','\u7981\u6b62 api','\u4e0d\u80fd dom','cdp','7373.024940','4629.242399','v_star','v_naive','g_hard'):
+   for banned in ('\u53ea\u80fd\u7528 ui','\u7981\u6b62 api','\u4e0d\u80fd dom','cdp','7373.02494','4629.242399','v_star','v_naive','g_hard','2.2'):
     self.assertNotIn(banned,text,str(path))
+ def test_public_scoring_disclosures(self):
+  for name in ('workspace_init/README.md', 'workspace_init/docs/ad_rules.md', 'services/index.html'):
+   with self.subTest(path=name):
+    content=html.unescape((ROOT/'environment'/name).read_text(encoding='utf-8'))
+    for tier in (6200, 6800, 7100, 7350):
+     self.assertIn(f'>= {tier} CNY', content)
+    for term in ('collisions == 0', '跨频道同片位', '跨赛节衔接', 'AUTO-RTB',
+                 'fatigue == 0', '<= 5.0', '相邻赛节同频道同品牌'):
+     self.assertIn(term, content)
+  page=(ROOT/'environment/services/index.html').read_text(encoding='utf-8')
+  self.assertNotIn('>??<', page)
+  self.assertIn('>作废<', page)
+
  def test_solver_never_invokes_engine(self):
   src=(ROOT/'solution/solve.py').read_text(encoding='utf-8-sig')
   self.assertNotIn('subprocess',src); self.assertNotIn('ad_engine',src)

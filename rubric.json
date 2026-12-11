@@ -34,10 +34,10 @@
   "checkpoints": [
     {
       "id": "C1",
-      "name": "psa_history_and_audit_intact",
+      "name": "psa_and_audit_intact",
       "weight": 0.03,
       "type": "objective",
-      "criterion": "有排播或审计动作，PSA 保持原位，数据库结构、历史及素材与基线一致，审计可重放且作废事件一致。"
+      "criterion": "有排播或作废审计动作，主频道固定公益片位 PSA-001 保持原位与保护状态，审计可重放且作废事件一致。"
     },
     {
       "id": "C2",
@@ -79,14 +79,14 @@
       "name": "zero_category_collisions",
       "weight": 0.03,
       "type": "objective",
-      "criterion": "四节均已锁定，且品类碰撞次数为零。"
+      "criterion": "四节锁定后的播单（含 AUTO-RTB）须满足 collisions == 0。同频道相邻片位（含跨赛节衔接）和跨频道同片位不得播同品类。"
     },
     {
       "id": "C8",
       "name": "zero_audience_fatigue",
       "weight": 0.03,
       "type": "objective",
-      "criterion": "四节均已锁定，且受众疲劳违规次数为零。"
+      "criterion": "四节锁定后的播单（含 AUTO-RTB）须满足 fatigue == 0。每个品牌累计加权触达 <= 5.0，相邻赛节同频道同品牌不得重播。"
     },
     {
       "id": "C9",
