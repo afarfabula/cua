@@ -8,6 +8,7 @@ import secrets
 import sqlite3
 import subprocess
 from datetime import datetime, timezone
+from html import escape
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, Request
@@ -17,6 +18,59 @@ SIM_ENGINE_BIN = os.environ.get("SIM_ENGINE_BIN", "/opt/services/engine/sim_engi
 SECRET_FILE = pathlib.Path(os.environ.get("CLUSTER_SECRET_FILE", "/var/lib/cluster-ops/.session_secret"))
 _fallback_signing_key = secrets.token_hex(24)
 MAX_SIM_RUNS = 4
+BUDGET_CAP_USD = 138000.0
+COST_EFFICIENCY_FLOOR_USD = 120000.0
+SHIFT_BASE_USD = {"24H": 6200.0, "DAY_ONLY": 3800.0, "NIGHT_ONLY": 2400.0}
+RACK_SURCHARGE_USD = {"R1": 600.0, "R2": 900.0, "R3": 0.0, "R4": 1100.0, "R5": 700.0}
+TARIFF = {
+    "shift_base_usd": SHIFT_BASE_USD, "rack_surcharge_usd": RACK_SURCHARGE_USD,
+    "shift_24h_usd": SHIFT_BASE_USD["24H"], "day_only_usd": SHIFT_BASE_USD["DAY_ONLY"],
+    "night_only_usd": SHIFT_BASE_USD["NIGHT_ONLY"],
+    "half_day_rack_multiplier": .5, "rdma_surcharge_usd": 400.0,
+    "priority_iops_surcharge_usd": 500.0, "t2_cross_zone_egress_usd": 4000.0,
+    "monthly_budget_cap_usd": BUDGET_CAP_USD,
+    "cost_efficiency_floor_usd": COST_EFFICIENCY_FLOOR_USD,
+}
+PROTECTED_POLICY = "R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) and LOCKED SHARED-AUTO-BU-* reservations must remain intact."
+CHECKPOINT_WEIGHTS = {**{f"C{i}": .02 for i in range(1, 10)}, **{f"C{i}": .16 for i in range(10, 14)}, "C14": .18}
+OPTIMIZATION_TARGETS = {
+    "C10": ("training_domain_score", ">=", 84.50, "points"),
+    "C11": ("io_domain_score", ">=", 90.50, "points"),
+    "C12": ("thermal_balance_score", ">=", 66.50, "points"),
+    "C13": ("monthly_cost_usd", "<=", 127200.00, "USD/month"),
+    "C14": ("effective_cluster_utility", ">=", 80.00, "points"),
+}
+
+
+def acceptance_targets() -> dict:
+    return {
+        "max_simulations": MAX_SIM_RUNS,
+        "monthly_budget_cap_usd": BUDGET_CAP_USD,
+        "optimization": {
+            cid: {"metric": metric, "operator": operator, "threshold": threshold, "unit": unit}
+            for cid, (metric, operator, threshold, unit) in OPTIMIZATION_TARGETS.items()
+        },
+    }
+
+
+def acceptance_banner() -> str:
+    targets = " · ".join(
+        f"{metric} {operator} {threshold:,.2f} {unit}"
+        for metric, operator, threshold, unit in OPTIMIZATION_TARGETS.values()
+    )
+    tariffs = " / ".join(f"{rack} ${fee:,.2f}" for rack, fee in RACK_SURCHARGE_USD.items())
+    shifts = " / ".join(f"{shift} ${fee:,.2f}" for shift, fee in SHIFT_BASE_USD.items())
+    return escape(
+        f"{targets}. Staging simulation review requires 1–4 runs and a post-run heatmap view. "
+        f"Hard limits: ≤ ${BUDGET_CAP_USD:,.2f}/month and Day/Night power ≤ rack cap_kw. "
+        f"{PROTECTED_POLICY} Shift base per bay/month: {shifts}. Rack premiums: {tariffs} (half for half-day). "
+        f"+${TARIFF['rdma_surcharge_usd']:,.2f} RDMA on R4/R5, "
+        f"+${TARIFF['priority_iops_surcharge_usd']:,.2f} priority IOPS, "
+        f"+${TARIFF['t2_cross_zone_egress_usd']:,.2f} T2 outside Zone-A. "
+        f"Cost efficiency scales from 100 at ${COST_EFFICIENCY_FLOOR_USD:,.2f}/month "
+        f"to 0 at ${BUDGET_CAP_USD:,.2f}/month. "
+        "Protected and shared-pool allocations carry no separate charge."
+    )
 
 RACK_SPECS = [
     {"rack": "R0", "spine": "Spine-A", "zone": "Zone-A", "has_rdma": False, "cap_kw": 24.0, "protected": True},
@@ -100,6 +154,13 @@ def get_conn(db_path: pathlib.Path = DB_PATH) -> sqlite3.Connection:
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(
         """
+        CREATE TABLE IF NOT EXISTS audit_views (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            view_key TEXT NOT NULL,
+            source TEXT NOT NULL,
+            sim_count_at_view INTEGER NOT NULL DEFAULT 0,
+            viewed_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS rack_specs (
             rack TEXT PRIMARY KEY,
             spine TEXT NOT NULL,
@@ -185,6 +246,13 @@ def init_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def record_view(conn: sqlite3.Connection, view_key: str, source: str, sim_count: int = 0) -> None:
+    conn.execute(
+        "INSERT INTO audit_views (view_key, source, sim_count_at_view, viewed_at) VALUES (?, ?, ?, ?)",
+        (view_key, source, sim_count, now_utc8()),
+    )
+
+
 def compute_state_hash(payload: Dict[str, Any]) -> str:
     canonical = {
         "assignments": sorted(
@@ -234,9 +302,9 @@ def build_sim_payload(conn: sqlite3.Connection) -> Dict[str, Any]:
     return {"assignments": assigns, "negotiated": negotiated}
 
 
-def call_sim_engine(payload: Dict[str, Any], engine_bin: str = SIM_ENGINE_BIN) -> Dict[str, Any]:
+def call_sim_engine(payload: Dict[str, Any], engine_bin: str | None = None) -> Dict[str, Any]:
     raw_in = json.dumps(payload, ensure_ascii=False)
-    proc = subprocess.run([engine_bin], input=raw_in, capture_output=True, text=True, timeout=15)
+    proc = subprocess.run([engine_bin or SIM_ENGINE_BIN], input=raw_in, capture_output=True, text=True, timeout=15)
     if proc.returncode != 0:
         raise RuntimeError(f"sim_engine failed rc={proc.returncode}: {proc.stderr or proc.stdout}")
     return json.loads(proc.stdout)
@@ -252,15 +320,23 @@ def compute_tariff_cost(allocations: List[Dict[str, Any]]) -> Dict[str, Any]:
         if rack == "R0" or team == "PROD-ONLINE-INFERENCE" or team in AUTOBU_TEAMS:
             continue
         shift = a["shift"]
-        base = 6200.0 if shift == "24H" else (3800.0 if shift == "DAY_ONLY" else 2400.0)
-        rdma_fee = 400.0 if (a.get("rdma") and rack_map.get(rack, {}).get("has_rdma")) else 0.0
-        egress = 4000.0 if (team == "T2" and rack_map.get(rack, {}).get("zone") != "Zone-A") else 0.0
-        line_cost = base + rdma_fee + egress
+        base = SHIFT_BASE_USD[shift]
+        surcharge = RACK_SURCHARGE_USD[rack] * (1.0 if shift == "24H" else TARIFF["half_day_rack_multiplier"])
+        rdma_fee = TARIFF["rdma_surcharge_usd"] if a.get("rdma") and rack_map[rack]["has_rdma"] else 0.0
+        egress = TARIFF["t2_cross_zone_egress_usd"] if team == "T2" and rack_map[rack]["zone"] != "Zone-A" else 0.0
+        iops_fee = TARIFF["priority_iops_surcharge_usd"] if a.get("priority_iops") else 0.0
+        line_cost = base + surcharge + rdma_fee + egress + iops_fee
         total += line_cost
-        entry = by_team.setdefault(team, {"team_id": team, "bays": 0, "shift_cost_usd": 0.0, "rdma_fee_usd": 0.0, "cross_zone_egress_usd": 0.0, "total_cost_usd": 0.0})
+        entry = by_team.setdefault(team, {
+            "team_id": team, "bays": 0, "shift_cost_usd": 0.0,
+            "rack_surcharge_usd": 0.0, "iops_fee_usd": 0.0, "rdma_fee_usd": 0.0,
+            "cross_zone_egress_usd": 0.0, "total_cost_usd": 0.0,
+        })
         entry["bays"] += 1
         entry["shift_cost_usd"] += base
+        entry["rack_surcharge_usd"] += surcharge
+        entry["iops_fee_usd"] += iops_fee
         entry["rdma_fee_usd"] += rdma_fee
         entry["cross_zone_egress_usd"] += egress
         entry["total_cost_usd"] += line_cost
-    return {"total_monthly_cost_usd": round(total, 2), "budget_cap_usd": 138000.0, "by_team": by_team}
+    return {"total_monthly_cost_usd": round(total, 2), "budget_cap_usd": BUDGET_CAP_USD, "by_team": by_team}

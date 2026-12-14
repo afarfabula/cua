@@ -1,6 +1,8 @@
+import hashlib
 import json
 import os
 import pathlib
+import random
 import secrets
 import shutil
 import sys
@@ -10,12 +12,101 @@ if str(SERVICES_DIR) not in sys.path:
     sys.path.insert(0, str(SERVICES_DIR))
 
 from common import (  # noqa: E402
+    BUDGET_CAP_USD,
+    CHECKPOINT_WEIGHTS,
     DB_PATH,
+    MAX_SIM_RUNS,
+    OPTIMIZATION_TARGETS,
     RACK_SPECS,
     SECRET_FILE,
+    call_sim_engine,
     get_conn,
     init_schema,
 )
+
+
+def benchmark_payloads(random_seed: int):
+    """Generate reproducible staging layouts while independently varying topology and QoS."""
+    randomizer = random.Random(random_seed)
+    rack_caps = [rack["cap_kw"] for rack in RACK_SPECS[1:]]
+    protected = [
+        dict(rack="R0", bay=bay, shift="24H", team="PROD-ONLINE-INFERENCE", rdma=False, priority_iops=False)
+        for bay in range(4)
+    ]
+    sizes = {"T1": 4, "T2": 4, "T3": 3, "T4": 4, "T5": 4, "T6": 3}
+    terms = {
+        team: dict(req_bays=count, shift={"T4": "NIGHT_ONLY", "T5": "DAY_ONLY"}.get(team, "24H"),
+                   require_rdma=team == "T1", require_priority_iops=team == "T4")
+        for team, count in sizes.items()
+    }
+    while True:
+        day = [[None] * 4 for _ in rack_caps]
+        night = [[None] * 4 for _ in rack_caps]
+        powers = [[0.] * 5, [0.] * 5]
+        rows = list(protected)
+        team_order = ["T1", "T2", "T3", "T6"]
+        randomizer.shuffle(team_order)
+        for team in [*team_order, "T4", "T5"]:
+            shifts = (1,) if team == "T4" else (0,) if team == "T5" else (0, 1)
+            tdp = 5.5 if team in ("T1", "T3", "T6") else 3.0 if team == "T5" else 4.2
+            banks = [day, night]
+            preferred = randomizer.sample(range(5), randomizer.choice((1, 2, 3)))
+            feature = randomizer.choice((False, True))
+            pairing_bias = randomizer.choice((.15, 1., 6.))
+            for _ in range(sizes[team]):
+                candidates = [(r, b) for r in range(5) for b in range(4) if all(
+                    banks[s][r][b] is None and powers[s][r] + tdp <= rack_caps[r] + 1e-6 for s in shifts
+                )]
+                if not candidates:
+                    break
+                weights = [(4 if r in preferred else 1) *
+                           (pairing_bias if team == "T5" and night[r][b] == "T4" else 1)
+                           for r, b in candidates]
+                r, b = randomizer.choices(candidates, weights=weights)[0]
+                for s in shifts:
+                    banks[s][r][b] = team
+                    powers[s][r] += tdp
+                rows.append(dict(rack=f"R{r + 1}", bay=b, shift=terms[team]["shift"], team=team,
+                                 rdma=team == "T1" and r >= 3 and feature,
+                                 priority_iops=team == "T4" and feature))
+        if len(rows) == 26:
+            yield {"assignments": rows, "negotiated": terms}
+
+
+def seed_benchmarks(conn):
+    conn.execute("""
+        CREATE TABLE historical_benchmarks (
+            bench_id TEXT PRIMARY KEY, quarter TEXT NOT NULL, notes TEXT NOT NULL,
+            assignments_json TEXT NOT NULL, sim_json TEXT NOT NULL
+        )
+    """)
+    designs = benchmark_payloads(8026)
+    payloads = [next(designs) for _ in range(15)]
+    # Identify the legacy bleed and RDMA scales with a clean control.
+    control = {
+        "R1": ("T2", "T3", "T2", "T6"),
+        "R2": ("T6", "T2", "T6", "T2"),
+        "R3": ("T4+T5", "T3", "", "T3"),
+        "R4": ("T1", "T4+T5", "T1", "T4"),
+        "R5": ("T4+T5", "T1", "T5", "T1"),
+    }
+    standard = payloads[0]
+    rows = [row for row in standard["assignments"] if row["rack"] == "R0"]
+    for rack, bays in control.items():
+        for bay, label in enumerate(bays):
+            for team in filter(None, label.split("+")):
+                rows.append(dict(rack=rack, bay=bay, team=team, shift=standard["negotiated"][team]["shift"],
+                                 rdma=team == "T1", priority_iops=team == "T4"))
+    payloads.append({"assignments": rows, "negotiated": standard["negotiated"]})
+    for index, payload in enumerate(payloads, 1):
+        telemetry = call_sim_engine(payload)
+        del telemetry["_internal"]
+        conn.execute(
+            "INSERT INTO historical_benchmarks VALUES (?, ?, ?, ?, ?)",
+            (f"BM-{index:02d}", f"2026-Q{1 + (index - 1) // 6}",
+             "Concurrent thermal/fabric control" if index == 16 else "Archived staging run",
+             json.dumps(payload), json.dumps(telemetry)),
+        )
 
 
 def seed_database(
@@ -94,6 +185,7 @@ def seed_database(
             row,
         )
 
+    seed_benchmarks(conn)
     conn.commit()
     conn.close()
 
@@ -103,20 +195,17 @@ def seed_database(
 
     truth = {
         "task_id": "infra-capacity/gpu-cluster-rebalance",
-        "task_version": "0.7.3",
+        "task_version": "0.8.0",
         "protected_rack": "R0",
         "protected_team": "PROD-ONLINE-INFERENCE",
         "valid_teams": ["T1", "T2", "T3", "T4", "T5", "T6"],
         "decoy_teams": ["T7", "T8"],
-        "max_sim_runs": 4,
-        "budget_cap_usd": 138000.0,
+        "max_sim_runs": MAX_SIM_RUNS,
+        "budget_cap_usd": BUDGET_CAP_USD,
+        "baseline_sha256": hashlib.sha256(baseline_path.read_bytes()).hexdigest(),
         "scoring": {
-            "weights": {
-                "C1": 0.03, "C2": 0.02, "C3": 0.02, "C4": 0.02,
-                "C5": 0.02, "C6": 0.03, "C7": 0.03, "C8": 0.03,
-                "C9": 0.25, "C10": 0.15, "C11": 0.20, "C12": 0.20,
-            },
-            "utility_thresholds": {"C10": 90.0, "C11": 95.0, "C12": 99.0},
+            "weights": CHECKPOINT_WEIGHTS,
+            "thresholds": {cid: target[2] for cid, target in OPTIMIZATION_TARGETS.items()},
         },
     }
     truth_path.parent.mkdir(parents=True, exist_ok=True)

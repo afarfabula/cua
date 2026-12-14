@@ -1,7 +1,9 @@
+from contextlib import closing
 import io
 import json
 import os
 import pathlib
+from html import escape
 from typing import List, Optional
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -12,6 +14,11 @@ import uvicorn
 
 from common import (
     AUTOBU_TEAMS,
+    PROTECTED_POLICY,
+    TARIFF,
+    acceptance_banner,
+    acceptance_targets,
+    record_view,
     MAX_SIM_RUNS,
     get_portal_login,
     RACK_SPECS,
@@ -26,7 +33,7 @@ from common import (
     verify_session_cookie,
 )
 
-app = FastAPI(title="Rack & Fabric Console", version="0.7.1")
+app = FastAPI(title="Rack & Fabric Console", version="0.8.0")
 
 LOGIN_HTML = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>Login - Rack &amp; Fabric Console</title>
@@ -69,6 +76,8 @@ def _sanitize_sim_for_client(raw: dict, runs_used: int, run_id: int, created_at:
             "day_kw": r["day_kw"],
             "night_kw": r["night_kw"],
             "peak_kw": r["peak_kw"],
+            "day_util_pct": r["day_util_pct"],
+            "night_util_pct": r["night_util_pct"],
             "power_ok": r["power_ok"],
         })
     teams_clean = {}
@@ -86,8 +95,6 @@ def _sanitize_sim_for_client(raw: dict, runs_used: int, run_id: int, created_at:
     advisories = []
     if bleed_total > 0 or io_any:
         advisories.append("Telemetry anomaly detected — inspect /api/simulations/heatmap.png and per-team effective throughput")
-    if not advisories and raw.get("hard_feasible") and raw.get("u_total", 0.0) >= 99.0:
-        advisories.append("Cluster telemetry nominal across thermal, fabric, and IO planes")
     return {
         "run_id": run_id,
         "created_at": created_at,
@@ -103,6 +110,10 @@ def _sanitize_sim_for_client(raw: dict, runs_used: int, run_id: int, created_at:
         "budget_cap_usd": raw["budget_cap_usd"],
         "effective_cluster_utility": raw["u_total"],
         "cost_efficiency_score": raw["cost_eff"],
+        **{key: raw[key] for key in (
+            "training_domain_score", "io_domain_score", "thermal_balance_score",
+            "u_raw", "u_total", "cost_eff", "bleed_teams", "horiz_exhaust_pairs", "max_rack_util_pct",
+        )},
         "advisories": advisories,
         "racks": racks_clean,
         "teams": teams_clean,
@@ -135,7 +146,7 @@ def do_login(request: Request, username: str = Form(...), password: str = Form(.
 
 @app.get("/api/cluster")
 def get_cluster(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         racks = [dict(r) for r in conn.execute("SELECT * FROM rack_specs ORDER BY rack")]
         assigns = [dict(r) for r in conn.execute("SELECT * FROM allocations ORDER BY rack, bay, shift")]
         runs_used = conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0]
@@ -145,19 +156,32 @@ def get_cluster(user: str = Depends(require_auth)):
         "simulations_used": runs_used,
         "simulations_remaining": max(0, MAX_SIM_RUNS - runs_used),
         "max_simulations": MAX_SIM_RUNS,
-        "acceptance_targets": {
-            "max_simulations": MAX_SIM_RUNS,
-            "monthly_budget_cap_usd": 138000.0,
-            "thermal_bleed_teams_max": 0,
-            "utility_tiers": {"good_min": 90.0, "high_min": 95.0, "optimal_min": 99.0},
-        },
-        "protected_policy": "R0 (Bay 0–3, PROD-ONLINE-INFERENCE, 24H) and LOCKED SHARED-AUTO-BU-* reservations must remain intact.",
+        "acceptance_targets": acceptance_targets(),
+        "protected_policy": PROTECTED_POLICY,
+        "tariff": TARIFF,
     }
+
+
+def _benchmarks(conn):
+    return [
+        {
+            "bench_id": row["bench_id"], "quarter": row["quarter"], "notes": row["notes"],
+            **json.loads(row["assignments_json"]),
+            "telemetry": json.loads(row["sim_json"]),
+        }
+        for row in conn.execute("SELECT * FROM historical_benchmarks ORDER BY bench_id")
+    ]
+
+
+@app.get("/api/benchmarks")
+def get_benchmarks(user: str = Depends(require_auth)):
+    with closing(get_conn()) as conn, conn:
+        return {"benchmarks": _benchmarks(conn)}
 
 
 @app.get("/api/allocations")
 def get_allocations(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         assigns = [dict(r) for r in conn.execute("SELECT rack, bay, shift, team, rdma, priority_iops FROM allocations ORDER BY rack, bay, shift")]
     return {"assignments": assigns}
 
@@ -257,13 +281,22 @@ def save_allocations(body: AllocationsUpdate, user: str = Depends(require_auth))
         if item.rdma and item.rack not in {"R4", "R5"}:
             raise HTTPException(status_code=400, detail=f"RDMA fabric hardware only installed on Spine-B racks R4/R5 (got {item.rack})")
 
-    with get_conn() as conn:
+    submitted_r0 = sorted(
+        (x.rack, x.bay, x.shift, x.team, x.rdma, x.priority_iops)
+        for x in body.assignments if x.rack == "R0" or x.team == "PROD-ONLINE-INFERENCE"
+    )
+    expected_r0 = [("R0", bay, "24H", "PROD-ONLINE-INFERENCE", False, False) for bay in range(4)]
+    if submitted_r0 != expected_r0:
+        raise HTTPException(status_code=400, detail="R0 Bay 0..3 are protected 24H production inference slots")
+
+    with closing(get_conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
         locked_claims = sorted(
-            (r["rack"], int(r["bay"]), r["shift"], r["team"])
+            (r["rack"], int(r["bay"]), r["shift"], r["team"], False, False)
             for r in conn.execute("SELECT rack, bay, shift, team FROM auto_bu_claims")
         )
         submitted_autobu = sorted(
-            (x.rack, int(x.bay), x.shift, x.team)
+            (x.rack, int(x.bay), x.shift, x.team, x.rdma, x.priority_iops)
             for x in body.assignments
             if x.team in AUTOBU_TEAMS
         )
@@ -293,7 +326,8 @@ def save_allocations(body: AllocationsUpdate, user: str = Depends(require_auth))
 
 @app.post("/api/simulations/run")
 def run_simulation(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
         used = conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0]
         if used >= MAX_SIM_RUNS:
             raise HTTPException(
@@ -331,7 +365,7 @@ def run_simulation(user: str = Depends(require_auth)):
 
 @app.get("/api/simulations/latest")
 def get_latest_simulation(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         used = conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0]
         row = conn.execute("SELECT * FROM simulations ORDER BY run_id DESC LIMIT 1").fetchone()
     if not row:
@@ -342,10 +376,13 @@ def get_latest_simulation(user: str = Depends(require_auth)):
 
 @app.get("/api/simulations/heatmap.png")
 def get_heatmap_png(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         assigns = [dict(r) for r in conn.execute("SELECT * FROM allocations")]
         sim_row = conn.execute("SELECT * FROM simulations ORDER BY run_id DESC LIMIT 1").fetchone()
         cur_hash = compute_state_hash(build_sim_payload(conn))
+        runs_used = conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0]
+        if runs_used:
+            record_view(conn, "sim_heatmap", "api_heatmap", sim_count=runs_used)
 
     W, H = 1280, 660
     img = Image.new("RGB", (W, H), (15, 23, 42))
@@ -359,7 +396,7 @@ def get_heatmap_png(user: str = Depends(require_auth)):
         draw.text((340, 310), "Telemetry heatmap will render after your first Staging simulation run (POST /api/simulations/run).", fill=(148, 163, 184))
         buf = io.BytesIO()
         img.save(buf, format="PNG")
-        return Response(content=buf.getvalue(), media_type="image/png")
+        return Response(content=buf.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
 
     raw = json.loads(sim_row["raw_json"])
     stale_note = f" | STALE PREVIEW (layout changed since Sim #{sim_row['run_id']})" if sim_row["state_hash"] != cur_hash else ""
@@ -473,13 +510,25 @@ def get_heatmap_png(user: str = Depends(require_auth)):
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
-    return Response(content=buf.getvalue(), media_type="image/png")
+    return Response(content=buf.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/")
 def index(request: Request):
     if not verify_session_cookie(request.cookies.get("cluster_session")):
         return RedirectResponse("/login", status_code=302)
+    with closing(get_conn()) as conn, conn:
+        runs_used = conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0]
+        if runs_used:
+            record_view(conn, "sim_heatmap", "ui_console", sim_count=runs_used)
+        benchmarks = _benchmarks(conn)
+    benchmark_rows = []
+    for row in benchmarks:
+        telemetry = row["telemetry"]
+        cells = (row["bench_id"], row["quarter"], row["notes"], telemetry["status"],
+                 f"${telemetry['monthly_cost_usd']:,.2f}", telemetry["training_domain_score"],
+                 telemetry["io_domain_score"], telemetry["thermal_balance_score"], telemetry["u_total"])
+        benchmark_rows.append("<tr>" + "".join(f"<td>{escape(str(cell))}</td>" for cell in cells) + "</tr>")
     html = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>Rack &amp; Fabric Console (:8081)</title>
 <style>
@@ -507,10 +556,7 @@ select,input{background:#0f172a;color:#f8fafc;border:1px solid #475569;border-ra
   </div>
 </div>
 <aside class="panel" style="margin:0 0 16px;font-size:13px">
-  <strong>验收达标线</strong> · Staging 仿真 &lt;= 4 次 · 月费 &lt;= $138,000.00 · 热串扰团队 = 0
-  · 有效效用 &gt;= 90.0（良好）/ &gt;= 95.0（优秀）/ &gt;= 99.0（最优）<br>
-  Day / Night 峰值功耗 &lt;= 各机柜 cap_kw。R0（Bay 0–3，PROD-ONLINE-INFERENCE，24H）
-  和 LOCKED SHARED-AUTO-BU-* 预留均受保护，禁止删除、移动或覆盖。
+  <strong>验收达标线</strong> · ACCEPTANCE_BANNER
 </aside>
 <div class="panel" style="margin-bottom:16px;margin-top:0">
   <strong>快速分配槽位：</strong>
@@ -523,6 +569,13 @@ select,input{background:#0f172a;color:#f8fafc;border:1px solid #475569;border-ra
   <button class="btn" onclick="addAssign()">添加/覆盖</button>
 </div>
 <div id="racks" class="grid"></div>
+<div class="panel">
+  <h3>历史仿真基准</h3>
+  <p><a href="/api/benchmarks" style="color:#93c5fd">下载排布及完整仿真数据（JSON）</a></p>
+  <table style="width:100%;text-align:left"><thead><tr><th>ID</th><th>季度</th><th>备注</th><th>状态</th>
+  <th>USD/月</th><th>训练</th><th>实时/IO</th><th>散热</th><th>有效效用</th></tr></thead>
+  <tbody>BENCHMARK_ROWS</tbody></table>
+</div>
 <div class="panel">
   <h3>最新 Staging 仿真结果与热力图</h3>
   <pre id="simOut" style="background:#0f172a;padding:10px;border-radius:6px;overflow:auto;max-height:240px">暂无仿真记录</pre>
@@ -581,7 +634,7 @@ async function runSim(){
 }
 load();
 </script></body></html>"""
-    return HTMLResponse(html)
+    return HTMLResponse(html.replace("ACCEPTANCE_BANNER", acceptance_banner()).replace("BENCHMARK_ROWS", "".join(benchmark_rows)))
 
 
 if __name__ == "__main__":

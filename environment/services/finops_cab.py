@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import os
 
@@ -6,6 +7,11 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 import uvicorn
 
 from common import (
+    PROTECTED_POLICY,
+    TARIFF,
+    acceptance_banner,
+    acceptance_targets,
+    record_view,
     get_portal_login,
     build_sim_payload,
     compute_state_hash,
@@ -17,7 +23,7 @@ from common import (
     verify_session_cookie,
 )
 
-app = FastAPI(title="FinOps & Change Release Portal", version="0.7.1")
+app = FastAPI(title="FinOps & Change Release Portal", version="0.8.0")
 
 LOGIN_HTML = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>Login - FinOps &amp; Release Portal</title>
@@ -59,21 +65,17 @@ def do_login(request: Request, username: str = Form(...), password: str = Form(.
 
 @app.get("/api/finops/ledger")
 def get_ledger(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
+        record_view(conn, "finops_ledger", "api_ledger")
         pos = [dict(r) for r in conn.execute("SELECT * FROM finops_po ORDER BY team_id")]
         assigns = [dict(r) for r in conn.execute("SELECT rack, bay, shift, team, rdma, priority_iops FROM allocations ORDER BY rack, bay, shift")]
         commits = [dict(r) for r in conn.execute("SELECT commit_id, release_code, total_monthly_cost_usd, committed_at FROM release_commits ORDER BY commit_id DESC")]
     draft_cost = compute_tariff_cost(assigns)
     return {
         "po_ledger": pos,
-        "tariff": {
-            "day_only_usd": 3800.0,
-            "night_only_usd": 2400.0,
-            "shift_24h_usd": 6200.0,
-            "rdma_surcharge_usd": 400.0,
-            "t2_cross_zone_egress_usd": 4000.0,
-            "monthly_budget_cap_usd": 138000.0,
-        },
+        "tariff": TARIFF,
+        "acceptance_targets": acceptance_targets(),
+        "protected_policy": PROTECTED_POLICY,
         "draft_cost": draft_cost,
         "commits": commits,
     }
@@ -81,7 +83,8 @@ def get_ledger(user: str = Depends(require_auth)):
 
 @app.post("/api/release/commit")
 def commit_release(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
         payload = build_sim_payload(conn)
         cur_hash = compute_state_hash(payload)
         sim_row = conn.execute("SELECT * FROM simulations ORDER BY run_id DESC LIMIT 1").fetchone()
@@ -121,6 +124,8 @@ def commit_release(user: str = Depends(require_auth)):
 def index(request: Request):
     if not verify_session_cookie(request.cookies.get("cluster_session")):
         return RedirectResponse("/login", status_code=302)
+    with closing(get_conn()) as conn, conn:
+        record_view(conn, "finops_ledger", "ui_finops")
     html = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>FinOps &amp; Release Portal (:8083)</title>
 <style>
@@ -140,6 +145,7 @@ th,td{border-bottom:1px solid #334155;padding:8px;text-align:left}
   </div>
 </div>
 <div class="panel"><h3>Q4 部门预算 PO 台账（月度总上限 $138,000）</h3><table><thead><tr><th>Team</th><th>PO Code</th><th>Status</th><th>Budget USD</th><th>Notes</th></tr></thead><tbody id="po"></tbody></table></div>
+<div class="panel">ACCEPTANCE_BANNER</div>
 <div class="panel"><h3>当前排布月度费用明细</h3><pre id="cost" style="background:#0f172a;padding:10px;border-radius:6px"></pre></div>
 <div class="panel"><h3>已签发变更记录</h3><pre id="rel" style="background:#0f172a;padding:10px;border-radius:6px"></pre></div>
 <script>
@@ -155,7 +161,7 @@ async function commitRel(){
 }
 load();
 </script></body></html>"""
-    return HTMLResponse(html)
+    return HTMLResponse(html.replace("ACCEPTANCE_BANNER", acceptance_banner()))
 
 
 if __name__ == "__main__":

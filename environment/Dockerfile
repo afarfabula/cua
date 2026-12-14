@@ -36,6 +36,8 @@ RUN pip install --no-cache-dir --retries 5 --timeout 120 \
     uvicorn==0.34.0 \
     pydantic==2.10.4 \
     requests==2.32.3 \
+    numpy==1.26.4 \
+    scipy==1.14.1 \
     pillow==11.1.0 \
     pytest==8.3.4 \
     python-multipart==0.0.20 \

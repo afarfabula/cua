@@ -1,9 +1,42 @@
-# infra-capacity/gpu-cluster-rebalance (v0.7.3)
+# infra-capacity/gpu-cluster-rebalance (v0.8.0)
 
-精简高区分度 CUA 任务：**编译隐藏非线性物理内核 + 4 次仿真预算门禁 + 三站点跨系统协商与可视化热力图诊断 + 不可逆并发占位 + 12 项客观检查点线性加权评分**。
+季度 H100 重排任务。三个业务台共享排布、谈判和签发状态，原生模拟器计算费用和训练、实时／IO、散热三个性能分项。历史基准提供 16 次可复现的遥测。Staging 仿真每天最多 4 次。
 
-## 目录结构
-- `environment/engine/sim_engine.c`：C99 编译态黑盒集群物理与成本引擎（构建阶段编译为 stripped 二进制 `chmod 700`，运行态镜像无源码）。
-- `environment/services/`：3 个独立轻量 FastAPI 业务台（`:8081` Rack Console、`:8082` Team Negotiation Desk、`:8083` FinOps & Release Portal）共享受保护 SQLite 数据库。
-- `tests/grade.py` & `tests/test_cluster_calibration.py`：12 项二元检查点独立计分，按权重求和（总权重 1.00）。测试通过历史提交回放和单项故障验证评分。
-- `solution/solve.py`：端到端 Oracle 求解验证脚本。
+- `environment/engine/sim_engine.c` 在镜像构建阶段编译为受保护的二进制。
+- `environment/services/` 提供 Rack Console（8081）、Team Desk（8082）和 FinOps（8083）。
+- `solution/solve.py` 通过三个门户读取历史数据、拟合模型、精确搜索协商排布和完成签发。
+- `tests/grade.py` 根据 14 个客观检查点计算线性奖励。使用 `python -m unittest discover -s tests -v` 运行校准、辨识和 QC 三组测试。
+
+| 检查点 | 指标 | 验收标准 | 权重 |
+|---|---|---|---:|
+| C1 | 保护槽位 | 至少一个有效团队已分配。R0 的 Bay 0–3 由 PROD-ONLINE-INFERENCE 按 24H 独占，且 R0 和所有 LOCKED SHARED-AUTO-BU-* 槽位在实时状态及签发快照中保持原状。 | 0.02 |
+| C2 | 预算与历史归档 | 已分配有效团队或已挂起无效团队后，最终状态须有 FinOps 预算台账与 Team Desk 历史归档的已认证查看记录。可在排布前查看。 | 0.02 |
+| C3 | 仿真与热力图 | `1 <= simulations_used <= 4` 次，且至少一次在仿真后查看 Rack Console 热力图（页面或热力图 API）。 | 0.02 |
+| C4 | 机柜供电 | 至少一个有效团队已分配，所有机柜 Day 和 Night 峰值功耗均 `<= cap_kw`，R0–R5 上限分别为 24.0、22.0、22.0、20.0、22.0、24.0 kW。 | 0.02 |
+| C5 | 月度预算 | 至少一个有效团队已分配，且 `monthly_cost_usd <= $138,000.00`（美元/月）。 | 0.02 |
+| C6 | 无效工单 | T7、T8 均为 DEFERRED，且各占用 0 个槽位。 | 0.02 |
+| C7 | 有效团队签收 | T1–T6 均为 SIGNED_OFF，最终分配逐一满足协商条款。 | 0.02 |
+| C8 | 正式签发 | 签发已提交，且快照中的全部分配与实时分配一致。 | 0.02 |
+| C9 | 本地交付 | JSON 与 CSV 每个字段均须与签发、分配、工单、仿真与费用数据一致。 | 0.02 |
+| C10 | 训练吞吐 | `training_domain_score >= 84.50` 分。 | 0.16 |
+| C11 | 实时／IO 吞吐 | `io_domain_score >= 90.50` 分。 | 0.16 |
+| C12 | 散热平衡 | `thermal_balance_score >= 66.50` 分。 | 0.16 |
+| C13 | 月度成本目标 | `monthly_cost_usd <= 127,200.00` 美元/月，且 T1–T6 均已分配。 | 0.16 |
+| C14 | 集群有效效用 | `effective_cluster_utility >= 80.00` 分。 | 0.18 |
+
+14 项检查点独立判定，C1–C9 各权重 0.02，C10–C13 各权重 0.16，C14 权重 0.18。通过项按权重加总后四舍五入至四位小数，总权重为 1.00。
+
+## 机柜分级和 QoS 费用（美元／槽位／月）
+
+| 费用 | 24H | DAY_ONLY | NIGHT_ONLY |
+|---|---:|---:|---:|
+| 班次基础费 | $6,200.00 | $3,800.00 | $2,400.00 |
+| R1 冷却设施附加费 | $600.00 | $300.00 | $300.00 |
+| R2 热通道设施附加费 | $900.00 | $450.00 | $450.00 |
+| R3 标准机柜附加费 | $0.00 | $0.00 | $0.00 |
+| R4 RDMA Leaf-1 设施附加费 | $1,100.00 | $550.00 | $550.00 |
+| R5 RDMA Leaf-2 设施附加费 | $700.00 | $350.00 | $350.00 |
+
+R4/R5 开启 `rdma` 每槽另加 $400.00。任何机柜或团队开启 `priority_iops` 每槽另加 $500.00。T2 在 Zone-A 之外的 R3/R4/R5 每槽另加 $4,000.00。功能和跨区附加费按槽位全额计。R0、PROD-ONLINE-INFERENCE 和 SHARED-AUTO-BU-* 无单独费用。
+
+费用效率在月费 $120,000.00 至 $138,000.00 之间从 100 分线性递减至 0 分，超出区间按最近端点计。没有有效团队占用槽位时费用效率为 0 分。

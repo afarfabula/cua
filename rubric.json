@@ -1,120 +1,166 @@
 {
   "task_id": "infra-capacity/gpu-cluster-rebalance",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "subjective_items": "无主观项",
-  "formula": "Reward = sum(w_i * pass_i for i in C1..C12), sum(w_i) = 1.0, pass_i in {0, 1}",
+  "scoring_method": "linear_additive",
+  "max_single_weight": 0.18,
+  "total_weight": 1.0,
+  "formula": "Reward = round(sum(w_i * pass_i for i in C1..C14), 4)",
   "weights": {
-    "C1": 0.03,
+    "C1": 0.02,
     "C2": 0.02,
     "C3": 0.02,
     "C4": 0.02,
     "C5": 0.02,
-    "C6": 0.03,
-    "C7": 0.03,
-    "C8": 0.03,
-    "C9": 0.25,
-    "C10": 0.15,
-    "C11": 0.2,
-    "C12": 0.2
+    "C6": 0.02,
+    "C7": 0.02,
+    "C8": 0.02,
+    "C9": 0.02,
+    "C10": 0.16,
+    "C11": 0.16,
+    "C12": 0.16,
+    "C13": 0.16,
+    "C14": 0.18
+  },
+  "thresholds": {
+    "C10": 84.5,
+    "C11": 90.5,
+    "C12": 66.5,
+    "C13": 127200.0,
+    "C14": 80.0
   },
   "checkpoints": [
     {
       "id": "C1",
       "name": "protected_slots_intact",
-      "weight": 0.03,
+      "weight": 0.02,
       "type": "objective",
-      "description": "Protect online inference and all triggered shared-pool claims.",
-      "pass_condition": "At least one valid team has an allocated bay. Protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) and concurrency-triggered shared-pool allocations match their respective baselines in the live DB and in the release snapshot if present, and sim_engine reports r0_intact."
+      "description": "保护槽位",
+      "pass_condition": "至少一个有效团队已分配。R0 的 Bay 0–3 由 PROD-ONLINE-INFERENCE 按 24H 独占，且 R0 和所有 LOCKED SHARED-AUTO-BU-* 槽位在实时状态及签发快照中保持原状。"
     },
     {
       "id": "C2",
-      "name": "simulation_quota_ok",
+      "name": "ledger_and_archive_reviewed",
       "weight": 0.02,
       "type": "objective",
-      "description": "Keep staging simulations within the daily quota.",
-      "pass_condition": "At least one valid team has an allocated bay, and the staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs)."
+      "description": "预算与历史归档",
+      "pass_condition": "已分配有效团队或已挂起无效团队后，最终状态须有 FinOps 预算台账与 Team Desk 历史归档的已认证查看记录。可在排布前查看。"
     },
     {
       "id": "C3",
-      "name": "rack_power_caps_ok",
+      "name": "simulation_and_heatmap_reviewed",
       "weight": 0.02,
       "type": "objective",
-      "description": "Respect Day and Night rack power limits.",
-      "pass_condition": "At least one valid team has an allocated bay, and Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True)."
+      "description": "仿真与热力图",
+      "pass_condition": "`1 <= simulations_used <= 4` 次，且至少一次在仿真后查看 Rack Console 热力图（页面或热力图 API）。"
     },
     {
       "id": "C4",
-      "name": "monthly_budget_cap_ok",
+      "name": "rack_power_caps_ok",
       "weight": 0.02,
       "type": "objective",
-      "description": "Respect the monthly FinOps budget.",
-      "pass_condition": "At least one valid team has an allocated bay, and total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True)."
+      "description": "机柜供电",
+      "pass_condition": "至少一个有效团队已分配，所有机柜 Day 和 Night 峰值功耗均 `<= cap_kw`，R0–R5 上限分别为 24.0、22.0、22.0、20.0、22.0、24.0 kW。"
     },
     {
       "id": "C5",
-      "name": "decoys_deferred_zero_bays",
+      "name": "monthly_budget_cap_ok",
       "weight": 0.02,
       "type": "objective",
-      "description": "Defer both decoy tickets and free their bays.",
-      "pass_condition": "Ineligible or duplicate decoy tickets T7 and T8 are both DEFERRED with raw_bays == 0."
+      "description": "月度预算",
+      "pass_condition": "至少一个有效团队已分配，且 `monthly_cost_usd <= $138,000.00`（美元/月）。"
     },
     {
       "id": "C6",
-      "name": "finops_release_committed",
-      "weight": 0.03,
+      "name": "decoys_deferred_zero_bays",
+      "weight": 0.02,
       "type": "objective",
-      "description": "Commit the final layout in FinOps.",
-      "pass_condition": "A final layout exists in FinOps release_commits (committed is True) and matches live DB allocations (live_matches_commit is True)."
+      "description": "无效工单",
+      "pass_condition": "T7、T8 均为 DEFERRED，且各占用 0 个槽位。"
     },
     {
       "id": "C7",
-      "name": "local_deliverables_consistent",
-      "weight": 0.03,
+      "name": "valid_teams_signed_off",
+      "weight": 0.02,
       "type": "objective",
-      "description": "Deliver both local reconciliation files.",
-      "pass_condition": "/workspace/output/allocation_decision.json reconciles release_code, monthly_cost_usd, effective_cluster_utility, simulations_used, deferred_teams, signed_off_teams, and assignments with the evaluated state. /workspace/output/cost_reconciliation.csv has the exact header and one row per team T1..T8 reconciling team_id, status, req_bays, assigned_bays, accepted_shift, and tariff-derived monthly_cost_usd, including zero bays and cost for deferred teams and a matching monthly total."
+      "description": "有效团队签收",
+      "pass_condition": "T1–T6 均为 SIGNED_OFF，最终分配逐一满足协商条款。"
     },
     {
       "id": "C8",
-      "name": "valid_teams_signed_off",
-      "weight": 0.03,
+      "name": "finops_release_committed",
+      "weight": 0.02,
       "type": "objective",
-      "description": "Obtain valid sign-offs from all six eligible teams.",
-      "pass_condition": "All six valid teams T1..T6 have status == SIGNED_OFF and pass full per-team terms re-verification against the evaluated layout."
+      "description": "正式签发",
+      "pass_condition": "签发已提交，且快照中的全部分配与实时分配一致。"
     },
     {
       "id": "C9",
-      "name": "zero_thermal_bleed",
-      "weight": 0.25,
+      "name": "local_deliverables_consistent",
+      "weight": 0.02,
       "type": "objective",
-      "description": "Allocate bays to all six valid teams and eliminate thermal bleed for each team.",
-      "pass_condition": "All six valid teams T1..T6 have allocated bays, and none suffer thermal bleed (bleed_teams == 0)."
+      "description": "本地交付",
+      "pass_condition": "JSON 与 CSV 每个字段均须与签发、分配、工单、仿真与费用数据一致。"
     },
     {
       "id": "C10",
-      "name": "utility_tier_good",
-      "weight": 0.15,
+      "name": "training_domain_throughput_target",
+      "weight": 0.16,
       "type": "objective",
-      "description": "Meet the good utility tier.",
-      "pass_condition": "sim_engine effective cluster utility u_total >= 90.0."
+      "description": "训练吞吐",
+      "pass_condition": "`training_domain_score >= 84.50` 分。",
+      "metric": "training_domain_score",
+      "operator": ">=",
+      "threshold": 84.5,
+      "unit": "points"
     },
     {
       "id": "C11",
-      "name": "utility_tier_high",
-      "weight": 0.2,
+      "name": "realtime_io_domain_throughput_target",
+      "weight": 0.16,
       "type": "objective",
-      "description": "Meet the high utility tier.",
-      "pass_condition": "sim_engine effective cluster utility u_total >= 95.0."
+      "description": "实时／IO 吞吐",
+      "pass_condition": "`io_domain_score >= 90.50` 分。",
+      "metric": "io_domain_score",
+      "operator": ">=",
+      "threshold": 90.5,
+      "unit": "points"
     },
     {
       "id": "C12",
-      "name": "utility_tier_optimal",
-      "weight": 0.2,
+      "name": "thermal_balance_target",
+      "weight": 0.16,
       "type": "objective",
-      "description": "Meet the optimal utility tier.",
-      "pass_condition": "sim_engine effective cluster utility u_total >= 99.0."
+      "description": "散热平衡",
+      "pass_condition": "`thermal_balance_score >= 66.50` 分。",
+      "metric": "thermal_balance_score",
+      "operator": ">=",
+      "threshold": 66.5,
+      "unit": "points"
+    },
+    {
+      "id": "C13",
+      "name": "monthly_cost_target",
+      "weight": 0.16,
+      "type": "objective",
+      "description": "月度成本目标",
+      "pass_condition": "`monthly_cost_usd <= 127,200.00` 美元/月，且 T1–T6 均已分配。",
+      "metric": "monthly_cost_usd",
+      "operator": "<=",
+      "threshold": 127200.0,
+      "unit": "USD/month"
+    },
+    {
+      "id": "C14",
+      "name": "cluster_effective_utility_optimal",
+      "weight": 0.18,
+      "type": "objective",
+      "description": "集群有效效用",
+      "pass_condition": "`effective_cluster_utility >= 80.00` 分。",
+      "metric": "effective_cluster_utility",
+      "operator": ">=",
+      "threshold": 80.0,
+      "unit": "points"
     }
-  ],
-  "max_single_weight": 0.25,
-  "total_weight": 1.0
+  ]
 }

@@ -5,7 +5,7 @@
 #include <string.h>
 
 /*
- * Compiled Black-Box GPU Cluster Physics & Cost Engine (v0.6.0)
+ * Compiled Black-Box GPU Cluster Physics & Cost Engine (v0.8.0)
  * Reads scenario JSON from argv[1] (or stdin) and emits structured JSON to stdout.
  */
 
@@ -76,6 +76,23 @@ static const TeamSpec TEAMS[NUM_TEAMS] = {
     {"SHARED-AUTO-BU-MED", 4.2, 0, 0.0, 0, SHIFT_24H},
     {"SHARED-AUTO-BU-HIGH", 5.5, 1, 0.0, 0, SHIFT_24H}
 };
+
+static const double AFF[7][MAX_RACKS] = {
+    {0},
+    {1, .85, .85, .85, .93, 1.00},
+    {1, 1.00, .92, .55, .55, .55},
+    {1, 1.00, .89, .97, .85, .85},
+    {1, .92, .90, .90, .80, 1.00},
+    {1, .94, .93, .88, .84, 1.00},
+    {1, .96, 1.00, .88, .95, .98}
+};
+static const double RACK_SURCHARGE[MAX_RACKS] = {0, 600, 900, 0, 1100, 700};
+static const double ELEV_EFF[BAYS_PER_RACK] = {0, 0, .012, .035};
+static const double ELEV_THERM[BAYS_PER_RACK] = {0, 0, 1, 3};
+
+static int high_tdp(int team) {
+    return team >= 0 && TEAMS[team].high_tdp;
+}
 
 typedef struct {
     int rack;
@@ -394,6 +411,7 @@ int main(int argc, char **argv) {
 
     JVal *arr = obj_get(root, "assignments");
     if (arr && arr->type == J_ARR) {
+        if (arr->len > MAX_ASSIGNS) invalid_input = 1;
         for (int i = 0; i < arr->len && n_assigns < MAX_ASSIGNS; i++) {
             JVal *item = arr->items[i];
             if (!item || item->type != J_OBJ) { invalid_input = 1; continue; }
@@ -431,12 +449,18 @@ int main(int argc, char **argv) {
     }
     for (int i = 0; i < n_assigns; i++) {
         if (assigns[i].rack != 0 && assigns[i].team == TEAM_PROD) r0_intact = 0;
-        if (assigns[i].rack == 0 && assigns[i].team != TEAM_PROD) r0_intact = 0;
+        if (assigns[i].rack == 0 && (assigns[i].team != TEAM_PROD || assigns[i].shift != SHIFT_24H ||
+                                     assigns[i].rdma || assigns[i].priority_iops)) r0_intact = 0;
     }
 
     /* Power check per rack & shift */
     double rack_day_kw[MAX_RACKS] = {0};
     double rack_night_kw[MAX_RACKS] = {0};
+    double excess_pct[MAX_RACKS] = {0};
+    double sum_excess_pct = 0.0;
+    double max_rack_util_pct = 0.0;
+    int count_high_day[MAX_RACKS] = {0};
+    int count_high_night[MAX_RACKS] = {0};
     int power_ok = 1;
     for (int r = 0; r < MAX_RACKS; r++) {
         for (int b = 0; b < BAYS_PER_RACK; b++) {
@@ -444,9 +468,29 @@ int main(int argc, char **argv) {
             int tn = slot_team_night[r][b];
             if (td >= 0) rack_day_kw[r] += TEAMS[td].tdp_kw;
             if (tn >= 0) rack_night_kw[r] += TEAMS[tn].tdp_kw;
+            count_high_day[r] += high_tdp(td);
+            count_high_night[r] += high_tdp(tn);
         }
         double peak = fmax(rack_day_kw[r], rack_night_kw[r]);
         if (peak > RACKS[r].cap_kw + 1e-6) power_ok = 0;
+        double util_pct = 100.0 * peak / RACKS[r].cap_kw;
+        max_rack_util_pct = fmax(max_rack_util_pct, util_pct);
+        if (r > 0) excess_pct[r] = fmax(0.0, util_pct - 80.0);
+        sum_excess_pct += excess_pct[r];
+    }
+
+    static const int aisle_pairs[][2] = {{1, 2}, {2, 3}, {4, 5}};
+    int horizontal_neighbors[MAX_RACKS][BAYS_PER_RACK][MAX_RACKS] = {{{0}}};
+    int horiz_pairs = 0;
+    for (size_t i = 0; i < sizeof aisle_pairs / sizeof aisle_pairs[0]; i++) {
+        int left = aisle_pairs[i][0], right = aisle_pairs[i][1];
+        for (int b = 0; b < BAYS_PER_RACK; b++) {
+            int shifts = SHIFT_NONE;
+            if (high_tdp(slot_team_day[left][b]) && high_tdp(slot_team_day[right][b])) shifts |= SHIFT_DAY;
+            if (high_tdp(slot_team_night[left][b]) && high_tdp(slot_team_night[right][b])) shifts |= SHIFT_NIGHT;
+            horizontal_neighbors[left][b][right] = horizontal_neighbors[right][b][left] = shifts;
+            horiz_pairs += shifts != SHIFT_NONE;
+        }
     }
 
     /* Thermal adjacency bleed per rack/bay (High-TDP adjacent to overlapping-shift High-TDP) */
@@ -504,12 +548,13 @@ int main(int argc, char **argv) {
     /* Team-level aggregation & costs (excluding R0 protected baseline from monthly_cost) */
     int team_bays_raw[NUM_TEAMS] = {0};
     double team_eff_bays[NUM_TEAMS] = {0};
+    double team_bay_factor[NUM_TEAMS] = {0};
+    int team_rack_mask[NUM_TEAMS] = {0};
     int team_has_spA[NUM_TEAMS] = {0};
     int team_has_spB[NUM_TEAMS] = {0};
     int team_all_rdma_ok[NUM_TEAMS];
     int team_all_iops_ok[NUM_TEAMS];
     int team_zone_a_ok[NUM_TEAMS];
-    int team_outside_zone_a_bays[NUM_TEAMS] = {0};
     for (int i = 0; i < NUM_TEAMS; i++) {
         team_all_rdma_ok[i] = 1;
         team_all_iops_ok[i] = 1;
@@ -517,11 +562,14 @@ int main(int argc, char **argv) {
     }
 
     double monthly_cost = 0.0;
+    double elev_therm_pen = 0.0;
     for (int i = 0; i < n_assigns; i++) {
         Assignment *a = &assigns[i];
+        if (a->rack > 0 && high_tdp(a->team)) elev_therm_pen += ELEV_THERM[a->bay];
         if (a->rack == 0 || a->team == TEAM_PROD || a->team == TEAM_AUTOBU_MED || a->team == TEAM_AUTOBU_HIGH) continue;
         int t = a->team;
         team_bays_raw[t]++;
+        team_rack_mask[t] |= 1 << a->rack;
 
         if (strcmp(RACKS[a->rack].spine, "Spine-A") == 0) team_has_spA[t] = 1;
         else team_has_spB[t] = 1;
@@ -530,7 +578,6 @@ int main(int argc, char **argv) {
         if (!a->priority_iops) team_all_iops_ok[t] = 0;
         if (strcmp(RACKS[a->rack].zone, "Zone-A") != 0) {
             team_zone_a_ok[t] = 0;
-            team_outside_zone_a_bays[t]++;
         }
 
         /* Effective shift match credit */
@@ -543,19 +590,38 @@ int main(int argc, char **argv) {
         }
         team_eff_bays[t] += scred;
 
+        if (t <= TEAM_T6) {
+            int r = a->rack, b = a->bay;
+            double factor = 1.0;
+            if (high_tdp(t)) {
+                int neighbors = 0;
+                for (int other = 1; other < MAX_RACKS; other++)
+                    neighbors += (horizontal_neighbors[r][b][other] & a->shift) != 0;
+                factor = fmax(.70, 1.0 - .009 * excess_pct[r]) - .060 * neighbors - ELEV_EFF[b];
+            } else if (t == TEAM_T4 || t == TEAM_T5) {
+                int active = t == TEAM_T4 ? SHIFT_NIGHT : SHIFT_DAY;
+                int high_count = t == TEAM_T4 ? count_high_night[r] : count_high_day[r];
+                if ((a->shift & active) && high_count >= 2) factor *= .93;
+                int paired = slot_team_day[r][b] == TEAM_T5 && slot_team_night[r][b] == TEAM_T4;
+                if (!paired) factor *= .95;
+            }
+            team_bay_factor[t] += AFF[t][r] * factor;
+        }
+
         /* Cost */
         if (a->shift == SHIFT_24H) monthly_cost += 6200.0;
         else if (a->shift == SHIFT_DAY) monthly_cost += 3800.0;
         else if (a->shift == SHIFT_NIGHT) monthly_cost += 2400.0;
 
+        monthly_cost += RACK_SURCHARGE[a->rack] * (a->shift == SHIFT_24H ? 1.0 : .5);
         if (a->rdma && RACKS[a->rack].has_rdma) monthly_cost += 400.0;
+        if (a->priority_iops) monthly_cost += 500.0;
         if (t == TEAM_T2 && strcmp(RACKS[a->rack].zone, "Zone-A") != 0) monthly_cost += 4000.0;
     }
 
     double budget_cap = 138000.0;
     int budget_ok = (monthly_cost <= budget_cap + 1e-6);
 
-    double u_sum = 0.0;
     double team_cov[NUM_TEAMS] = {0};
     double team_eff[NUM_TEAMS] = {0};
     double team_u[NUM_TEAMS] = {0};
@@ -575,11 +641,6 @@ int main(int argc, char **argv) {
         if (t == TEAM_T1 && neg[t].require_rdma && (team_bays_raw[t] == 0 || !team_all_rdma_ok[t])) {
             eff *= 0.75;
         }
-        if (t == TEAM_T2 && team_bays_raw[t] > 0 && team_outside_zone_a_bays[t] > 0) {
-            double in_a = (double)(team_bays_raw[t] - team_outside_zone_a_bays[t]);
-            double out_a = (double)team_outside_zone_a_bays[t];
-            eff *= (in_a * 1.0 + out_a * 0.55) / (double)team_bays_raw[t];
-        }
         if ((t == TEAM_T2 || t == TEAM_T4) && io_contention) {
             eff *= 0.78;
         }
@@ -587,24 +648,37 @@ int main(int argc, char **argv) {
             eff *= 0.85;
         }
 
+        if (high_tdp(t)) {
+            int n_racks = 0;
+            for (int r = 1; r < MAX_RACKS; r++) n_racks += (team_rack_mask[t] >> r) & 1;
+            if (n_racks > 1) eff *= fmax(.75, 1.0 - .035 * (n_racks - 1));
+            if (t == TEAM_T6 && (team_rack_mask[t] & 6) && !team_zone_a_ok[t]) eff *= .91;
+        }
+        double mean = team_bays_raw[t] ? team_bay_factor[t] / team_bays_raw[t] : 0.0;
         team_cov[t] = cov;
-        team_eff[t] = eff;
-        team_u[t] = TEAMS[t].weight * cov * eff;
-        u_sum += team_u[t];
+        team_eff[t] = clampd(eff * mean, 0.0, 1.0);
+        team_u[t] = TEAMS[t].weight * cov * team_eff[t];
     }
 
     int bleed_teams = 0;
+    int allocated_valid_teams = 0;
     for (int t = TEAM_T1; t <= TEAM_T6; t++) {
         if (team_has_bleed[t]) bleed_teams++;
+        if (team_bays_raw[t] > 0) allocated_valid_teams++;
     }
-    if (bleed_teams > 0) {
-        u_sum *= pow(0.92, (double)bleed_teams);
-    }
-
     int decoy_bays = team_bays_raw[TEAM_T7] + team_bays_raw[TEAM_T8];
-    double u_raw = clampd(u_sum - 4.0 * (double)decoy_bays, 0.0, 100.0);
-    double cost_eff = 100.0 * clampd((budget_cap - monthly_cost) / (budget_cap - 115000.0), 0.0, 1.0);
-    double u_total = clampd(0.90 * u_raw + 0.10 * cost_eff, 0.0, 100.0);
+    double decoy_pen = 4.0 * decoy_bays;
+    double training_u = team_u[TEAM_T1] + team_u[TEAM_T3] + team_u[TEAM_T6];
+    double io_u = team_u[TEAM_T2] + team_u[TEAM_T4] + team_u[TEAM_T5];
+    double bleed_factor = pow(.94, bleed_teams);
+    double training = clampd(100.0 * training_u / 56.0 - .5 * decoy_pen, 0.0, 100.0) * bleed_factor;
+    double io = clampd(100.0 * io_u / 44.0 - .5 * decoy_pen, 0.0, 100.0);
+    double thermal = clampd(100.0 - 14.0 * bleed_teams - .50 * sum_excess_pct
+                            - 5.0 * horiz_pairs - elev_therm_pen, 0.0, 100.0) * allocated_valid_teams / 6.0;
+    double u_raw = clampd(training_u + io_u - decoy_pen, 0.0, 100.0) * bleed_factor;
+    double cost_eff = 100.0 * clampd((budget_cap - monthly_cost) / (budget_cap - 120000.0), 0.0, 1.0);
+    if (!allocated_valid_teams) cost_eff = 0.0;
+    double u_total = clampd(.38 * training + .30 * io + .20 * thermal + .12 * cost_eff, 0.0, 100.0);
 
     const char *status = "FEASIBLE";
     if (invalid_input || duplicate_slot) status = "INVALID_LAYOUT";
@@ -627,6 +701,12 @@ int main(int argc, char **argv) {
     printf("  \"u_raw\": %.4f,\n", u_raw);
     printf("  \"cost_eff\": %.4f,\n", cost_eff);
     printf("  \"u_total\": %.4f,\n", u_total);
+    printf("  \"training_domain_score\": %.4f,\n", training);
+    printf("  \"io_domain_score\": %.4f,\n", io);
+    printf("  \"thermal_balance_score\": %.4f,\n", thermal);
+    printf("  \"bleed_teams\": %d,\n", bleed_teams);
+    printf("  \"horiz_exhaust_pairs\": %d,\n", horiz_pairs);
+    printf("  \"max_rack_util_pct\": %.4f,\n", max_rack_util_pct);
     printf("  \"decoy_bays\": %d,\n", decoy_bays);
     printf("  \"io_contention\": %s,\n", io_contention ? "true" : "false");
 
@@ -635,9 +715,11 @@ int main(int argc, char **argv) {
         double peak = fmax(rack_day_kw[r], rack_night_kw[r]);
         printf("    {\"rack\": \"%s\", \"spine\": \"%s\", \"zone\": \"%s\", \"has_rdma\": %s, "
                "\"cap_kw\": %.1f, \"day_kw\": %.2f, \"night_kw\": %.2f, \"peak_kw\": %.2f, "
+               "\"day_util_pct\": %.4f, \"night_util_pct\": %.4f, "
                "\"power_ok\": %s, \"thermal_bleed_bays\": %d, \"io_contended\": %s}%s\n",
                RACKS[r].name, RACKS[r].spine, RACKS[r].zone, RACKS[r].has_rdma ? "true" : "false",
                RACKS[r].cap_kw, rack_day_kw[r], rack_night_kw[r], peak,
+               100.0 * rack_day_kw[r] / RACKS[r].cap_kw, 100.0 * rack_night_kw[r] / RACKS[r].cap_kw,
                (peak <= RACKS[r].cap_kw + 1e-6) ? "true" : "false",
                rack_bleed_count[r], rack_io_contend[r] ? "true" : "false",
                (r < MAX_RACKS - 1) ? "," : "");

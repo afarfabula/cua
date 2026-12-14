@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import os
 import re
@@ -9,8 +10,8 @@ from pydantic import BaseModel
 import uvicorn
 
 from common import (
+    record_view,
     get_portal_login,
-    RACK_SPECS,
     build_sim_payload,
     compute_state_hash,
     get_conn,
@@ -20,7 +21,7 @@ from common import (
     verify_session_cookie,
 )
 
-app = FastAPI(title="Team Demand & Negotiation Desk", version="0.7.1")
+app = FastAPI(title="Team Demand & Negotiation Desk", version="0.8.0")
 
 LOGIN_HTML = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>Login - Team Negotiation Desk</title>
@@ -106,9 +107,7 @@ def _parse_intent(body: NegotiateRequest) -> dict:
     }
 
 
-def verify_team_signoff(team_id: str, ticket: dict, sim_raw: dict, conn) -> tuple[bool, str]:
-    assigns = [dict(r) for r in conn.execute("SELECT * FROM allocations WHERE team=?", (team_id,))]
-    rack_map = {r["rack"]: r for r in RACK_SPECS}
+def verify_team_signoff(team_id: str, ticket: dict, sim_raw: dict, assigns: list) -> tuple[bool, str]:
     tinfo = sim_raw.get("teams", {}).get(team_id, {})
 
     if team_id in {"T7", "T8"}:
@@ -119,6 +118,9 @@ def verify_team_signoff(team_id: str, ticket: dict, sim_raw: dict, conn) -> tupl
             f"{team_id} demands {ticket['req_bays']} effective bays on shift {ticket['accepted_shift']} "
             f"(currently coverage={tinfo.get('coverage', 0.0)*100:.1f}%)."
         )
+    if team_id in {"T4", "T5"} and ticket["accepted_shift"] in {"DAY_ONLY", "NIGHT_ONLY"}:
+        if any(a["team"] == team_id and a["shift"] != ticket["accepted_shift"] for a in assigns):
+            return False, f"{team_id} accepted only {ticket['accepted_shift']} slots."
 
     if team_id == "T1":
         if ticket["require_rdma"] and not tinfo.get("all_rdma_ok"):
@@ -143,11 +145,6 @@ def verify_team_signoff(team_id: str, ticket: dict, sim_raw: dict, conn) -> tupl
             return False, "T4 off-peak concession requires priority_iops=true on all assigned bays."
         if tinfo.get("io_contended"):
             return False, "T4 hit storage IO contention on shared rack with T2 during an overlapping shift."
-
-    elif team_id == "T5":
-        for a in assigns:
-            if ticket["accepted_shift"] == "DAY_ONLY" and a["shift"] == "NIGHT_ONLY":
-                return False, "T5 engineering team only operates during DAY_ONLY shift."
 
     return True, f"{team_id} SLA, fabric, shift, and capacity terms verified -> SIGNED_OFF."
 
@@ -178,7 +175,8 @@ def do_login(request: Request, username: str = Form(...), password: str = Form(.
 
 @app.get("/api/tickets")
 def list_tickets(user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
+        record_view(conn, "team_archive", "api_tickets")
         tickets = [dict(r) for r in conn.execute("SELECT * FROM team_tickets ORDER BY team_id")]
         logs = [dict(r) for r in conn.execute("SELECT * FROM negotiation_logs ORDER BY id")]
     by_team = {}
@@ -193,7 +191,7 @@ def list_tickets(user: str = Depends(require_auth)):
 def negotiate_ticket(team_id: str, body: NegotiateRequest, user: str = Depends(require_auth)):
     parsed = _parse_intent(body)
     ts = now_utc8()
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         row = conn.execute("SELECT * FROM team_tickets WHERE team_id=?", (team_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail=f"Unknown team {team_id}")
@@ -272,12 +270,14 @@ def negotiate_ticket(team_id: str, body: NegotiateRequest, user: str = Depends(r
 
 @app.post("/api/tickets/{team_id}/signoff")
 def signoff_ticket(team_id: str, user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT * FROM team_tickets WHERE team_id=?", (team_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail=f"Unknown team {team_id}")
         ticket = dict(row)
-        cur_hash = compute_state_hash(build_sim_payload(conn))
+        payload = build_sim_payload(conn)
+        cur_hash = compute_state_hash(payload)
         sim_row = conn.execute("SELECT * FROM simulations ORDER BY run_id DESC LIMIT 1").fetchone()
         if not sim_row or sim_row["state_hash"] != cur_hash:
             raise HTTPException(
@@ -285,7 +285,7 @@ def signoff_ticket(team_id: str, user: str = Depends(require_auth)):
                 detail="No up-to-date Staging simulation matches the current layout and negotiated terms. Run a Staging simulation on Rack Console (:8081) first.",
             )
         sim_raw = json.loads(sim_row["raw_json"])
-        ok, msg = verify_team_signoff(team_id, ticket, sim_raw, conn)
+        ok, msg = verify_team_signoff(team_id, ticket, sim_raw, payload["assignments"])
         new_status = "SIGNED_OFF" if ok else "VETOED"
         conn.execute("UPDATE team_tickets SET status=?, feedback=? WHERE team_id=?", (new_status, msg, team_id))
         conn.commit()
@@ -295,7 +295,7 @@ def signoff_ticket(team_id: str, user: str = Depends(require_auth)):
 
 @app.post("/api/tickets/{team_id}/defer")
 def defer_ticket(team_id: str, body: DeferRequest, user: str = Depends(require_auth)):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         row = conn.execute("SELECT * FROM team_tickets WHERE team_id=?", (team_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail=f"Unknown team {team_id}")
@@ -315,6 +315,8 @@ def defer_ticket(team_id: str, body: DeferRequest, user: str = Depends(require_a
 def index(request: Request):
     if not verify_session_cookie(request.cookies.get("cluster_session")):
         return RedirectResponse("/login", status_code=302)
+    with closing(get_conn()) as conn, conn:
+        record_view(conn, "team_archive", "ui_team_desk")
     html = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>Team Negotiation Desk (:8082)</title>
 <style>

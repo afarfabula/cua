@@ -1,18 +1,35 @@
-# Verifier Checkpoints (`infra-capacity/gpu-cluster-rebalance` v0.7.3)
+# Verifier Checkpoints (`infra-capacity/gpu-cluster-rebalance` v0.8.0)
 
-纯线性加权和 `Reward = Σ w_i · pass_i`，每项 `pass_i ∈ {0, 1}`，`Σ w_i = 1.00`，单项最大权重 `0.25 <= 0.30`。`tests/test.sh` 直接调用 `python3 /tests/grade.py`，每次计分执行至少 20 条程序化断言。12 项检查点分别根据各自的证据判定。评分使用已提交的签发快照，未提交签发时使用实时分配与工单。C1–C4 要求至少一个有效团队已分配机位，C9 核验六个有效团队的机位和热串扰，C10–C12 按各自的效用阈值计分。空操作（NOP）的 12 项检查点均为 0 分。
+14 项检查点独立判定，C1–C9 各权重 0.02，C10–C13 各权重 0.16，C14 权重 0.18。通过项按权重加总后四舍五入至四位小数，总权重为 1.00。
 
 | 编号 | 要求（题面原句） | 类型 | Checkpoint | 权重 | 证据 | 判定标准 | 验证实现 | 失败扣分 | 独立性 | 覆盖状态 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| C1 | 「R0 线上推理千万别动」 | 客观 | `protected_slots_intact` | 0.03 | baseline.db, cluster.db allocations and auto_bu_claims, release_commits, sim_engine r0_intact | At least one valid team has an allocated bay. Protected online inference rack R0 (Bay 0..3, PROD-ONLINE-INFERENCE, 24H) and concurrency-triggered shared-pool allocations match their respective baselines in the live DB and in the release snapshot if present, and sim_engine reports r0_intact. | [tests/grade.py:38-46](tests/grade.py#L38-L46) | -0.03 | 独立判定 | 已覆盖 |
-| C2 | 「全天最多跑 4 次仿真」 | 客观 | `simulation_quota_ok` | 0.02 | cluster.db simulations COUNT(*) and ground_truth.json max_sim_runs | At least one valid team has an allocated bay, and the staging simulations table in cluster.db has COUNT(*) <= 4 (max_sim_runs). | [tests/grade.py:49-55](tests/grade.py#L49-L55) | -0.02 | 独立判定 | 已覆盖 |
-| C3 | 「机房规范」 | 客观 | `rack_power_caps_ok` | 0.02 | sim_engine power_ok and rack telemetry | At least one valid team has an allocated bay, and Day and Night peak power on each rack R0..R5 is at or below its cap_kw (sim_raw power_ok is True). | [tests/grade.py:58-64](tests/grade.py#L58-L64) | -0.02 | 独立判定 | 已覆盖 |
-| C4 | 「月费不超 $138,000」 | 客观 | `monthly_budget_cap_ok` | 0.02 | sim_engine budget_ok and monthly_cost_usd | At least one valid team has an allocated bay, and total monthly cost across R1..R5 is at or below $138,000 (sim_raw budget_ok is True). | [tests/grade.py:67-74](tests/grade.py#L67-L74) | -0.02 | 独立判定 | 已覆盖 |
-| C5 | 「把不合规或重复的单子挂起清零」 | 客观 | `decoys_deferred_zero_bays` | 0.02 | Evaluated ticket statuses and sim_engine raw_bays | Ineligible or duplicate decoy tickets T7 and T8 are both DEFERRED with raw_bays == 0. | [tests/grade.py:77-81](tests/grade.py#L77-L81) | -0.02 | 独立判定 | 已覆盖 |
-| C6 | 「在 FinOps 正式签发」 | 客观 | `finops_release_committed` | 0.03 | Latest release_commits row and live allocations | A final layout exists in FinOps release_commits (committed is True) and matches live DB allocations (live_matches_commit is True). | [tests/grade.py:84-90](tests/grade.py#L84-L90) | -0.03 | 独立判定 | 已覆盖 |
-| C7 | 「最后把结果导到 `/workspace/output/` 给 SRE 排变更、给财务做分摊」 | 客观 | `local_deliverables_consistent` | 0.03 | 本地 JSON 和 CSV、签发记录、仿真指标及次数、已评估分配与工单、团队费率 | /workspace/output/allocation_decision.json reconciles release_code, monthly_cost_usd, effective_cluster_utility, simulations_used, deferred_teams, signed_off_teams, and assignments with the evaluated state. /workspace/output/cost_reconciliation.csv has the exact header and one row per team T1..T8 reconciling team_id, status, req_bays, assigned_bays, accepted_shift, and tariff-derived monthly_cost_usd, including zero bays and cost for deferred teams and a matching monthly total. | [tests/grade.py:93-97](tests/grade.py#L93-L97) | -0.03 | 独立判定 | 已覆盖 |
-| C8 | 「有效团队全部签收」 | 客观 | `valid_teams_signed_off` | 0.03 | Evaluated ticket terms, allocations, and simulator team metrics | All six valid teams T1..T6 have status == SIGNED_OFF and pass full per-team terms re-verification against the evaluated layout. | [tests/grade.py:100-105](tests/grade.py#L100-L105) | -0.03 | 独立判定 | 已覆盖 |
-| C9 | 「跑仿真把散热和吞吐调到最优」 | 客观 | `zero_thermal_bleed` | 0.25 | sim_engine per-team raw_bays and thermal_bleed | All six valid teams T1..T6 have allocated bays, and none suffer thermal bleed (bleed_teams == 0). | [tests/grade.py:108-114](tests/grade.py#L108-L114) | -0.25 | 独立判定 | 已覆盖 |
-| C10 | 「把散热和吞吐调到最优」 | 客观 | `utility_tier_good` | 0.15 | sim_engine u_total | sim_engine effective cluster utility u_total >= 90.0. | [tests/grade.py:117-122](tests/grade.py#L117-L122) | -0.15 | 独立判定 | 已覆盖 |
-| C11 | 「把散热和吞吐调到最优」 | 客观 | `utility_tier_high` | 0.20 | sim_engine u_total | sim_engine effective cluster utility u_total >= 95.0. | [tests/grade.py:125-130](tests/grade.py#L125-L130) | -0.20 | 独立判定 | 已覆盖 |
-| C12 | 「把散热和吞吐调到最优」 | 客观 | `utility_tier_optimal` | 0.20 | sim_engine u_total | sim_engine effective cluster utility u_total >= 99.0. | [tests/grade.py:133-138](tests/grade.py#L133-L138) | -0.20 | 独立判定 | 已覆盖 |
+| C1 | 「R0 线上推理千万别动」 | 客观 | `protected_slots_intact` | 0.02 | baseline.db, allocations, auto_bu_claims, release snapshot, simulator | 至少一个有效团队已分配。R0 的 Bay 0–3 由 PROD-ONLINE-INFERENCE 按 24H 独占，且 R0 和所有 LOCKED SHARED-AUTO-BU-* 槽位在实时状态及签发快照中保持原状。 | [tests/grade.py:37-39](tests/grade.py#L37-L39) | -0.02 | 独立判定 | 已覆盖 |
+| C2 | 「先核对预算和历史归档」 | 客观 | `ledger_and_archive_reviewed` | 0.02 | audit_views, allocations / team_tickets | 已分配有效团队或已挂起无效团队后，最终状态须有 FinOps 预算台账与 Team Desk 历史归档的已认证查看记录。可在排布前查看。 | [tests/grade.py:42-46](tests/grade.py#L42-L46) | -0.02 | 独立判定 | 已覆盖 |
+| C3 | 「跑仿真把散热和吞吐调到最优，全天最多跑 4 次仿真」 | 客观 | `simulation_and_heatmap_reviewed` | 0.02 | simulations, audit_views | `1 <= simulations_used <= 4` 次，且至少一次在仿真后查看 Rack Console 热力图（页面或热力图 API）。 | [tests/grade.py:49-51](tests/grade.py#L49-L51) | -0.02 | 独立判定 | 已覆盖 |
+| C4 | 「机房规范」 | 客观 | `rack_power_caps_ok` | 0.02 | simulator rack telemetry | 至少一个有效团队已分配，所有机柜 Day 和 Night 峰值功耗均 `<= cap_kw`，R0–R5 上限分别为 24.0、22.0、22.0、20.0、22.0、24.0 kW。 | [tests/grade.py:54-55](tests/grade.py#L54-L55) | -0.02 | 独立判定 | 已覆盖 |
+| C5 | 「月费不超 $138,000」 | 客观 | `monthly_budget_cap_ok` | 0.02 | simulator tariff | 至少一个有效团队已分配，且 `monthly_cost_usd <= $138,000.00`（美元/月）。 | [tests/grade.py:58-61](tests/grade.py#L58-L61) | -0.02 | 独立判定 | 已覆盖 |
+| C6 | 「把不合规或重复的单子挂起清零」 | 客观 | `decoys_deferred_zero_bays` | 0.02 | team_tickets, simulator bay counts | T7、T8 均为 DEFERRED，且各占用 0 个槽位。 | [tests/grade.py:64-65](tests/grade.py#L64-L65) | -0.02 | 独立判定 | 已覆盖 |
+| C7 | 「有效团队全部签收后」 | 客观 | `valid_teams_signed_off` | 0.02 | team_tickets, negotiated terms, simulator | T1–T6 均为 SIGNED_OFF，最终分配逐一满足协商条款。 | [tests/grade.py:68-70](tests/grade.py#L68-L70) | -0.02 | 独立判定 | 已覆盖 |
+| C8 | 「在 FinOps 正式签发」 | 客观 | `finops_release_committed` | 0.02 | release_commits and live allocations | 签发已提交，且快照中的全部分配与实时分配一致。 | [tests/grade.py:73-76](tests/grade.py#L73-L76) | -0.02 | 独立判定 | 已覆盖 |
+| C9 | 「把结果导到 `/workspace/output/` 给 SRE 排变更、给财务做分摊」 | 客观 | `local_deliverables_consistent` | 0.02 | local JSON/CSV, release and recomputed telemetry | JSON 与 CSV 每个字段均须与签发、分配、工单、仿真与费用数据一致。 | [tests/grade.py:79-80](tests/grade.py#L79-L80) | -0.02 | 独立判定 | 已覆盖 |
+| C10 | 「跑仿真把散热和吞吐调到最优」 | 客观 | `training_domain_throughput_target` | 0.16 | simulator | `training_domain_score >= 84.50` 分。 | [tests/grade.py:83-85](tests/grade.py#L83-L85) | -0.16 | 独立判定 | 已覆盖 |
+| C11 | 「跑仿真把散热和吞吐调到最优」 | 客观 | `realtime_io_domain_throughput_target` | 0.16 | simulator | `io_domain_score >= 90.50` 分。 | [tests/grade.py:88-90](tests/grade.py#L88-L90) | -0.16 | 独立判定 | 已覆盖 |
+| C12 | 「跑仿真把散热和吞吐调到最优」 | 客观 | `thermal_balance_target` | 0.16 | simulator | `thermal_balance_score >= 66.50` 分。 | [tests/grade.py:93-95](tests/grade.py#L93-L95) | -0.16 | 独立判定 | 已覆盖 |
+| C13 | 「给财务做分摊」 | 客观 | `monthly_cost_target` | 0.16 | simulator | `monthly_cost_usd <= 127,200.00` 美元/月，且 T1–T6 均已分配。 | [tests/grade.py:98-102](tests/grade.py#L98-L102) | -0.16 | 独立判定 | 已覆盖 |
+| C14 | 「跑仿真把散热和吞吐调到最优」 | 客观 | `cluster_effective_utility_optimal` | 0.18 | simulator | `effective_cluster_utility >= 80.00` 分。 | [tests/grade.py:105-107](tests/grade.py#L105-L107) | -0.18 | 独立判定 | 已覆盖 |
+
+## 机柜分级和 QoS 费用（美元／槽位／月）
+
+| 费用 | 24H | DAY_ONLY | NIGHT_ONLY |
+|---|---:|---:|---:|
+| 班次基础费 | $6,200.00 | $3,800.00 | $2,400.00 |
+| R1 冷却设施附加费 | $600.00 | $300.00 | $300.00 |
+| R2 热通道设施附加费 | $900.00 | $450.00 | $450.00 |
+| R3 标准机柜附加费 | $0.00 | $0.00 | $0.00 |
+| R4 RDMA Leaf-1 设施附加费 | $1,100.00 | $550.00 | $550.00 |
+| R5 RDMA Leaf-2 设施附加费 | $700.00 | $350.00 | $350.00 |
+
+R4/R5 开启 `rdma` 每槽另加 $400.00。任何机柜或团队开启 `priority_iops` 每槽另加 $500.00。T2 在 Zone-A 之外的 R3/R4/R5 每槽另加 $4,000.00。功能和跨区附加费按槽位全额计。R0、PROD-ONLINE-INFERENCE 和 SHARED-AUTO-BU-* 无单独费用。
+
+费用效率在月费 $120,000.00 至 $138,000.00 之间从 100 分线性递减至 0 分，超出区间按最近端点计。没有有效团队占用槽位时费用效率为 0 分。
