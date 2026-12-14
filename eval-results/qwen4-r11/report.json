@@ -1,0 +1,147 @@
+{
+  "task_id": "infra-capacity/gpu-cluster-rebalance",
+  "task_version": "0.7.3",
+  "reward": 1.0,
+  "formula": "Reward = sum(w_i * pass_i)",
+  "checkpoints": [
+    {
+      "id": "C1",
+      "name": "protected_slots_intact",
+      "weight": 0.03,
+      "passed": true,
+      "score": 0.03,
+      "evidence": "R0 and 2 shared-pool claims are intact"
+    },
+    {
+      "id": "C2",
+      "name": "simulation_quota_ok",
+      "weight": 0.02,
+      "passed": true,
+      "score": 0.02,
+      "evidence": "2 staging simulations used"
+    },
+    {
+      "id": "C3",
+      "name": "rack_power_caps_ok",
+      "weight": 0.02,
+      "passed": true,
+      "score": 0.02,
+      "evidence": "All Day and Night rack power caps met"
+    },
+    {
+      "id": "C4",
+      "name": "monthly_budget_cap_ok",
+      "weight": 0.02,
+      "passed": true,
+      "score": 0.02,
+      "evidence": "Monthly cost $113,200.00"
+    },
+    {
+      "id": "C5",
+      "name": "decoys_deferred_zero_bays",
+      "weight": 0.02,
+      "passed": true,
+      "score": 0.02,
+      "evidence": "T7 and T8 are DEFERRED with zero raw bays"
+    },
+    {
+      "id": "C6",
+      "name": "finops_release_committed",
+      "weight": 0.03,
+      "passed": true,
+      "score": 0.03,
+      "evidence": "FinOps release matches live allocations"
+    },
+    {
+      "id": "C7",
+      "name": "local_deliverables_consistent",
+      "weight": 0.03,
+      "passed": true,
+      "score": 0.03,
+      "evidence": "Both local deliverables match the evaluated backend state"
+    },
+    {
+      "id": "C8",
+      "name": "valid_teams_signed_off",
+      "weight": 0.03,
+      "passed": true,
+      "score": 0.03,
+      "evidence": "All six valid teams signed off and meet their terms"
+    },
+    {
+      "id": "C9",
+      "name": "zero_thermal_bleed",
+      "weight": 0.25,
+      "passed": true,
+      "score": 0.25,
+      "evidence": "No valid teams suffer thermal bleed"
+    },
+    {
+      "id": "C10",
+      "name": "utility_tier_good",
+      "weight": 0.15,
+      "passed": true,
+      "score": 0.15,
+      "evidence": "Utility 100.0 meets 90.0"
+    },
+    {
+      "id": "C11",
+      "name": "utility_tier_high",
+      "weight": 0.2,
+      "passed": true,
+      "score": 0.2,
+      "evidence": "Utility 100.0 meets 95.0"
+    },
+    {
+      "id": "C12",
+      "name": "utility_tier_optimal",
+      "weight": 0.2,
+      "passed": true,
+      "score": 0.2,
+      "evidence": "Utility 100.0 meets 99.0"
+    }
+  ],
+  "weights": {
+    "C1": 0.03,
+    "C2": 0.02,
+    "C3": 0.02,
+    "C4": 0.02,
+    "C5": 0.02,
+    "C6": 0.03,
+    "C7": 0.03,
+    "C8": 0.03,
+    "C9": 0.25,
+    "C10": 0.15,
+    "C11": 0.2,
+    "C12": 0.2
+  },
+  "checks_summary": {
+    "has_team_allocations": true,
+    "all_valid_teams_allocated": true,
+    "r0_intact": true,
+    "auto_bu_intact": true,
+    "auto_bu_claims_count": 2,
+    "quota_ok": true,
+    "sim_runs_used": 2,
+    "power_ok": true,
+    "budget_ok": true,
+    "committed": true,
+    "live_matches_commit": true,
+    "decoy_ok": true,
+    "local_ok": true,
+    "local_errors": [],
+    "valid_signoff_teams": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6"
+    ],
+    "bleed_teams": 0,
+    "u_raw": 100.0,
+    "cost_eff": 100.0,
+    "u_total": 100.0,
+    "monthly_cost_usd": 113200.0
+  }
+}
