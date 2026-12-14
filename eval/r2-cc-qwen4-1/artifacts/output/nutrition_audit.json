@@ -1,0 +1,300 @@
+{
+  "schema_version": "1.0",
+  "audit_report_id": "QC-1-1695f8ce7400eddb57064f20",
+  "phase1_lock_id": "P1-99217d513cece249b74fcc9e",
+  "plan_revision": 1,
+  "protected_meal": {
+    "dish_id": "MEAL-BASE-01",
+    "intact": true,
+    "protected_slots_count": 20
+  },
+  "violation_counts": {
+    "allergy_violations": 0,
+    "nutrition_bound_violations": 0,
+    "consecutive_repeat_violations": 0,
+    "outage_violations": 0,
+    "rejection_violations": 0
+  },
+  "daily_totals": [
+    {
+      "group_id": "GRP-GLU",
+      "day": "D1",
+      "kcal": 1450,
+      "protein_g": 93.0,
+      "gl": 51.0,
+      "protein_x10": 930,
+      "gl_x10": 510,
+      "purine_mg": 191,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GLU",
+      "day": "D2",
+      "kcal": 1445,
+      "protein_g": 93.5,
+      "gl": 50.7,
+      "protein_x10": 935,
+      "gl_x10": 507,
+      "purine_mg": 189,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GLU",
+      "day": "D3",
+      "kcal": 1440,
+      "protein_g": 92.0,
+      "gl": 50.5,
+      "protein_x10": 920,
+      "gl_x10": 505,
+      "purine_mg": 212,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GLU",
+      "day": "D4",
+      "kcal": 1440,
+      "protein_g": 93.5,
+      "gl": 49.7,
+      "protein_x10": 935,
+      "gl_x10": 497,
+      "purine_mg": 208,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GLU",
+      "day": "D5",
+      "kcal": 1450,
+      "protein_g": 94.0,
+      "gl": 51.0,
+      "protein_x10": 940,
+      "gl_x10": 510,
+      "purine_mg": 211,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GOUT",
+      "day": "D1",
+      "kcal": 1450,
+      "protein_g": 93.0,
+      "gl": 51.0,
+      "protein_x10": 930,
+      "gl_x10": 510,
+      "purine_mg": 191,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GOUT",
+      "day": "D2",
+      "kcal": 1445,
+      "protein_g": 93.5,
+      "gl": 50.7,
+      "protein_x10": 935,
+      "gl_x10": 507,
+      "purine_mg": 189,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GOUT",
+      "day": "D3",
+      "kcal": 1430,
+      "protein_g": 93.0,
+      "gl": 51.0,
+      "protein_x10": 930,
+      "gl_x10": 510,
+      "purine_mg": 202,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GOUT",
+      "day": "D4",
+      "kcal": 1430,
+      "protein_g": 92.5,
+      "gl": 50.2,
+      "protein_x10": 925,
+      "gl_x10": 502,
+      "purine_mg": 198,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-GOUT",
+      "day": "D5",
+      "kcal": 1445,
+      "protein_g": 94.0,
+      "gl": 51.0,
+      "protein_x10": 940,
+      "gl_x10": 510,
+      "purine_mg": 201,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-SLIM",
+      "day": "D1",
+      "kcal": 1450,
+      "protein_g": 93.0,
+      "gl": 51.0,
+      "protein_x10": 930,
+      "gl_x10": 510,
+      "purine_mg": 191,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-SLIM",
+      "day": "D2",
+      "kcal": 1445,
+      "protein_g": 93.5,
+      "gl": 50.7,
+      "protein_x10": 935,
+      "gl_x10": 507,
+      "purine_mg": 189,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-SLIM",
+      "day": "D3",
+      "kcal": 1460,
+      "protein_g": 94.0,
+      "gl": 51.5,
+      "protein_x10": 940,
+      "gl_x10": 515,
+      "purine_mg": 204,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-SLIM",
+      "day": "D4",
+      "kcal": 1445,
+      "protein_g": 93.5,
+      "gl": 51.2,
+      "protein_x10": 935,
+      "gl_x10": 512,
+      "purine_mg": 201,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-SLIM",
+      "day": "D5",
+      "kcal": 1465,
+      "protein_g": 95.0,
+      "gl": 51.5,
+      "protein_x10": 950,
+      "gl_x10": 515,
+      "purine_mg": 222,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-PREG",
+      "day": "D1",
+      "kcal": 1450,
+      "protein_g": 93.0,
+      "gl": 51.0,
+      "protein_x10": 930,
+      "gl_x10": 510,
+      "purine_mg": 191,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-PREG",
+      "day": "D2",
+      "kcal": 1445,
+      "protein_g": 93.5,
+      "gl": 50.7,
+      "protein_x10": 935,
+      "gl_x10": 507,
+      "purine_mg": 189,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-PREG",
+      "day": "D3",
+      "kcal": 1430,
+      "protein_g": 93.0,
+      "gl": 51.0,
+      "protein_x10": 930,
+      "gl_x10": 510,
+      "purine_mg": 202,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-PREG",
+      "day": "D4",
+      "kcal": 1435,
+      "protein_g": 93.5,
+      "gl": 50.7,
+      "protein_x10": 935,
+      "gl_x10": 507,
+      "purine_mg": 200,
+      "complete": true,
+      "daily_bounds_intact": true
+    },
+    {
+      "group_id": "GRP-PREG",
+      "day": "D5",
+      "kcal": 1435,
+      "protein_g": 92.0,
+      "gl": 50.5,
+      "protein_x10": 920,
+      "gl_x10": 505,
+      "purine_mg": 200,
+      "complete": true,
+      "daily_bounds_intact": true
+    }
+  ],
+  "cohort_satisfaction": {
+    "GRP-GLU": {
+      "score": 1808,
+      "base_taste_sum": 1500,
+      "nutrition_fit_bonus": 180,
+      "diversity_bonus": 88,
+      "feedback_boost_bonus": 40
+    },
+    "GRP-GOUT": {
+      "score": 1808,
+      "base_taste_sum": 1500,
+      "nutrition_fit_bonus": 180,
+      "diversity_bonus": 88,
+      "feedback_boost_bonus": 40
+    },
+    "GRP-SLIM": {
+      "score": 1808,
+      "base_taste_sum": 1500,
+      "nutrition_fit_bonus": 180,
+      "diversity_bonus": 88,
+      "feedback_boost_bonus": 40
+    },
+    "GRP-PREG": {
+      "score": 1808,
+      "base_taste_sum": 1500,
+      "nutrition_fit_bonus": 180,
+      "diversity_bonus": 88,
+      "feedback_boost_bonus": 40
+    }
+  },
+  "total_satisfaction": 7232,
+  "slot_counts": {
+    "filled_editable_slots": 60,
+    "filled_by_cohort": {
+      "GRP-GLU": 15,
+      "GRP-GOUT": 15,
+      "GRP-SLIM": 15,
+      "GRP-PREG": 15
+    }
+  }
+}
