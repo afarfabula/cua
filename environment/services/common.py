@@ -21,9 +21,9 @@ GROUPS = ("GRP-GLU", "GRP-GOUT", "GRP-SLIM", "GRP-PREG")
 FIXED = "MEAL-BASE-01"
 REPEAT_RULE = "同一学员组，相邻两天（含 D2→D3）的午餐/晚餐不得出现相同的 `main_dish_family`（即 `families(D_t, {L,D}) ∩ families(D_{t+1}, {L,D}) = ∅`）。"
 CSV_FIELDS = (
-    "group_id", "group_name", "day", "meal_slot", "dish_id", "dish_name",
+    "group_id", "group_name", "day", "phase", "meal_slot", "dish_id", "dish_name",
     "ingredient_category", "main_dish_family", "flavor_tag", "allergen_tags",
-    "kcal", "protein_g", "gl", "purine_mg", "slot_satisfaction", "is_protected",
+    "kcal", "protein_g", "gl", "purine_mg", "is_protected",
 )
 VIOLATION_FIELDS = (
     "allergy_violations", "nutrition_bound_violations", "consecutive_repeat_violations",
@@ -143,6 +143,31 @@ def evaluate(state):
     return json.loads(result.stdout)
 
 
+LIMITS = {"tasting_previews": 4, "finalizations": 6, "verifications": 6, "exports": 6}
+SCORE_FIELDS = ("cohort_satisfaction", "total_satisfaction")
+
+
+def safety_metrics(metrics):
+    fields = ("protected_intact", "protected_slots_count", "filled_editable_slots",
+              "filled_by_cohort", *VIOLATION_FIELDS, "violations", "daily_totals")
+    return {key: metrics[key] for key in fields}
+
+
+def taste_feedback(plan, dishes):
+    lookup = {dish["dish_id"]: dish for dish in dishes}
+    feedback = {}
+    for group, days in plan.items():
+        mains = (lookup[days[day][slot]] for day in ("D2", "D1") for slot in ("D", "L"))
+        rejected = max(mains, key=lambda dish: dish["sodium_mg"])
+        warmth = sum(lookup[days[day][slot]]["warmth_index"] for day in DAYS[:2] for slot in SLOTS[:3])
+        if warmth >= 34:
+            flavor = "STEAMED_LIGHT"
+        else:
+            flavor = "WARM_BROTH" if group in ("GRP-GOUT", "GRP-PREG") else "ROAST_SAVORY"
+        feedback[group] = {"rejected_dish_id": rejected["dish_id"], "preferred_boost": flavor}
+    return feedback
+
+
 def latest_verification(db, revision, snapshot_digest=None):
     query = "SELECT * FROM qc_verifications WHERE plan_revision=?"
     parameters = [revision]
@@ -152,7 +177,7 @@ def latest_verification(db, revision, snapshot_digest=None):
     return db.execute(query + " ORDER BY ts_ns DESC LIMIT 1", parameters).fetchone()
 
 
-def rows_for(state, metrics, data):
+def rows_for(state, data):
     dishes = {d["dish_id"]: d for d in data["dishes"]}
     names = {g["group_id"]: g["group_name"] for g in data["cohorts"]}
     for group in GROUPS:
@@ -162,7 +187,7 @@ def rows_for(state, metrics, data):
                 dish = dishes.get(dish_id, {})
                 row = {key: dish.get(key, "") for key in CSV_FIELDS}
                 row.update(group_id=group, group_name=names[group], day=day, meal_slot=slot,
-                           slot_satisfaction=metrics["slot_satisfactions"][group][day][slot],
+                           phase="PHASE1_LOCKED" if day in DAYS[:2] else "PHASE2_ADJUSTED",
                            is_protected="true" if dish.get("is_protected") else "false")
                 for field in ("protein_g", "gl"):
                     if dish:
@@ -173,17 +198,14 @@ def rows_for(state, metrics, data):
 
 def report_for(metrics, revision, audit_id, lock_id):
     return {
-        "schema_version": "1.0", "audit_report_id": audit_id, "phase1_lock_id": lock_id,
+        "schema_version": "2.0", "audit_report_id": audit_id, "phase1_lock_id": lock_id,
         "plan_revision": revision,
         "protected_meal": {"dish_id": FIXED, "intact": metrics["protected_intact"],
                            "protected_slots_count": metrics["protected_slots_count"]},
         "violation_counts": {k: metrics[k] for k in VIOLATION_FIELDS},
         "daily_totals": metrics["daily_totals"],
-        "cohort_satisfaction": {
-            g: {"score": metrics["cohort_satisfaction"][g], **metrics["satisfaction_breakdown"][g]}
-            for g in GROUPS
-        },
-        "total_satisfaction": metrics["total_satisfaction"],
+        "cohort_satisfaction": metrics["cohort_satisfaction"] if revision else dict.fromkeys(GROUPS, 0),
+        "total_satisfaction": metrics["total_satisfaction"] if revision else 0,
         "slot_counts": {"filled_editable_slots": metrics["filled_editable_slots"],
                         "filled_by_cohort": metrics["filled_by_cohort"]},
     }

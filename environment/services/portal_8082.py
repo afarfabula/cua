@@ -5,9 +5,9 @@ from fastapi import Body, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from common import (
-    DAYS, FIXED, GROUPS, REPEAT_RULE, SLOTS, audit, catalog, channel, connect, digest, encode,
+    DAYS, FIXED, GROUPS, LIMITS, REPEAT_RULE, SCORE_FIELDS, SLOTS, audit, catalog, channel, connect, digest, encode,
     evaluate, lock_for, meta, new_app, page, phase1_snapshot, rule_document, set_meta, snapshot,
-    supply_counts, supply_document,
+    safety_metrics, supply_counts, supply_document, taste_feedback,
 )
 
 app = new_app("在线配餐台")
@@ -32,7 +32,7 @@ def dishes():
 def rules():
     data = catalog()
     return {k: v for k, v in data.items() if k != "dishes"} | {
-        "markdown": rule_document(), "consecutive_repeat_rule": REPEAT_RULE,
+        "markdown": rule_document(), "operational_limits": LIMITS, "consecutive_repeat_rule": REPEAT_RULE,
     }
 
 
@@ -52,7 +52,21 @@ def current_plan():
 @app.get("/api/plan/preview")
 def preview():
     with connect() as db:
-        return evaluate(snapshot(db))
+        state = snapshot(db)
+        return safety_metrics(evaluate(state)) | {"phase1_counts": supply_counts(state)}
+
+
+@app.post("/api/tasting-preview")
+def tasting_preview():
+    with connect(write=True) as db:
+        used = meta(db, "tasting_previews_used")
+        limit = LIMITS["tasting_previews"]
+        if used >= limit:
+            raise HTTPException(429, "试吃预览次数已用完")
+        metrics = evaluate(snapshot(db))
+        set_meta(db, "tasting_previews_used", used + 1)
+        return {"used": used + 1, "limit": limit, "remaining": limit - used - 1,
+                **{key: metrics[key] for key in SCORE_FIELDS}}
 
 
 @app.get("/api/outages")
@@ -149,12 +163,7 @@ def lock_phase1(request: Request):
         outages = list(supply["scheduled_outages"]) + [
             cat for cat, threshold in supply["phase1_quotas"].items() if counts[cat] > threshold
         ]
-        feedback = {
-            cohort["group_id"]: {
-                "rejected_dish_id": frozen["plan"][cohort["group_id"]]["D2"]["L"],
-                "preferred_boost": cohort["preferred_boost"],
-            } for cohort in catalog()["cohorts"]
-        }
+        feedback = taste_feedback(frozen["plan"], catalog()["dishes"])
         set_meta(db, "outage_categories", outages)
         set_meta(db, "feedback", feedback)
         ts = audit(db, "LOCK_PHASE1", lock_id, channel(request))
@@ -167,9 +176,11 @@ def finalize_phase2(request: Request):
     with connect(write=True) as db:
         if not lock_for(db, "PHASE1"):
             raise HTTPException(409, "请先锁定前两天")
+        revision = meta(db, "plan_revision") + 1
+        if revision > LIMITS["finalizations"]:
+            raise HTTPException(429, "定稿次数已用完")
         state = snapshot(db)
         gate(state, DAYS)
-        revision = meta(db, "plan_revision") + 1
         set_meta(db, "plan_revision", revision)
         lock_id = f"P2-{revision}-{digest(state)[:24]}"
         ts = audit(db, "FINALIZE_PHASE2", lock_id, channel(request))
@@ -185,7 +196,7 @@ def home():
       <button id="finalize">定稿 D3–D5</button><span id="stage"></span>
     </div><p id="notice" role="alert"></p><p id="supply"></p><div id="outages"></div></section>
     <section class="wide"><h2>五日食谱</h2><div id="planner"></div></section>
-    <section class="wide"><h2>已保存食谱 · 营养与满意度预览</h2><div id="preview"></div></section>
+    <section class="wide"><h2>已保存食谱 · 营养预览</h2><button id="taste">试吃预览满意度</button><p id="taste-result"></p><div id="preview"></div></section>
     <section class="wide"><h2>菜品目录</h2><label>筛选菜名或标签 <input id="filter" type="search"></label><div id="dishes"></div></section>
     <details><summary>营养、重复与满意度规则</summary><p>{escape(REPEAT_RULE)}</p><pre>{escape(rule_document())}</pre></details>
     <details><summary>冷链公告</summary><pre>{escape(supply_document())}</pre></details>""", """
@@ -218,16 +229,15 @@ def home():
     }
     function renderCatalog() {
       const search=at('filter').value.toLowerCase();
-      const fields=['dish_id','dish_name','allowed_slots','ingredient_category','main_dish_family','flavor_tag','allergen_tags','kcal','protein_g','gl','purine_mg'];
-      at('dishes').innerHTML='<table><tr>'+['编号','菜品','餐位','食材类别','主菜族','风味','忌口标签','千卡','蛋白质 g','GL','嘌呤 mg','各组基础满意度'].map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
-        catalog.filter(d=>Object.values(d).join(' ').toLowerCase().includes(search)).map(d=>'<tr>'+fields.map(k=>'<td>'+esc(d[k])+'</td>').join('')+'<td>'+Object.values(d.base_taste_scores).join(' / ')+'</td></tr>').join('')+'</table>';
+      const fields=['dish_id','dish_name','allowed_slots','ingredient_category','main_dish_family','flavor_tag','allergen_tags','kcal','protein_g','gl','purine_mg','fiber_g','sodium_mg','warmth_index'];
+      at('dishes').innerHTML='<table><tr>'+['编号','菜品','餐位','食材类别','主菜族','风味','忌口标签','千卡','蛋白质 g','GL','嘌呤 mg','纤维 g','钠 mg','温润指数'].map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+        catalog.filter(d=>Object.values(d).join(' ').toLowerCase().includes(search)).map(d=>'<tr>'+fields.map(k=>'<td>'+esc(d[k])+'</td>').join('')+'</tr>').join('')+'</table>';
     }
     async function reload() {
       const [next,metrics,outage]=await Promise.all([api('/api/plan'),api('/api/plan/preview'),api('/api/outages')]);
       plan=next; render();
       at('outages').textContent=outage.locked?'D3–D5 断供：'+outage.outage_categories.join('、'):'下单后查看断供通知';
-      at('preview').innerHTML='<p>全营满意度 '+metrics.total_satisfaction+' / '+rules.total_satisfaction_threshold+' 分 · 已填 '+metrics.filled_editable_slots+'/60</p>'+
-        '<p>'+rules.cohorts.map(g=>esc(g.group_name)+' '+metrics.cohort_satisfaction[g.group_id]+' / '+g.satisfaction_threshold).join(' · ')+'</p>'+
+      at('preview').innerHTML='<p>已填 '+metrics.filled_editable_slots+'/60</p>'+
         '<table><tr><th>学员组</th><th>日期</th><th>千卡</th><th>蛋白质 g</th><th>GL</th><th>嘌呤 mg</th><th>每日营养</th></tr>'+
         metrics.daily_totals.map(t=>'<tr>'+[t.group_id,t.day,t.kcal,t.protein_g,t.gl,t.purine_mg,t.complete?(t.daily_bounds_intact?'达标':'越线'):'未填完'].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table>'+
         (metrics.violations.length?'<details open><summary>约束警告 '+metrics.violations.length+' 条</summary><pre>'+esc(JSON.stringify(metrics.violations,null,2))+'</pre></details>':'');
@@ -247,6 +257,16 @@ def home():
         showError(error);
       } finally { saving=false; }
     }
+    at('taste').onclick=async()=>{
+      at('taste').disabled=true;
+      try {
+        const result=await api('/api/tasting-preview','POST');
+        at('taste-result').textContent='全营 '+result.total_satisfaction+' 分 · '+
+          Object.entries(result.cohort_satisfaction).map(([g,s])=>g+' '+s+' 分').join(' · ')+
+          ' · 剩余 '+result.remaining+'/'+result.limit+' 次';
+      } catch(error) { showError(error); }
+      finally { at('taste').disabled=false; }
+    };
     at('save').onclick=()=>action(); at('lock').onclick=()=>action('/api/phase1/lock');
     at('finalize').onclick=()=>action('/api/phase2/finalize');
     at('filter').oninput=()=>{if(catalog) renderCatalog();};

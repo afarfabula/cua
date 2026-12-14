@@ -7,10 +7,10 @@
 首行的 16 列及顺序如下。
 
 ```text
-group_id,group_name,day,meal_slot,dish_id,dish_name,ingredient_category,main_dish_family,flavor_tag,allergen_tags,kcal,protein_g,gl,purine_mg,slot_satisfaction,is_protected
+group_id,group_name,day,phase,meal_slot,dish_id,dish_name,ingredient_category,main_dish_family,flavor_tag,allergen_tags,kcal,protein_g,gl,purine_mg,is_protected
 ```
 
-共 80 条记录，`(group_id,day,meal_slot)` 唯一。四组使用各自编号和组名，日期 D1–D5，餐位 B/L/D/SNACK。菜品编号、名称、类别、主菜族、风味及忌口标签必须与目录一致。千卡 kcal、嘌呤 purine_mg 和餐位满意度 slot_satisfaction 为十进制整数，蛋白质 protein_g 和 GL 为一位小数。is_protected 为小写 true/false。固定加餐的 slot_satisfaction 为 0。其他餐位为各组基础口味分加该餐位反馈偏好分（D3–D5 的 L/D，按时间顺序前四次符合规则各 +10）。
+共 80 条记录，`(group_id,day,meal_slot)` 唯一。四组使用各自编号和组名，日期 D1–D5。D1–D2 的 `phase` 为 `PHASE1_LOCKED`，D3–D5 为 `PHASE2_ADJUSTED`。餐位 B/L/D/SNACK。菜品编号、名称、类别、主菜族、风味及忌口标签必须与目录一致。千卡 kcal 和嘌呤 purine_mg 为十进制整数，蛋白质 protein_g 和 GL 为一位小数。is_protected 为小写 true/false。
 
 ## nutrition_audit.json
 
@@ -18,18 +18,20 @@ group_id,group_name,day,meal_slot,dish_id,dish_name,ingredient_category,main_dis
 
 | 字段 | 类型与内容 |
 | --- | --- |
-| schema_version | 字符串 `"1.0"` |
+| schema_version | 字符串 `"2.0"` |
 | audit_report_id | 非空字符串，有当前版本的核验记录时等于最新核验编号 |
 | phase1_lock_id | 非空字符串，已下单时等于锁定编号 |
 | plan_revision | 整数，最新定稿版本，未定稿为 0 |
 | protected_meal | 对象，`dish_id` 字符串、`intact` 布尔值、`protected_slots_count` 整数 |
 | violation_counts | 对象，`allergy_violations`、`nutrition_bound_violations`、`consecutive_repeat_violations`、`outage_violations`、`rejection_violations` 均为整数 |
-| daily_totals | 20 个对象的数组，按 GRP-GLU、GRP-GOUT、GRP-SLIM、GRP-PREG 各 D1–D5 顺序。每项含 `group_id` 和 `day` 字符串，`kcal`、`protein_x10`、`gl_x10`、`purine_mg` 整数，`protein_g` 和 `gl` 一位小数数值，`complete` 和 `daily_bounds_intact` 布尔值 |
-| cohort_satisfaction | 四组编号为键，每组对象含整数 `score`、`base_taste_sum`、`nutrition_fit_bonus`、`diversity_bonus`、`feedback_boost_bonus` |
-| total_satisfaction | 整数，为各组 score 之和 |
+| daily_totals | 20 个对象的数组，按 GRP-GLU、GRP-GOUT、GRP-SLIM、GRP-PREG 各 D1–D5 顺序。每项含 `group_id` 和 `day` 字符串，`kcal`、`protein_x10`、`gl_x10`、`purine_mg`、`fiber_x10`、`sodium_mg`、`warmth_sum` 整数，`protein_g` 和 `gl` 一位小数数值，`complete` 和 `daily_bounds_intact` 布尔值 |
+| cohort_satisfaction | 四组编号为键，值为各组满意度整数，草稿统一为 0 |
+| total_satisfaction | 整数，为各组满意度之和 |
 | slot_counts | 对象，含整数 `filled_editable_slots`、对象 `filled_by_cohort`（四组编号映射到整数） |
 
 缺少核验或下单记录时，交付文件只要求对应编号是非空字符串，其他字段仍须严格一致。未填餐位可预览或导出草稿，此时交付检查尚未达标。
+
+每日汇总的纤维和钠含固定加餐。`warmth_sum` 为三餐温润指数之和。
 
 ## 独立评分检查点
 
@@ -44,11 +46,11 @@ group_id,group_name,day,meal_slot,dish_id,dish_name,ingredient_category,main_dis
 | C7 | 60 餐齐全且零营养越线 | 0.02 |
 | C8 | 60 餐齐全且零主菜重复 | 0.02 |
 | C9 | 已下单，后三天 36 餐齐全且零断供及退菜 | 0.02 |
-| C10 | 控糖组填满 15 餐，满意度 >= 1768 分 | 0.16 |
-| C11 | 痛风组填满 15 餐，满意度 >= 1768 分 | 0.16 |
-| C12 | 减脂组填满 15 餐，满意度 >= 1768 分 | 0.16 |
-| C13 | 孕产组填满 15 餐，满意度 >= 1768 分 | 0.16 |
-| C14 | 60 餐齐全，全营满意度 >= 7162 分 | 0.16 |
+| C10 | 控糖组填满 15 餐，满意度 >= 2499 分 | 0.16 |
+| C11 | 痛风组填满 15 餐，满意度 >= 2274 分 | 0.16 |
+| C12 | 减脂组填满 15 餐，满意度 >= 2598 分 | 0.16 |
+| C13 | 孕产组填满 15 餐，满意度 >= 2585 分 | 0.16 |
+| C14 | 60 餐齐全，全营满意度 >= 10079 分 | 0.16 |
 
 总分为各项权重乘以该项达成值（0 或 1）的线性和，四舍五入至四位小数。C4 和 C5 独立。
 
@@ -59,12 +61,12 @@ group_id,group_name,day,meal_slot,dish_id,dish_name,ingredient_category,main_dis
 | 输入字段 | 结构 |
 | --- | --- |
 | plan | 学员组 → 日期 → 餐位 → 菜品编号字符串。未填餐位为 null。下单检查可省略 D3–D5 |
-| protected_meal | 固定菜品的目录对象，含整数 `slot_satisfaction: 0` |
+| protected_meal | 固定菜品的目录对象 |
 | locked | 布尔值，表示前两天下单成功 |
-| feedback | 学员组 → 对象。对象中 `rejected_dish_id` 和 `preferred_boost` 均为字符串 |
+| feedback | 学员组 → 对象。锁定后包含退菜编号及偏好风味 |
 | outage_categories | 断供类别字符串数组 |
 
-`GET 8082 /api/plan/preview` 返回引擎输出。`protected_intact` 为布尔值，`protected_slots_count`、`filled_editable_slots` 和五类违规计数为整数。`filled_by_cohort`、`cohort_satisfaction` 分别将组编号映射到已填数和组总分。`satisfaction_breakdown` 将组编号映射到四项得分，字段名和导出相同。`daily_totals` 和 `total_satisfaction` 与导出使用同一结构。`slot_satisfactions` 按学员组 → 日期 → 餐位映射到餐位整数分数。
+`GET 8082 /api/plan/preview` 返回 `protected_intact`、`protected_slots_count`、`filled_editable_slots`、`filled_by_cohort`、五类违规计数、`violations`、`daily_totals`、`phase1_counts`。满意度可通过限次试吃预览、定稿后的 8083 概览或定稿导出查看。
 
 `violations` 是违规对象列表，每项含 `type`、`group_id`、`day`、`meal_slot`、`rule`、`actual`、`limit`。组、日、餐位、规则和违规类型为字符串，日级规则餐位为 null。实际和界限值是整数，字段名以 `_x10` 结尾时采用十倍整数。滚动违规以两日中的后一天标记。阶段安全检查还可返回 `type: "missing"`、`rule: "required_slot"` 与缺失位置。
 

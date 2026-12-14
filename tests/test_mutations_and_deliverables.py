@@ -5,7 +5,7 @@ import json
 import sqlite3
 
 from grade import WEIGHTS
-from support import GROUPS, LiveTest
+from support import LiveTest
 
 
 def leaf_paths(value, prefix=()):
@@ -26,11 +26,17 @@ class MutationsAndDeliverables(LiveTest):
     def test_isolated_checkpoint_mutations(self):
         substitutions = {
             "C6": [("GRP-GLU", "D3", "B", "DISH-B03")],
-            "C7": [("GRP-GLU", "D3", "B", "DISH-B12")],
-            "C8": [("GRP-GLU", "D3", "L", "DISH-M02")],
-            "C9": [("GRP-GLU", "D3", "B", "DISH-B07")],
-            **{f"C{i}": [(group, "D3", "B", "DISH-B11")] for i, group in enumerate(GROUPS, 10)},
-            "C14": [(group, "D3", "B", "DISH-B10") for group in GROUPS],
+            "C7": [("GRP-GOUT", "D3", "B", "DISH-B12")],
+            "C8": [("GRP-GLU", "D4", "L", "DISH-M14")],
+            "C9": [("GRP-GLU", "D4", "D", "DISH-M20")],
+            "C10": [("GRP-GLU", "D3", "B", "DISH-B09")],
+            "C11": [("GRP-GOUT", "D3", "B", "DISH-B02")],
+            "C12": [("GRP-SLIM", "D3", "B", "DISH-B03")],
+            "C13": [("GRP-PREG", "D3", "B", "DISH-B11")],
+            "C14": [("GRP-GLU", "D4", "L", "DISH-M02"),
+                    ("GRP-GOUT", "D5", "B", "DISH-B06"),
+                    ("GRP-SLIM", "D5", "B", "DISH-B01"),
+                    ("GRP-PREG", "D3", "L", "DISH-M03")],
         }
         for checkpoint in WEIGHTS:
             with self.subTest(checkpoint=checkpoint):
@@ -54,7 +60,7 @@ class MutationsAndDeliverables(LiveTest):
 
     def test_rejection_only(self):
         self.oracle()
-        self.mutate_final([("GRP-GLU", "D4", "L", "DISH-M15")])
+        self.mutate_final([("GRP-GLU", "D4", "D", "DISH-M15")])
         self.assert_only("C9")
 
     def test_skip_verification_keeps_export_consistent(self):
@@ -70,9 +76,9 @@ class MutationsAndDeliverables(LiveTest):
         self.assert_grade()
 
     def test_draft_can_pass_deliverables_without_lock_or_verify(self):
-        from solve import changes, optimize
+        from solve import changes
 
-        plan, _ = optimize(self.portals.planning_data())
+        plan, _ = self.optimum()
         self.portals.request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(5))))
         self.portals.request(8083, "/api/qc/export", "POST")
         path = self.output / "nutrition_audit.json"
@@ -168,7 +174,7 @@ class MutationsAndDeliverables(LiveTest):
     def test_csv_and_json_from_another_plan_fail_consistency(self):
         self.oracle()
         original = {p.name: p.read_bytes() for p in self.output.iterdir()}
-        self.mutate_final([("GRP-GLU", "D3", "B", "DISH-B05")])
+        self.mutate_final([("GRP-GLU", "D4", "L", "DISH-M02")])
         self.assert_grade()
         new = {p.name: p.read_bytes() for p in self.output.iterdir()}
         for name, raw in original.items():

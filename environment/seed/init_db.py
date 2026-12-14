@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 SCHEMA = """
+CREATE TABLE history (record_id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE dishes (dish_id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE cohorts (group_id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE baseline_protected (dish_id TEXT PRIMARY KEY, data TEXT NOT NULL);
@@ -51,7 +52,7 @@ def initialize(db_path, baseline_path, engine):
         db.executescript(SCHEMA)
         for dish in catalog["dishes"]:
             db.execute("INSERT INTO dishes VALUES (?,?)", (dish["dish_id"], serialize(dish)))
-        fixed = dict(catalog["dishes"][-1], slot_satisfaction=0)
+        fixed = catalog["dishes"][-1]
         for table in ("baseline_protected", "protected_meal"):
             db.execute(f"INSERT INTO {table} VALUES (?,?)", (fixed["dish_id"], serialize(fixed)))
         for cohort in catalog["cohorts"]:
@@ -63,8 +64,11 @@ def initialize(db_path, baseline_path, engine):
                  for day in range(1, 6) for slot in ("B", "L", "D", "SNACK")),
             )
         db.executemany("INSERT INTO meta VALUES (?,?)", (
-            ("plan_revision", "0"), ("outage_categories", "[]"), ("feedback", "{}"),
+            ("plan_revision", "0"), ("tasting_previews_used", "0"), ("outage_categories", "[]"), ("feedback", "{}"),
         ))
+        records = json.loads(Path(__file__).with_name("history.json").read_text())
+        db.executemany("INSERT INTO history VALUES (?,?)",
+                       ((record["record_id"], serialize(record)) for record in records))
         db.commit()
         with sqlite3.connect(baseline_path) as baseline:
             db.backup(baseline)

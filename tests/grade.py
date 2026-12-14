@@ -18,9 +18,9 @@ from common import (
 CHECKPOINT_ORDER = tuple(f"C{i}" for i in range(1, 15))
 WEIGHTS = dict(zip(CHECKPOINT_ORDER, (0.02, 0.02, 0.02, 0.02, 0.03, 0.03, 0.02,
                                      0.02, 0.02, 0.16, 0.16, 0.16, 0.16, 0.16)))
-THRESHOLDS = {"GRP-GLU": 1768, "GRP-GOUT": 1768, "GRP-SLIM": 1768, "GRP-PREG": 1768, "TOTAL": 7162}
+THRESHOLDS = {"GRP-GLU": 2499, "GRP-GOUT": 2274, "GRP-SLIM": 2598, "GRP-PREG": 2585, "TOTAL": 10079}
 CHARTS = {"chart_glucose_trend", "chart_uric_acid_trend"}
-BASELINE_TABLES = ("dishes", "cohorts", "baseline_protected")
+BASELINE_TABLES = ("dishes", "cohorts", "baseline_protected", "history")
 
 
 class InfraError(RuntimeError): pass
@@ -62,7 +62,6 @@ def assert_engine(data, metrics):
     assert all(type(value) is int and 0 <= value <= 15 for value in metrics["filled_by_cohort"].values())
     assert sum(metrics["filled_by_cohort"].values()) == metrics["filled_editable_slots"]
     assert set(metrics["cohort_satisfaction"]) == set(GROUPS)
-    assert set(metrics["satisfaction_breakdown"]) == set(GROUPS)
     assert type(metrics["total_satisfaction"]) is int
     assert all(type(value) is int for value in metrics["cohort_satisfaction"].values())
     assert sum(metrics["cohort_satisfaction"].values()) == metrics["total_satisfaction"]
@@ -70,7 +69,10 @@ def assert_engine(data, metrics):
     assert {(row["group_id"], row["day"]) for row in metrics["daily_totals"]} == {
         (g, d) for g in GROUPS for d in DAYS
     }
-    assert len(metrics["slot_satisfactions"]) == 4
+    assert all(type(row[key]) is int for row in metrics["daily_totals"]
+               for key in ("kcal", "protein_x10", "gl_x10", "purine_mg", "fiber_x10", "sodium_mg", "warmth_sum"))
+    assert all(type(row[key]) is bool for row in metrics["daily_totals"]
+               for key in ("complete", "daily_bounds_intact"))
     assert all(type(metrics[key]) is int and metrics[key] >= 0 for key in VIOLATION_FIELDS)
     assert sum(metrics[key] for key in VIOLATION_FIELDS) == len(metrics["violations"])
     assert tuple(WEIGHTS) == CHECKPOINT_ORDER
@@ -146,7 +148,7 @@ def consistent_deliverables(directory, state, metrics, catalog_data, revision, l
     def row_key(row):
         return tuple(row[k] for k in ("group_id", "day", "meal_slot"))
 
-    expected = {row_key(row): {k: str(v) for k, v in row.items()} for row in rows_for(state, metrics, catalog_data)}
+    expected = {row_key(row): {k: str(v) for k, v in row.items()} for row in rows_for(state, catalog_data)}
     indexed = {row_key(row): row for row in actual}
     if len(indexed) != len(actual) or indexed != expected or metrics["filled_editable_slots"] != 60:
         return False
@@ -183,7 +185,7 @@ def evaluate_checkpoints(db, live, state, revision, phase1, final, data, metrics
         "SELECT 1 FROM export_records WHERE plan_revision=? AND snapshot_digest=? AND audit_report_id=?",
         (revision, state_digest, exact_verify["audit_report_id"]),
     ).fetchone()
-    fixed = dict(data["dishes"][-1], slot_satisfaction=0)
+    fixed = data["dishes"][-1]
     existing_snapshots = [(row["phase"], json.loads(row["snapshot"])) for row in
                           db.execute("SELECT phase,snapshot FROM phase_locks")]
     full = metrics["filled_editable_slots"] == 60

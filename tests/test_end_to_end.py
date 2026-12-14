@@ -4,12 +4,13 @@ import subprocess
 import sys
 import time
 from contextlib import redirect_stdout
+from dataclasses import replace
 from unittest.mock import patch
 from urllib.error import HTTPError
 
 from grade import WEIGHTS
 from support import GROUPS, ROOT, LiveTest
-from solve import CHARTS, changes, optimize, submit
+from solve import CHARTS, changes, submit
 
 
 class EndToEnd(LiveTest):
@@ -29,6 +30,7 @@ class EndToEnd(LiveTest):
         self.assertEqual(self.portals.request(8081, "/api/taste-feedback")["locked"], False)
         self.assertEqual(self.portals.request(8082, "/api/outages")["locked"], False)
         self.portals.request(8081, "/api/charts")
+        self.assertEqual(self.portals.request(8081, "/api/history")["label"], "可选分析参考资料")
         self.assertEqual(self.events(), [])
 
     def test_oracle_live_http_and_grade_cli(self):
@@ -45,7 +47,7 @@ class EndToEnd(LiveTest):
             stdout = capture.getvalue()
         self.assertLess(time.monotonic() - start, 5)
         result = json.loads(stdout)
-        self.assertEqual(result["camp_optimum"], 7232)
+        self.assertEqual(result["camp_optimum"], sum(self.optimum()[1].values()))
         self.assert_grade()
         completed = subprocess.run([sys.executable, str(ROOT / "tests/grade.py")],
                                    capture_output=True, text=True, check=True)
@@ -58,15 +60,22 @@ class EndToEnd(LiveTest):
         self.assertTrue(all(event["channel"] == "api" for event in events))
 
     def test_eleven_distinct_optima_and_repeatable_save_verify_export(self):
-        plan, _ = optimize(self.portals.planning_data())
+        plan, _ = self.optimum()
         signatures = set()
         for variant in range(11):
             with self.subTest(variant=variant):
                 self.reseed()
-                submit(self.portals, plan, breakfast_variant=variant)
+                variant_plan = {g: list(days) for g, days in plan.items()}
+                for bit, (group, index) in enumerate((("GRP-GOUT", 2), ("GRP-GOUT", 3),
+                                                      ("GRP-SLIM", 3), ("GRP-PREG", 4))):
+                    if variant & (1 << bit):
+                        day = variant_plan[group][index]
+                        b, l, d = day.dishes
+                        variant_plan[group][index] = replace(day, dishes=(b, d, l))
+                submit(self.portals, variant_plan)
                 self.assert_grade()
                 signatures.add((self.output / "meal_plan.csv").read_bytes())
-                change = list(changes(plan, [4], variant))
+                change = list(changes(variant_plan, [4]))
                 for _ in range(2):
                     self.portals.request(8082, "/api/plan/draft", "PUT", {"slots": change})
                     self.portals.request(8082, "/api/phase2/finalize", "POST")
@@ -80,7 +89,7 @@ class EndToEnd(LiveTest):
         empty = self.request_error(422, 8082, "/api/phase1/lock", "POST")
         self.assertEqual(len(empty["violations"]), 24)
         self.request_error(409, 8082, "/api/phase2/finalize", "POST")
-        plan, _ = optimize(port.planning_data())
+        plan, _ = self.optimum()
         port.request(8082, "/api/plan/draft", "PUT", {"slots": list(changes(plan, range(2)))})
         protected_slot = {"group_id": "GRP-GLU", "day": "D1", "meal_slot": "SNACK", "dish_id": "DISH-M02"}
         fixed_target = dict(protected_slot, meal_slot="B", dish_id="MEAL-BASE-01")
@@ -93,6 +102,9 @@ class EndToEnd(LiveTest):
         ):
             self.request_error(403, 8082, url, method, payload)
         self.assertTrue(port.request(8082, "/api/plan/preview")["protected_intact"])
+        self.save_slot("GRP-GLU", "D1", "B", "DISH-B12")
+        daily = self.request_error(422, 8082, "/api/phase1/lock", "POST")["violations"]
+        self.assertIn("kcal_max", {item["rule"] for item in daily})
         self.save_slot("GRP-GLU", "D1", "B", "DISH-B03")
         self.save_slot("GRP-GLU", "D2", "D", "DISH-M27")
         problems = self.request_error(422, 8082, "/api/phase1/lock", "POST")["violations"]
@@ -110,8 +122,10 @@ class EndToEnd(LiveTest):
 
     def test_phase2_gate_rolling_across_lock_and_retry(self):
         port = self.portals
-        plan, _ = optimize(port.planning_data())
+        plan, _ = self.optimum()
         port.request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(2))))
+        self.save_slot("GRP-GOUT", "D1", "L", "DISH-M13")
+        self.save_slot("GRP-GOUT", "D1", "D", "DISH-M14")
         self.save_slot("GRP-GOUT", "D2", "L", "DISH-M08")
         self.save_slot("GRP-GOUT", "D2", "D", "DISH-M03")
         self.assertEqual(port.request(8082, "/api/phase1/lock", "POST"),
@@ -128,6 +142,8 @@ class EndToEnd(LiveTest):
         })
         self.assertEqual(port.request(8082, "/api/plan")["plan_revision"], 0)
         port.request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(2, 5))))
+        self.save_slot("GRP-GOUT", "D3", "L", "DISH-M13")
+        self.save_slot("GRP-GOUT", "D3", "D", "DISH-M14")
         self.assertEqual(port.request(8082, "/api/phase2/finalize", "POST")["plan_revision"], 1)
         self.assertEqual(port.request(8082, "/api/phase2/finalize", "POST")["plan_revision"], 2)
 
@@ -135,12 +151,15 @@ class EndToEnd(LiveTest):
         for skipped in (*CHARTS, *GROUPS, "feedback", "outages"):
             with self.subTest(skipped=skipped):
                 self.reseed()
-                plan, _ = optimize(self.portals.planning_data())
+                plan, _ = self.optimum()
                 checkpoint = "C2" if skipped in ("feedback", "outages") else "C1"
                 self.portals.request(8081, "/")
                 self.portals.request(8081, "/api/taste-feedback")
                 self.portals.request(8082, "/api/outages")
                 submit(self.portals, plan, skip=(skipped,))
+                events_before_history = self.events()
+                self.portals.request(8081, "/api/history")
+                self.assertEqual(self.events(), events_before_history)
                 if skipped in CHARTS:
                     self.portals.request(8081, f"/api/charts/{skipped}")
                 elif skipped in GROUPS:

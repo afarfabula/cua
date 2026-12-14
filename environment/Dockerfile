@@ -39,7 +39,7 @@ RUN sed -i "s|https\?://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list
 
 COPY --from=builder /build/meal_engine /opt/services/engine/meal_engine
 COPY services/ /opt/services/services/
-COPY seed/init_db.py /opt/services/seed/init_db.py
+COPY seed/init_db.py seed/history.json /opt/services/seed/
 COPY supervisord.conf entrypoint.sh reset.sh /opt/services/
 COPY workspace_init/ /opt/services/clean_state/workspace/
 

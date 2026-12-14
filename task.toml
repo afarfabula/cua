@@ -3,7 +3,7 @@ artifacts = ["/workspace/output", "/var/lib/health-camp"]
 
 [task]
 name = "tasks/health-camp-meal-plan"
-version = "0.1.0"
+version = "0.2.0"
 description = "线上健康营控糖、痛风、减脂和孕产四组学员五日营养配餐、前两日锁单反馈与断供调优及质控导出"
 
 [metadata]

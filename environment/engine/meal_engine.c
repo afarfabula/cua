@@ -12,87 +12,107 @@
 
 typedef struct {
     const char *id, *name, *slots, *category, *family, *flavor, *tags;
-    int kcal, protein, gl, purine, taste[GROUPS];
+    int kcal, protein, gl, purine, fiber, sodium, warmth;
 } Dish;
 
 static const Dish dishes[] = {
-    {"DISH-B01","小米鸡蛋南瓜盅","B","WHOLE_GRAIN","FAM_MILLET_CONGEE","WARM_BROTH","NONE",340,210,130,42,{100,100,100,100}},
-    {"DISH-B02","燕麦蒸蛋和全麦卷","B","WHOLE_GRAIN","FAM_OAT_PORRIDGE","STEAMED_LIGHT","NONE",335,215,127,40,{100,100,100,100}},
-    {"DISH-B03","全麦酸奶鸡蛋杯","B","SOY_EGG","FAM_DAIRY_YOGURT","COLD_SALAD","DAIRY;RAW_COLD",350,205,133,43,{100,98,98,100}},
-    {"DISH-B04","鳕鱼荞麦蒸蛋","B","WHITE_FISH","FAM_FISH_EGG","STEAMED_LIGHT","SEAFOOD",352,230,126,55,{96,100,96,96}},
-    {"DISH-B05","薯泥豆腐鸡蛋饼","B","SOY_EGG","FAM_EGG_GRIDDLE","ROAST_SAVORY","NONE",352,214,134,43,{95,95,95,95}},
-    {"DISH-B06","杂粮鸡蛋油饼","B","WHOLE_GRAIN","FAM_GRAIN_FRITTER","ROAST_SAVORY","DEEP_FRIED",360,208,140,48,{96,96,100,96}},
-    {"DISH-B07","鲜菇豆腐玉米羹","B","LEAFY_MUSHROOM","FAM_MUSHROOM_CUP","WARM_BROTH","NONE",343,212,130,43,{100,100,100,100}},
-    {"DISH-B08","黑咖啡和高蛋白土司","B","WHOLE_GRAIN","FAM_COFFEE_TOAST","ROAST_SAVORY","HIGH_CAFFEINE",318,223,118,39,{98,98,98,97}},
-    {"DISH-B09","玉米豆腐蒸糕","B","SOY_EGG","FAM_CORN_CAKE","STEAMED_LIGHT","NONE",340,210,130,42,{90,90,90,90}},
-    {"DISH-B10","烤鹰嘴豆荞麦饼","B","WHOLE_GRAIN","FAM_BUCKWHEAT","ROAST_SAVORY","NONE",340,210,130,42,{70,70,70,70}},
-    {"DISH-B11","黑米豆花佐南瓜","B","SOY_EGG","FAM_BEAN_CURD","STEAMED_LIGHT","NONE",340,210,130,42,{55,55,55,55}},
-    {"DISH-B12","双份花生燕麦餐","B","WHOLE_GRAIN","FAM_OAT_PORRIDGE","WARM_BROTH","NONE",710,240,255,68,{100,100,100,100}},
-    {"DISH-M01","清蒸鲈鱼糙米餐","L,D","WHITE_FISH","FAM_STEAM_FISH","STEAMED_LIGHT","SEAFOOD",470,300,145,88,{100,98,100,100}},
-    {"DISH-M02","香烤精瘦牛肉藜麦餐","L,D","LEAN_BEEF","FAM_BEEF_ROAST","ROAST_SAVORY","NONE",490,320,155,80,{100,100,100,100}},
-    {"DISH-M03","山药嫩鸡清汤餐","L,D","POULTRY","FAM_CHICKEN_BROTH","WARM_BROTH","NONE",460,310,150,78,{100,100,100,100}},
-    {"DISH-M04","柠香蒸鳕鱼薯泥餐","L,D","WHITE_FISH","FAM_FISH_LEMON","STEAMED_LIGHT","SEAFOOD",475,310,140,86,{100,98,100,100}},
-    {"DISH-M05","迷迭香牛肉南瓜餐","L,D","LEAN_BEEF","FAM_BEEF_HERB","ROAST_SAVORY","NONE",480,310,155,79,{100,100,100,100}},
-    {"DISH-M06","冬瓜火鸡清汤餐","L,D","POULTRY","FAM_TURKEY_SOUP","WARM_BROTH","NONE",465,300,145,76,{100,100,100,100}},
-    {"DISH-M07","米香蒸比目鱼餐","L,D","WHITE_FISH","FAM_FISH_RICE","STEAMED_LIGHT","SEAFOOD",480,320,150,87,{100,98,100,100}},
-    {"DISH-M08","黑椒瘦牛肉杂豆饭","L,D","LEAN_BEEF","FAM_BEEF_PEPPER","ROAST_SAVORY","NONE",495,330,155,98,{100,100,100,100}},
-    {"DISH-M09","小白菜鸭胸清汤餐","L,D","POULTRY","FAM_DUCK_CLEAR","WARM_BROTH","NONE",475,320,150,77,{100,100,100,100}},
-    {"DISH-M10","莳萝蒸鲷鱼莲藕餐","L,D","WHITE_FISH","FAM_FISH_DILL","STEAMED_LIGHT","SEAFOOD",465,300,145,85,{100,98,100,100}},
-    {"DISH-M11","甜椒精瘦牛肉荞麦餐","L,D","LEAN_BEEF","FAM_BEEF_GRIDDLE","ROAST_SAVORY","NONE",485,320,150,100,{100,100,100,100}},
-    {"DISH-M12","萝卜鸡腿清汤餐","L,D","POULTRY","FAM_CHICKEN_RADISH","WARM_BROTH","NONE",470,310,150,78,{100,100,100,100}},
-    {"DISH-M13","番茄烩豆腐糙米饭","L,D","SOY_EGG","FAM_TOFU_BOWL","STEAMED_LIGHT","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M14","鹰嘴豆南瓜糙米饭","L,D","WHOLE_GRAIN","FAM_PUMPKIN_GRAIN","ROAST_SAVORY","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M15","彩椒豆蛋蛋包饭","L,D","SOY_EGG","FAM_EGG_PEPPER","SPICY_TANGY","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M16","黑米红豆芋头拼盘","L,D","WHOLE_GRAIN","FAM_TARO_GRAIN","KONJAC_FIBER","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M17","茄汁魔芋豆腐碗","L,D","SOY_EGG","FAM_KONJAC_TOFU","KONJAC_FIBER","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M18","甜酸杂粮扁豆焗饭","L,D","WHOLE_GRAIN","FAM_LENTIL_GRAIN","WARM_BROTH","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M19","菌菇滑蛋糙米餐","L,D","LEAFY_MUSHROOM","FAM_EGG_MUSHROOM","SPICY_TANGY","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M20","鲜菇菜心燕麦饭","L,D","LEAFY_MUSHROOM","FAM_VEG_WARM","KONJAC_FIBER","NONE",480,310,150,67,{100,100,100,100}},
-    {"DISH-M21","鳕鱼鲜虾藜麦凉拌碗","L,D","WHITE_FISH","FAM_SHRIMP_SEAFOOD","COLD_SALAD","SEAFOOD;RAW_COLD",450,295,145,95,{95,96,97,96}},
-    {"DISH-M22","老火鸭汤杂粮饭","L,D","POULTRY","FAM_DUCK_BROTH","WARM_BROTH","OLD_BROTH",475,315,150,118,{95,97,92,96}},
-    {"DISH-M23","浓牛骨汤根茎饭","L,D","LEAN_BEEF","FAM_BEEF_STEW","WARM_BROTH","OLD_BROTH",485,320,155,115,{94,96,94,95}},
-    {"DISH-M24","乳酪香草牛肉焗饭","L,D","LEAN_BEEF","FAM_BEEF_CHEESE","ROAST_SAVORY","DAIRY",495,340,160,86,{97,94,95,95}},
-    {"DISH-M25","红椒鸡肉魔芋凉面","L,D","POULTRY","FAM_CHICKEN_KONJAC","COLD_SALAD","RAW_COLD",440,295,135,75,{96,93,96,96}},
-    {"DISH-M26","油炸鳕鱼杂粮饭","L,D","WHITE_FISH","FAM_FISH_FRIED","ROAST_SAVORY","SEAFOOD;DEEP_FRIED",570,305,190,91,{90,89,91,91}},
-    {"DISH-M27","酸香小米豆腐饭","L,D","WHOLE_GRAIN","FAM_MILLET_ROAST","SPICY_TANGY","NONE",450,270,167,72,{90,91,93,91}},
-    {"DISH-M28","花椰菜豆腐羹配薏米","L,D","SOY_EGG","FAM_SOY_BROTH","WARM_BROTH","NONE",420,260,159,66,{91,92,90,92}},
-    {FIXED,"营养科固定加餐","SNACK","FIXED_PANTRY","FIXED_SNACK","NONE","NONE",150,100,80,15,{0,0,0,0}},
+    {"DISH-B01","小米鸡蛋南瓜盅","B","WHOLE_GRAIN","FAM_MILLET_CONGEE","WARM_BROTH","NONE",340,210,130,42,75,180,7},
+    {"DISH-B02","燕麦蒸蛋和全麦卷","B","WHOLE_GRAIN","FAM_OAT_PORRIDGE","STEAMED_LIGHT","NONE",340,215,125,40,60,240,4},
+    {"DISH-B03","全麦酸奶鸡蛋杯","B","SOY_EGG","FAM_DAIRY_YOGURT","COLD_SALAD","DAIRY;RAW_COLD",350,205,135,43,20,260,3},
+    {"DISH-B04","鳕鱼荞麦蒸蛋","B","WHITE_FISH","FAM_FISH_EGG","STEAMED_LIGHT","SEAFOOD",350,230,125,55,65,240,3},
+    {"DISH-B05","薯泥豆腐鸡蛋饼","B","SOY_EGG","FAM_EGG_GRIDDLE","ROAST_SAVORY","NONE",350,215,135,43,80,400,3},
+    {"DISH-B06","杂粮鸡蛋油饼","B","WHOLE_GRAIN","FAM_GRAIN_FRITTER","ROAST_SAVORY","DEEP_FRIED",360,210,140,48,60,180,4},
+    {"DISH-B07","鲜菇豆腐玉米羹","B","LEAFY_MUSHROOM","FAM_MUSHROOM_CUP","WARM_BROTH","NONE",340,210,130,43,20,340,7},
+    {"DISH-B08","黑咖啡和高蛋白土司","B","WHOLE_GRAIN","FAM_COFFEE_TOAST","ROAST_SAVORY","HIGH_CAFFEINE",320,225,120,39,55,360,5},
+    {"DISH-B09","玉米豆腐蒸糕","B","SOY_EGG","FAM_CORN_CAKE","STEAMED_LIGHT","NONE",340,210,130,42,105,440,5},
+    {"DISH-B10","烤鹰嘴豆荞麦饼","B","WHOLE_GRAIN","FAM_BUCKWHEAT","ROAST_SAVORY","NONE",340,210,130,42,15,480,7},
+    {"DISH-B11","黑米豆花佐南瓜","B","SOY_EGG","FAM_BEAN_CURD","STEAMED_LIGHT","NONE",340,210,130,42,105,320,7},
+    {"DISH-B12","双份花生燕麦餐","B","WHOLE_GRAIN","FAM_OAT_PORRIDGE","WARM_BROTH","NONE",710,240,255,68,20,280,7},
+    {"DISH-M01","清蒸鲈鱼糙米餐","L,D","WHITE_FISH","FAM_STEAM_FISH","STEAMED_LIGHT","SEAFOOD",470,300,145,88,20,240,5},
+    {"DISH-M02","香烤精瘦牛肉藜麦餐","L,D","LEAN_BEEF","FAM_BEEF_ROAST","ROAST_SAVORY","NONE",490,320,155,80,50,720,7},
+    {"DISH-M03","山药嫩鸡清汤餐","L,D","POULTRY","FAM_CHICKEN_BROTH","WARM_BROTH","NONE",460,310,150,78,90,320,9},
+    {"DISH-M04","柠香蒸鳕鱼薯泥餐","L,D","WHITE_FISH","FAM_FISH_LEMON","STEAMED_LIGHT","SEAFOOD",480,310,140,86,45,380,4},
+    {"DISH-M05","迷迭香牛肉南瓜餐","L,D","LEAN_BEEF","FAM_BEEF_HERB","ROAST_SAVORY","NONE",480,310,155,79,55,340,7},
+    {"DISH-M06","冬瓜火鸡清汤餐","L,D","POULTRY","FAM_TURKEY_SOUP","WARM_BROTH","NONE",460,300,145,76,30,540,9},
+    {"DISH-M07","米香蒸比目鱼餐","L,D","WHITE_FISH","FAM_FISH_RICE","STEAMED_LIGHT","SEAFOOD",480,320,150,87,110,360,4},
+    {"DISH-M08","黑椒瘦牛肉杂豆饭","L,D","LEAN_BEEF","FAM_BEEF_PEPPER","ROAST_SAVORY","NONE",500,330,155,98,50,200,3},
+    {"DISH-M09","小白菜鸭胸清汤餐","L,D","POULTRY","FAM_DUCK_CLEAR","WARM_BROTH","NONE",480,320,150,77,45,420,9},
+    {"DISH-M10","莳萝蒸鲷鱼莲藕餐","L,D","WHITE_FISH","FAM_FISH_DILL","STEAMED_LIGHT","SEAFOOD",460,300,145,85,40,200,4},
+    {"DISH-M11","甜椒精瘦牛肉荞麦餐","L,D","LEAN_BEEF","FAM_BEEF_GRIDDLE","ROAST_SAVORY","NONE",480,320,150,100,60,580,6},
+    {"DISH-M12","萝卜鸡腿清汤餐","L,D","POULTRY","FAM_CHICKEN_RADISH","WARM_BROTH","NONE",470,310,150,78,105,480,10},
+    {"DISH-M13","番茄烩豆腐糙米饭","L,D","SOY_EGG","FAM_TOFU_BOWL","STEAMED_LIGHT","NONE",470,325,155,71,20,260,4},
+    {"DISH-M14","鹰嘴豆南瓜糙米饭","L,D","WHOLE_GRAIN","FAM_PUMPKIN_GRAIN","ROAST_SAVORY","NONE",500,310,150,61,95,260,5},
+    {"DISH-M15","彩椒豆蛋蛋包饭","L,D","SOY_EGG","FAM_EGG_PEPPER","SPICY_TANGY","NONE",490,320,140,64,25,720,5},
+    {"DISH-M16","黑米红豆芋头拼盘","L,D","WHOLE_GRAIN","FAM_TARO_GRAIN","KONJAC_FIBER","NONE",500,320,160,72,15,220,3},
+    {"DISH-M17","茄汁魔芋豆腐碗","L,D","SOY_EGG","FAM_KONJAC_TOFU","KONJAC_FIBER","NONE",470,300,155,65,30,400,5},
+    {"DISH-M18","甜酸杂粮扁豆焗饭","L,D","WHOLE_GRAIN","FAM_LENTIL_GRAIN","WARM_BROTH","NONE",480,325,140,68,45,320,8},
+    {"DISH-M19","菌菇滑蛋糙米餐","L,D","LEAFY_MUSHROOM","FAM_EGG_MUSHROOM","SPICY_TANGY","NONE",480,300,155,63,20,340,6},
+    {"DISH-M20","鲜菇菜心燕麦饭","L,D","LEAFY_MUSHROOM","FAM_VEG_WARM","KONJAC_FIBER","NONE",500,300,150,63,110,560,8},
+    {"DISH-M21","鳕鱼鲜虾藜麦凉拌碗","L,D","WHITE_FISH","FAM_SHRIMP_SEAFOOD","COLD_SALAD","SEAFOOD;RAW_COLD",450,295,145,95,95,600,3},
+    {"DISH-M22","老火鸭汤杂粮饭","L,D","POULTRY","FAM_DUCK_BROTH","WARM_BROTH","OLD_BROTH",480,315,150,118,95,360,10},
+    {"DISH-M23","浓牛骨汤根茎饭","L,D","LEAN_BEEF","FAM_BEEF_STEW","WARM_BROTH","OLD_BROTH",480,320,155,115,110,680,10},
+    {"DISH-M24","乳酪香草牛肉焗饭","L,D","LEAN_BEEF","FAM_BEEF_CHEESE","ROAST_SAVORY","DAIRY",500,340,160,86,90,360,8},
+    {"DISH-M25","红椒鸡肉魔芋凉面","L,D","POULTRY","FAM_CHICKEN_KONJAC","COLD_SALAD","RAW_COLD",440,295,135,75,20,520,2},
+    {"DISH-M26","油炸鳕鱼杂粮饭","L,D","WHITE_FISH","FAM_FISH_FRIED","ROAST_SAVORY","SEAFOOD;DEEP_FRIED",570,305,190,91,105,400,6},
+    {"DISH-M27","酸香小米豆腐饭","L,D","WHOLE_GRAIN","FAM_MILLET_ROAST","SPICY_TANGY","NONE",450,270,170,72,90,380,7},
+    {"DISH-M28","花椰菜豆腐羹配薏米","L,D","SOY_EGG","FAM_SOY_BROTH","WARM_BROTH","NONE",420,260,160,66,65,240,7},
+    {FIXED,"营养科固定加餐","SNACK","FIXED_PANTRY","FIXED_SNACK","NONE","NONE",150,100,80,15,40,120,5},
 };
 #define DISH_COUNT ((int)(sizeof dishes / sizeof dishes[0]))
 #define SNACK (DISH_COUNT - 1)
 
 typedef struct {
-    const char *id, *name, *blocked, *boost;
+    const char *id, *name, *blocked;
     int kcal_min, kcal_max, protein_min, protein_max, gl_max, purine_max;
     int target_low, target_high, target_protein, target_gl, target_purine;
     int slot_gl_max, rolling_max, threshold;
 } Cohort;
 static const Cohort cohorts[] = {
-    {"GRP-GLU","控糖组","DAIRY","STEAMED_LIGHT",1360,1560,850,1100,545,260,1410,1500,900,530,230,160,0,1768},
-    {"GRP-GOUT","痛风组","SEAFOOD;OLD_BROTH","WARM_BROTH",1350,1560,850,1100,560,235,1410,1500,900,535,219,0,440,1768},
-    {"GRP-SLIM","减脂组","DEEP_FRIED","ROAST_SAVORY",1340,1530,850,1100,550,260,1410,1500,900,530,230,0,0,1768},
-    {"GRP-PREG","孕产组","RAW_COLD;HIGH_CAFFEINE","WARM_BROTH",1390,1590,870,1130,565,265,1410,1510,910,540,231,0,0,1768},
+    {"GRP-GLU","控糖组","DAIRY",1360,1560,850,1100,545,260,1410,1500,900,530,230,160,0,2499},
+    {"GRP-GOUT","痛风组","SEAFOOD;OLD_BROTH",1350,1560,850,1100,560,235,1410,1500,900,535,219,0,440,2274},
+    {"GRP-SLIM","减脂组","DEEP_FRIED",1340,1530,850,1100,550,260,1410,1500,900,530,230,0,0,2598},
+    {"GRP-PREG","孕产组","RAW_COLD;HIGH_CAFFEINE",1390,1590,870,1130,565,265,1410,1510,910,540,231,0,0,2585},
 };
 static const char *slots[] = {"B","L","D","SNACK"};
 static const char *categories[] = {"WHITE_FISH","LEAN_BEEF","POULTRY"};
-static const int quotas[] = {4,4,5};
-enum {
-    TOTAL_TARGET = 7162, KCAL_BONUS = 10, PROTEIN_BONUS = 10, GL_BONUS = 8,
-    PURINE_BONUS = 8, CATEGORY_BONUS = 8, FAMILY_BONUS = 6, FAMILY_CAP = 8,
-    BOOST_BONUS = 10, BOOST_CAP = 4
+static const int quotas[] = {3,3,4};
+enum { TOTAL_TARGET = 10079, FLAVOR_PENALTY = 45, SODIUM_PENALTY = 55 };
+static const int linear_weights[GROUPS][7] = {
+    {247,-2,1,-4,4,1,-14},
+    {88,2,-1,1,-2,-4,6},
+    {214,-4,3,-1,3,-1,-18},
+    {-314,4,3,1,-4,-1,18},
 };
+static const int n1[] = {49,52,48,50};
+static const int n2[] = {41,42,39,44};
+static const int n3[] = {31,31,29,32};
+static const int n4[] = {27,29,26,28};
+
+static int linear_slot(int g, const Dish *d) {
+    const int *w=linear_weights[g];
+    return w[0] + w[1]*(d->kcal/10) + w[2]*(d->protein/5) + w[3]*(d->gl/5)
+        + w[4]*(d->fiber/5) + w[5]*(d->sodium/20) + w[6]*d->warmth;
+}
+
+static int animal(const Dish *d) {
+    for(int k=0;k<3;k++) if(!strcmp(d->category,categories[k])) return 1;
+    return 0;
+}
+
+static int plant(const Dish *d) {
+    return !strcmp(d->category,"SOY_EGG") || !strcmp(d->category,"WHOLE_GRAIN");
+}
 
 static void dish_json(int i) {
     const Dish *d = &dishes[i];
     printf("{\"dish_id\":\"%s\",\"dish_name\":\"%s\",\"allowed_slots\":\"%s\","
            "\"ingredient_category\":\"%s\",\"main_dish_family\":\"%s\",\"flavor_tag\":\"%s\","
            "\"allergen_tags\":\"%s\",\"kcal\":%d,\"protein_x10\":%d,\"gl_x10\":%d,\"purine_mg\":%d,"
-           "\"protein_g\":%d.%d,\"gl\":%d.%d,\"is_protected\":%s,\"base_taste_scores\":{",
+           "\"protein_g\":%d.%d,\"gl\":%d.%d,\"fiber_x10\":%d,\"fiber_g\":%d.%d,"
+           "\"sodium_mg\":%d,\"warmth_index\":%d,\"is_protected\":%s}",
            d->id,d->name,d->slots,d->category,d->family,d->flavor,d->tags,d->kcal,d->protein,d->gl,d->purine,
-           d->protein/10,d->protein%10,d->gl/10,d->gl%10,i==SNACK?"true":"false");
-    for (int g=0; g<GROUPS; g++)
-        printf("%s\"%s\":%d",g?",":"",cohorts[g].id,d->taste[g]);
-    printf("}}");
+           d->protein/10,d->protein%10,d->gl/10,d->gl%10,d->fiber,d->fiber/10,d->fiber%10,
+           d->sodium,d->warmth,i==SNACK?"true":"false");
 }
 
 static void catalog_json(void) {
@@ -105,21 +125,17 @@ static void catalog_json(void) {
     for (int g=0;g<GROUPS;g++) {
         const Cohort *c=&cohorts[g];
         printf("%s{\"group_id\":\"%s\",\"group_name\":\"%s\",\"blocked_tags\":\"%s\","
-               "\"preferred_boost\":\"%s\",\"bounds\":{\"kcal_min\":%d,\"kcal_max\":%d,"
+               "\"bounds\":{\"kcal_min\":%d,\"kcal_max\":%d,"
                "\"protein_min_x10\":%d,\"protein_max_x10\":%d,\"gl_max_x10\":%d,\"purine_max\":%d},"
                "\"targets\":{\"kcal_low\":%d,\"kcal_high\":%d,\"protein_min_x10\":%d,"
                "\"gl_ideal_x10\":%d,\"purine_ideal\":%d},\"slot_d_gl_max_x10\":%d,"
                "\"rolling_purine_max\":%d,\"satisfaction_threshold\":%d}",
-               g?",":"",c->id,c->name,c->blocked,c->boost,c->kcal_min,c->kcal_max,c->protein_min,
+               g?",":"",c->id,c->name,c->blocked,c->kcal_min,c->kcal_max,c->protein_min,
                c->protein_max,c->gl_max,c->purine_max,c->target_low,c->target_high,c->target_protein,
                c->target_gl,c->target_purine,c->slot_gl_max,c->rolling_max,c->threshold);
     }
-    printf("],\"total_satisfaction_threshold\":%d,\"scoring\":{\"kcal_bonus\":%d,\"protein_bonus\":%d,"
-           "\"gl_bonus\":%d,\"purine_bonus\":%d,\"category_bonus\":%d,\"family_bonus\":%d,"
-           "\"family_cap\":%d,\"boost_bonus\":%d,\"boost_cap\":%d},"
-           "\"supply\":{\"scheduled_outages\":[\"LEAFY_MUSHROOM\"],\"phase1_quotas\":{",
-           TOTAL_TARGET,KCAL_BONUS,PROTEIN_BONUS,GL_BONUS,PURINE_BONUS,CATEGORY_BONUS,
-           FAMILY_BONUS,FAMILY_CAP,BOOST_BONUS,BOOST_CAP);
+    printf("],\"total_satisfaction_threshold\":%d,"
+           "\"supply\":{\"scheduled_outages\":[\"LEAFY_MUSHROOM\"],\"phase1_quotas\":{", TOTAL_TARGET);
     for (int k=0;k<3;k++) printf("%s\"%s\":%d",k?",":"",categories[k],quotas[k]);
     puts("}}}");
 }
@@ -254,8 +270,8 @@ static int tags_overlap(const char *tags,const char *blocked) {
     return 0;
 }
 
-typedef struct { int kcal, protein, gl, purine, complete, safe; } Totals;
-typedef struct { int taste, nutrition, diversity, boost, filled, score; } Score;
+typedef struct { int kcal, protein, gl, purine, fiber, sodium, warmth, complete, safe; } Totals;
+typedef struct { int filled, score; } Score;
 enum {ALLERGY,NUTRITION,REPEAT,OUTAGE,REJECTION};
 static const char *violation_types[]={"allergy","nutrition","consecutive_repeat","outage","rejection"};
 static int counts[5], first=1;
@@ -289,10 +305,11 @@ static void evaluate(void) {
         equal(key(state,"dish_name"),fixed->name) && equal(key(state,"allowed_slots"),fixed->slots) &&
         equal(key(state,"allergen_tags"),fixed->tags) && equal(key(state,"main_dish_family"),fixed->family) &&
         equal(key(state,"ingredient_category"),fixed->category) && equal(key(state,"flavor_tag"),fixed->flavor) &&
-        number_is(state,"slot_satisfaction",0) && key(state,"is_protected")>=0 &&
+        number_is(state,"fiber_x10",fixed->fiber) && number_is(state,"sodium_mg",fixed->sodium) &&
+        number_is(state,"warmth_index",fixed->warmth) && key(state,"is_protected")>=0 &&
         tokens[key(state,"is_protected")].kind=='t';
     int protected_count=0, filled=0,total_score=0;
-    int chosen[GROUPS][DAYS][SLOTS], slot_score[GROUPS][DAYS][SLOTS]={0};
+    int chosen[GROUPS][DAYS][SLOTS];
     Totals daily[GROUPS][DAYS]={0};
     Score scores[GROUPS]={0};
 
@@ -300,8 +317,7 @@ static void evaluate(void) {
     for(int g=0;g<GROUPS;g++) {
         const Cohort *c=&cohorts[g];
         Score *score=&scores[g];
-        const char *families[2*DAYS];
-        int nf=0, boosted=0;
+
         int group_plan=key(plan,c->id), group_feedback=key(feedback,c->id);
         for(int d=0;d<DAYS;d++) {
             Totals *t=&daily[g][d];
@@ -326,27 +342,22 @@ static void evaluate(void) {
                 t->protein+=dish->protein;
                 t->gl+=dish->gl;
                 t->purine+=dish->purine;
+                t->fiber+=dish->fiber;
+                t->sodium+=dish->sodium;
                 if(s==3) continue;
-                slot_score[g][d][s]=dish->taste[g];
-                score->taste+=dish->taste[g];
+                t->warmth+=dish->warmth;
+                score->score+=linear_slot(g,dish);
                 if(tags_overlap(dish->tags,c->blocked)) violation(ALLERGY,g,d,s,"blocked_tag",1,0);
                 if(active && d>=2) {
                     int rejected=equal(key(group_feedback,"rejected_dish_id"),dish->id);
                     if(array_has(outages,dish->category)) violation(OUTAGE,g,d,s,"outage_category",1,0);
                     if(rejected) violation(REJECTION,g,d,s,"rejected_dish",1,0);
-                    if(s>0 && !rejected && boosted<BOOST_CAP &&
-                       equal(key(group_feedback,"preferred_boost"),dish->flavor)) {
-                        boosted++;
-                        score->boost+=BOOST_BONUS;
-                        slot_score[g][d][s]+=BOOST_BONUS;
-                    }
+                    if(s>0 && !rejected && equal(key(group_feedback,"preferred_boost"),dish->flavor))
+                        score->score+=n4[g];
                 }
                 if(s==2 && c->slot_gl_max)
                     bound(t,g,d,s,"slot_gl_max_x10",dish->gl,c->slot_gl_max,dish->gl>c->slot_gl_max);
                 if(s>0) {
-                    int seen=0;
-                    for(int j=0;j<nf;j++) if(!strcmp(families[j],dish->family)) seen=1;
-                    if(!seen) families[nf++]=dish->family;
                     if(d>0) {
                         for(int prev=1;prev<=2;prev++) {
                             int p=chosen[g][d-1][prev];
@@ -361,7 +372,9 @@ static void evaluate(void) {
             int lunch=chosen[g][d][1], dinner=chosen[g][d][2];
             if(lunch>=0 && dinner>=0) {
                 if(lunch==dinner) violation(REPEAT,g,d,2,"same_day_dish_id",1,0);
-                if(strcmp(dishes[lunch].category,dishes[dinner].category)) score->diversity+=CATEGORY_BONUS;
+                const Dish *l=&dishes[lunch], *r=&dishes[dinner];
+                if((animal(l) && plant(r)) || (plant(l) && animal(r))) score->score+=n1[g];
+                if(!strcmp(l->flavor,r->flavor)) score->score-=FLAVOR_PENALTY;
             }
             t->complete=present==EDITABLE;
             if(t->complete) {
@@ -371,21 +384,19 @@ static void evaluate(void) {
                 bound(t,g,d,-1,"protein_max_x10",t->protein,c->protein_max,t->protein>c->protein_max);
                 bound(t,g,d,-1,"gl_max_x10",t->gl,c->gl_max,t->gl>c->gl_max);
                 bound(t,g,d,-1,"purine_max",t->purine,c->purine_max,t->purine>c->purine_max);
-                if(t->safe) {
-                    if(t->kcal>=c->target_low && t->kcal<=c->target_high) score->nutrition+=KCAL_BONUS;
-                    if(t->protein>=c->target_protein) score->nutrition+=PROTEIN_BONUS;
-                    if(t->gl<=c->target_gl) score->nutrition+=GL_BONUS;
-                    if(t->purine<=c->target_purine) score->nutrition+=PURINE_BONUS;
-                }
-                if(d>0 && c->rolling_max && daily[g][d-1].complete) {
-                    int rolling=t->purine+daily[g][d-1].purine;
-                    if(rolling>c->rolling_max)
+                if(t->safe && t->kcal>=c->target_low && t->kcal<=c->target_high &&
+                   t->protein>=c->target_protein && t->gl<=c->target_gl && t->purine<=c->target_purine)
+                    score->score+=n3[g];
+                if(d>0 && daily[g][d-1].complete) {
+                    const Totals *prev=&daily[g][d-1];
+                    if(abs(t->warmth-prev->warmth)>=6) score->score+=n2[g];
+                    if(t->sodium>1400 && prev->sodium>1400) score->score-=SODIUM_PENALTY;
+                    int rolling=t->purine+prev->purine;
+                    if(c->rolling_max && rolling>c->rolling_max)
                         violation(NUTRITION,g,d,-1,"rolling_purine_max",rolling,c->rolling_max);
                 }
             }
         }
-        score->diversity+=FAMILY_BONUS*(nf>FAMILY_CAP?FAMILY_CAP:nf);
-        score->score=score->taste+score->nutrition+score->diversity+score->boost;
         total_score+=score->score;
         filled+=score->filled;
     }
@@ -397,33 +408,16 @@ static void evaluate(void) {
     for(int g=0;g<GROUPS;g++) printf("%s\"%s\":%d",g?",":"",cohorts[g].id,scores[g].filled);
     printf("},\"cohort_satisfaction\":{");
     for(int g=0;g<GROUPS;g++) printf("%s\"%s\":%d",g?",":"",cohorts[g].id,scores[g].score);
-    printf("},\"satisfaction_breakdown\":{");
-    for(int g=0;g<GROUPS;g++) {
-        Score *s=&scores[g];
-        printf("%s\"%s\":{\"base_taste_sum\":%d,\"nutrition_fit_bonus\":%d,"
-               "\"diversity_bonus\":%d,\"feedback_boost_bonus\":%d}",
-               g?",":"",cohorts[g].id,s->taste,s->nutrition,s->diversity,s->boost);
-    }
     printf("},\"daily_totals\":[");
     for(int g=0;g<GROUPS;g++) for(int d=0;d<DAYS;d++) {
         Totals *t=&daily[g][d];
         printf("%s{\"group_id\":\"%s\",\"day\":\"D%d\",\"kcal\":%d,\"protein_g\":%d.%d,"
                "\"gl\":%d.%d,\"protein_x10\":%d,\"gl_x10\":%d,\"purine_mg\":%d,"
-               "\"complete\":%s,\"daily_bounds_intact\":%s}",
+               "\"fiber_x10\":%d,\"sodium_mg\":%d,\"warmth_sum\":%d,\"complete\":%s,\"daily_bounds_intact\":%s}",
                g||d?",":"",cohorts[g].id,d+1,t->kcal,t->protein/10,t->protein%10,t->gl/10,t->gl%10,
-               t->protein,t->gl,t->purine,t->complete?"true":"false",t->complete&&t->safe?"true":"false");
+               t->protein,t->gl,t->purine,t->fiber,t->sodium,t->warmth,t->complete?"true":"false",t->complete&&t->safe?"true":"false");
     }
-    printf("],\"slot_satisfactions\":{");
-    for(int g=0;g<GROUPS;g++) {
-        printf("%s\"%s\":{",g?",":"",cohorts[g].id);
-        for(int d=0;d<DAYS;d++) {
-            printf("%s\"D%d\":{",d?",":"",d+1);
-            for(int s=0;s<SLOTS;s++) printf("%s\"%s\":%d",s?",":"",slots[s],slot_score[g][d][s]);
-            putchar('}');
-        }
-        putchar('}');
-    }
-    puts("}}");
+    puts("]}");
 }
 
 int main(int argc,char **argv) {

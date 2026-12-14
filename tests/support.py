@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from functools import lru_cache
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -29,6 +30,11 @@ from portal_8083 import app as qc
 from solve import Portals, optimize, submit
 
 APPS = {8081: profiles, 8082: planner, 8083: qc}
+
+
+@lru_cache(maxsize=1)
+def cached_optimum(data):
+    return optimize(json.loads(data))
 
 
 class ASGIPortals(Portals):
@@ -123,8 +129,11 @@ class LiveTest(unittest.TestCase):
         with connect() as db:
             return [dict(event) for event in db.execute("SELECT * FROM audit_events ORDER BY ts_ns")]
 
+    def optimum(self):
+        return cached_optimum(json.dumps(self.portals.planning_data()))
+
     def oracle(self, **options):
-        plan, _ = optimize(self.portals.planning_data())
+        plan, _ = self.optimum()
         submit(self.portals, plan, **options)
         return plan
 

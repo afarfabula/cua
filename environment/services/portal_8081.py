@@ -54,6 +54,13 @@ def messages(request: Request, group_id: str | None = None):
     return {"messages": [{"group_id": group, "message": MESSAGES[group]} for group in groups]}
 
 
+@app.get("/api/history")
+def history():
+    with connect() as db:
+        records = [json.loads(row[0]) for row in db.execute("SELECT data FROM history ORDER BY record_id")]
+    return {"label": "可选分析参考资料", "records": records}
+
+
 @app.get("/api/taste-feedback")
 def taste_feedback(request: Request):
     with connect() as db:
@@ -80,11 +87,22 @@ def dashboard(group_id=None):
     <section><h2>忌口留言</h2><div id="messages" aria-live="polite"></div></section>
     <section><h2>打卡趋势</h2>{figures}</section>
     <section><h2>试吃反馈</h2><button id="reload">刷新反馈</button><div id="feedback"></div></section>
+    <details id="history"><summary>往期营期配餐与满意度复盘（可选分析参考）</summary>
+    <p>可选分析参考资料</p><div id="history-records"></div></details>
     <details><summary>每日营养与满意度规则</summary><pre>{escape(rule_document())}</pre></details>
     <p id="notice" role="alert"></p>""", f"""
     api('{message_url}').then(result => {{
       document.querySelector('#messages').innerHTML=result.messages.map(m=>'<p><b>'+esc(m.group_id)+'</b> '+esc(m.message)+'</p>').join('');
     }}).catch(showError);
+    document.querySelector('#history').addEventListener('toggle', async event => {{
+      const records=document.querySelector('#history-records');
+      if (!event.target.open || records.hasChildNodes()) return;
+      try {{
+        const result=await api('/api/history');
+        records.innerHTML=result.records.map(r=>'<details><summary>'+esc(r.record_id)+' · '+
+          r.observed_total_satisfaction+' 分</summary><pre>'+esc(JSON.stringify(r,null,2))+'</pre></details>').join('');
+      }} catch(error) {{ showError(error); }}
+    }});
     async function feedback() {{
       const result=await api('/api/taste-feedback');
       document.querySelector('#feedback').innerHTML=result.locked
