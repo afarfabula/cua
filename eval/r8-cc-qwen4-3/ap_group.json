@@ -1,0 +1,12 @@
+{
+  "round": "r8",
+  "groups": {
+    "qwen4": {
+      "model": "qwen4-max",
+      "group_id": "group-1f1446974c1440a5b14794cdc5601c80-p8",
+      "count": 4,
+      "started_at": "2026-12-15T03:27:38.805674+00:00",
+      "finished_at": "2026-12-15T12:36:06.713"
+    }
+  }
+}
