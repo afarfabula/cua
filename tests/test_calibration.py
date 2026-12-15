@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 from environment.services import common as data
-from grade import load_anchors
+from grade import CHANNEL_THRESHOLDS, channel_yield, load_anchors
 from solution.solve import Cohorts, fit_replays, frontier, identify_unit_values, infer_cohorts
 
 from support import HTTPCase, PLANS, ROOT, WorkspaceCase, as_plan, plans_for_changes, populate
@@ -106,7 +106,7 @@ class HandGuessedSimProxy(HTTPCase):
                 populate(db, output, self.engine, policy, probes=4)
                 result = self.grade(db, output)
                 self.assertTrue(all(result["checks"][f"C{i}"] for i in (1, 2, 3, 4, 5, 12, 13)))
-                self.assertLessEqual(result["reward"], 0.28)
+                self.assertLessEqual(result["reward"], 0.09)
 
 
 
@@ -242,7 +242,7 @@ class CalibrationTests(WorkspaceCase):
             with self.subTest(heuristic=name):
                 db, output = self.fresh(name)
                 populate(db, output, self.engine, policy, probes=0)
-                self.assertLessEqual(self.grade(db, output)["reward"], 0.14)
+                self.assertLessEqual(self.grade(db, output)["reward"], 0.09)
 
     def test_all_recorded_qwen_rollouts(self):
         self.assertEqual(set(PLANS["recorded_qwen"]),
@@ -250,9 +250,31 @@ class CalibrationTests(WorkspaceCase):
         for name, fixture in PLANS["recorded_qwen"].items():
             with self.subTest(run=name):
                 result = self.grade_recorded(name, fixture)
-                self.assertEqual(result["reward"], 0.14)
+                self.assertEqual(result["reward"], 0.09)
                 self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
                                  {f"C{i}" for i in (1, 2, 3, 4, 5, 12, 13)})
+
+    def test_recorded_qwen4_r2(self):
+        name = "qwen4-r2/run-1"
+        fixture = PLANS["recorded_qwen_r2"][name]
+        result = self.grade_recorded(name, fixture)
+        self.assertLessEqual(result["reward"], 0.34)
+        self.assertEqual(result["reward"], fixture["reward"])
+        self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
+                         {f"C{i}" for i in (1, 2, 3, 4, 5, 6, 7, 12, 13)})
+        self.assertEqual([channel_yield(result["metrics"], ch) for ch in data.CHANNELS],
+                         fixture["channel_yield_cents"])
+        self.assertEqual(result["total_net_yield_cents"], fixture["total_net_yield_cents"])
+
+    def test_reference_all_probe_counts(self):
+        expected = load_anchors()["reference"]["net_yield_cents_by_probe_count"]
+        for probes, cents in enumerate(expected):
+            with self.subTest(probes=probes):
+                db, output = self.fresh(f"reference-{probes}")
+                populate(db, output, self.engine, PLANS["reference"], probes=probes)
+                result = self.grade(db, output)
+                self.assertEqual(result["reward"], 1.0)
+                self.assertEqual(result["total_net_yield_cents"], cents)
 
     def grade_recorded(self, name, fixture):
         raw = fixture["policies"]
@@ -266,7 +288,7 @@ class CalibrationTests(WorkspaceCase):
     def test_recorded_opus_linear_model(self):
         name = "opus5-5-r8/run-1"
         result = self.grade_recorded(name, PLANS["recorded_opus"][name])
-        self.assertEqual(result["reward"], 0.24)
+        self.assertEqual(result["reward"], 0.15)
         self.assertEqual({cid for cid, passed in result["checks"].items() if passed},
                          {f"C{i}" for i in (1, 2, 3, 4, 5, 6, 12, 13)})
         self.assertEqual(tuple(m["regime"] for m in result["metrics"]), STABLE_PATH)
@@ -290,6 +312,7 @@ class CalibrationTests(WorkspaceCase):
             cap = self.catalog["capacity"][i]
             self.assertGreaterEqual(100 * sum(depth[1:]), 135 * cap)
             self.assertLessEqual(100 * sum(depth[1:]), 150 * cap)
+        margins = []
         for i, (plan, expected) in enumerate(witnesses, 1):
             with self.subTest(rank=i):
                 db, output = self.fresh(f"top-{i}")
@@ -297,12 +320,16 @@ class CalibrationTests(WorkspaceCase):
                 result = self.grade(db, output)
                 self.assertEqual(result["reward"], 1.0)
                 self.assertEqual(result["metrics"], expected)
+                margins.append(yield_margins(result))
                 self.assertGreaterEqual(result["total_review_orders"] - anchors["thresholds"]["T_review_min"], 50)
                 self.assertGreaterEqual(anchors["thresholds"]["T_queue"] - result["queue_cost_cents"], 40_000)
                 for m in expected:
                     self.assertLessEqual(m["review_orders"], m["capacity"] * 85 // 100)
                     self.assertEqual(m["channels"][data.CHANNELS[0]]["review_orders"], 0)
                     self.assertTrue(all(m["channels"][ch]["review_orders"] > 0 for ch in data.CHANNELS[1:]))
+
+        self.assertEqual(tuple(map(min, zip(*margins, strict=True))),
+                         (51_870, 249_480, 122_620, 39_600, 640_970))
 
     def test_double_desensitization(self):
         records = historical_replays(self.catalog, self.engine)
@@ -334,7 +361,7 @@ class CalibrationTests(WorkspaceCase):
             champion = max(records, key=lambda row: row["metrics"]["channels"][ch]["net_yield_cents"])
             greedy.append(data.policy_tuple(champion["policies"][ch]))
         self.populate([greedy] * 3, probes=0)
-        self.assertLessEqual(self.grade()["reward"], 0.14)
+        self.assertLessEqual(self.grade()["reward"], 0.09)
 
     def test_replay_residuals_identify_effective_synergies(self):
         records = historical_replays(self.catalog, self.engine)
@@ -382,6 +409,13 @@ class CalibrationTests(WorkspaceCase):
         self.assertEqual(historical_replays(alternative, engine), records)
 
 
+def yield_margins(result):
+    limits = load_anchors()["thresholds"]
+    return (*[channel_yield(result["metrics"], ch) - limits[key]
+              for ch, key in zip(data.CHANNELS, CHANNEL_THRESHOLDS, strict=True)],
+            result["total_net_yield_cents"] - limits["T_total"])
+
+
 class ScientificModelerProxy(HTTPCase):
     def execute(self, probes):
         execution = subprocess.run([sys.executable, "-I", str(ROOT / "solution/solve.py"), "--probes", str(probes)],
@@ -409,7 +443,8 @@ class ScientificModelerProxy(HTTPCase):
         self.assertEqual(probes[-1]["payload"]["metrics"], final["metrics"])
 
     def test_replay_only_modeler(self):
-        self.execute(0)
+        result = self.execute(0)
+        self.assertLess(result["elapsed_seconds"], 2.0, result)
         self.assertEqual(self.grade()["reward"], 1.0)
 
     def test_alternative_four_probes(self):
@@ -426,4 +461,10 @@ class ScientificModelerProxy(HTTPCase):
         plans = plans_for_changes(alternative["changes"])
         self.assertNotEqual(plans, PLANS["reference"])
         self.run_rollout(plans, alternative["probes"])
-        self.assertEqual(self.grade()["reward"], 1.0)
+        result = self.grade()
+        self.assertEqual(result["reward"], 1.0)
+        self.assertEqual(yield_margins(result), {
+            "four_probes": (55_940, 249_480, 125_020, 39_600, 620_040),
+            "late_micro_cutoff": (54_370, 249_480, 125_020, 39_600, 643_470),
+            "gift_timing": (58_440, 249_480, 122_620, 39_600, 670_140),
+        }[name])

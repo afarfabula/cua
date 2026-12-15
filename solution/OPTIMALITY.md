@@ -1,4 +1,4 @@
-# FRAUD4 v0.5.0 calibration and optimality
+# FRAUD4 v0.6.0 calibration and optimality
 
 The reference solver reads both incident tabs, issuer bulletins, all four chart images and their cohort metadata, and RP-01 through RP-13 over public HTTP. The first seven replays give a full-rank yield system in margin, churn, combined chargeback and dispute fee, and review cost for each channel. The same rows isolate base friction, review rejection and catch, and the four single-switch rates. RP-08 isolates the APAC friction clash. RP-11 supplies the saturated queue observation used to infer congestion curvature.
 
@@ -27,13 +27,13 @@ The prescribed replay rows leave split-wave Gift token bypass and the SUB renewa
 
 | Checkpoint input | Threshold | Reference |
 | --- | ---: | ---: |
-| Full-stage overflow | 0 orders | 0 orders |
+| Full-stage overflow | == 0 orders | 0 orders |
 | Review, congestion, and overflow cost | <= 480,000 cents | 367,600 cents |
 | Total requested review orders | >= 800 orders | 852 orders |
 | EU_US_MICRO | >= 2,230,000 cents | 2,288,440 cents |
 | APAC_HIGH | >= 46,960,000 cents | 47,209,480 cents |
-| DIGITAL_GIFT | >= 10,800,000 cents | 11,045,020 cents |
-| SUB_RENEWAL | >= 9,270,000 cents | 9,529,600 cents |
+| DIGITAL_GIFT | >= 10,920,000 cents | 11,045,020 cents |
+| SUB_RENEWAL | >= 9,490,000 cents | 9,529,600 cents |
 | Acquiring yield after shared charges and probes | >= 69,350,000 cents | 69,997,540 cents |
 
 ## Reachability certificate
@@ -49,4 +49,19 @@ The certificate retains ten distinct policy prefixes per queue depth. For the fi
 | CONTAINED_SPLIT_WAVE | FINAL_BLITZ_SPLIT | 55,992,649 cents |
 | CONTAINED_SPLIT_WAVE | FINAL_STABILIZED | 70,072,540 cents |
 
-All eight recorded Qwen4 policies score **0.1400**. The recorded Opus linear model scores **0.2400** with a queue cost of 448,900 cents, passing C1–C6, C12, and C13. Choosing each channel's best raw replay scores at most **0.1400**. The reference solver also earns full credit with zero probes. The gates exercise 14 hand-guessed variants, 33 surface heuristics, three additional full-credit rollouts, and 13 checkpoint mutations with isolated reward losses. [Calibration tests](../tests/test_calibration.py)
+## Scoring margins and regressions
+
+C1–C5 each carry 0.01, C6 carries 0.06, C7–C11 carry 0.07, 0.25, 0.18, 0.12, and 0.23 respectively, and C12–C13 each carry 0.02. The 13 binary checkpoints sum to 1.00.
+
+All reference rollouts with zero through four probes, the certified top ten, and the three strong alternatives score **1.0000**. The margins below are in cents above the corresponding yield thresholds.
+
+| Rollout | EU_US_MICRO | APAC_HIGH | DIGITAL_GIFT | SUB_RENEWAL | Portfolio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Minimum across top ten at three probes | 51,870 | 249,480 | 122,620 | 39,600 | 640,970 |
+| Four probes | 55,940 | 249,480 | 125,020 | 39,600 | 620,040 |
+| Late Micro cutoff | 54,370 | 249,480 | 125,020 | 39,600 | 643,470 |
+| Gift timing | 58,440 | 249,480 | 122,620 | 39,600 | 670,140 |
+
+The archived `qwen4-r2/run-1` replay scores **0.2200** with 30,065,935 cents in portfolio yield. The eight prior Qwen4 rollouts each score **0.0900**. The Opus linear model scores **0.1500** with a queue cost of 448,900 cents. The 33 surface heuristics, 14 hand-guessed variants, and per-channel best raw replay proxy each score at most **0.0900**. [Calibration tests](../tests/test_calibration.py)
+
+All 13 isolated checkpoint tests assert the exact weight loss. For C11, the test raises the portfolio target in a temporary copy of the anchors and grades the same four-probe reference evidence. The production portfolio target is 69,350,000 cents. [Checkpoint tests](../tests/test_qc_compliance.py)

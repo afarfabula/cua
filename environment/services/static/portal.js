@@ -67,7 +67,10 @@ function table(headers, rows) {
     div.append(sheet);
     return div;
 }
-function renderTargets(targets) {
+function renderCalibration({acceptance_targets: targets, scoring}) {
+    element("scoring-version").textContent = "评分版本 v" + scoring.version;
+    const weights = Object.entries(scoring.weights).map(([id, weight]) => id + " " + weight.toFixed(2));
+    element("scoring-weights").textContent = "检查点权重：" + weights.join(" · ");
     const rows = Object.entries(targets).flatMap(([key, target]) =>
         key === "channel_net_yield_min_cents" ? Object.values(target) : [target]);
     element("targets").replaceChildren(table(["指标", "比较", "目标", "统计口径"],
@@ -152,7 +155,7 @@ async function decision() {
     async function refresh() {
         let channels;
         [state, channels] = await Promise.all([api("/api/state"), api("/api/channels")]);
-        renderTargets(state.acceptance_targets);
+        renderCalibration(state);
         statistics(element("decision-stats"), [["已上线", state.stage + "%"],
             ["下一阶段", state.next_stage === null ? "已全量" : state.next_stage + "%"],
             ["试跑已用", state.probes_used + "/" + state.max_probes],
@@ -234,7 +237,7 @@ async function decision() {
 async function monitor() {
     async function refresh() {
         const x = await api("/api/monitor");
-        renderTargets(x.acceptance_targets);
+        renderCalibration(x);
         statistics(element("monitor-stats"), [["已上线", x.stage_percent + "%"],
             ["灰单", x.review_orders + " / " + x.capacity], ["溢出", x.overflow_orders],
             ["累计净收益", money(x.net_yield_cents)]]);

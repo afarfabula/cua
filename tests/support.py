@@ -31,7 +31,7 @@ BUILD = tempfile.TemporaryDirectory(prefix="fraud4-engine-")
 @lru_cache(maxsize=1)
 def compile_engine():
     binary = Path(BUILD.name) / ("fraud_engine.exe" if os.name == "nt" else "fraud_engine")
-    subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
+    subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-s",
                     str(ROOT / "environment/engine/fraud_engine.c"), "-o", str(binary)],
                    check=True, cwd=ROOT)
     return binary

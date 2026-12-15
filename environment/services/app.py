@@ -22,6 +22,7 @@ ROLE = os.environ.get("SERVICE_ROLE", "vault")
 PORT, TITLE, ENGLISH_TITLE = ROLES[ROLE]
 PORT = int(os.environ.get("PORT", PORT))
 CATALOG = data.load_catalog()
+PUBLIC_TARGETS, PUBLIC_SCORING = data.public_calibration()
 ENGINE = data.Engine(CATALOG)
 SECRET = os.environ.get("FRAUD_SESSION_SECRET", secrets.token_hex(32)).encode()
 TOKEN = hmac.new(SECRET, b"FRAUD4:risk_ops", hashlib.sha256).hexdigest()
@@ -225,7 +226,7 @@ def decision_state(current, history):
             "probe_fee_cents": data.PROBE_FEE, "draft": current["draft"],
             "committed_policies": history[-1]["policy"] if history else None,
             "stage_history": [data.public_metrics(x) for x in metrics],
-            "acceptance_targets": data.PUBLIC_TARGETS,
+            "acceptance_targets": PUBLIC_TARGETS, "scoring": PUBLIC_SCORING,
             "net_yield_cents": data.net_total(metrics, current["probes_used"])}
 
 
@@ -333,7 +334,7 @@ def monitor_data(current, history):
             "capacity": last["capacity"] if last else CATALOG["capacity"][0],
             "overflow_orders": last["overflow_orders"] if last else 0, "stage_breakdown": breakdown,
             "regime": regime, "observed_shift": SHIFT[regime], "appeals": appeals,
-            "escaped_fraud_samples": samples, "acceptance_targets": data.PUBLIC_TARGETS,
+            "escaped_fraud_samples": samples, "acceptance_targets": PUBLIC_TARGETS, "scoring": PUBLIC_SCORING,
             "net_yield_cents": data.net_total(breakdown, current["probes_used"])}
 
 
@@ -409,14 +410,18 @@ def login_panel(message=""):
 
 def acceptance_panel():
     rows = []
-    for key, target in data.PUBLIC_TARGETS.items():
+    for key, target in PUBLIC_TARGETS.items():
         group = target.values() if key == "channel_net_yield_min_cents" else (target,)
         for item in group:
             limit = (f"{item['cents']:,} 美分（${Decimal(item['usd']):,.2f}）"
                      if "cents" in item else f"{item['orders']} 单")
             cells = (item["label"], item["operator"], limit, item["scope"])
             rows.append("<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in cells) + "</tr>")
-    return ('<section><h2>验收目标线</h2><div id="targets"><div class="table-wrap"><table>'
+    version = escape(PUBLIC_SCORING["version"])
+    weights = " · ".join(f"{cid} {weight:.2f}" for cid, weight in PUBLIC_SCORING["weights"].items())
+    return (f'<section><h2>验收目标线</h2><p id="scoring-version">评分版本 v{version}</p>'
+            f'<p id="scoring-weights">检查点权重：{escape(weights)}</p>'
+            '<div id="targets"><div class="table-wrap"><table>'
             '<thead><tr><th>指标</th><th>比较</th><th>目标</th><th>统计口径</th></tr></thead>'
             '<tbody>' + "".join(rows) + '</tbody></table></div></div></section>')
 

@@ -13,6 +13,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+from unittest.mock import patch
 from urllib.request import Request
 
 from PIL import Image
@@ -23,6 +24,7 @@ from grade import CHECKPOINTS, InfraError, channel_yield, grade, load_anchors
 from support import CHART_NAMES, HTTPCase, PLANS, ROOT, VAULT_RESOURCES, WorkspaceCase, as_plan, plans_for_changes
 
 FROZEN = {
+    "environment/engine/fraud_engine.c": "c170ddb79950521f44d5ef0a0005c5b6a2b9c94bb85d29adefd0ae33bde7a9c6",
     "task.toml": "cb1c20d41fa9ceecb04f2188fe9d6e1df8af121a00f5a7e4bf9aa9fbbe264856",
     ".gitignore": "e403c991e6710184f9e3b995c63e44ecf47c36daddd26e6ce66510da10517ad0",
     ".gitattributes": "bd74c942def50797986eebd4f4b0fbd1f8209ac3e2a18e874bde7d04f4e34bf4",
@@ -54,7 +56,7 @@ def keys(value):
 
 
 def assert_public_target_text(case, text):
-    for cents in (480000, 2230000, 46960000, 10800000, 9270000, 69350000):
+    for cents in (480000, 2230000, 46960000, 10920000, 9490000, 69350000):
         case.assertIn(f"{cents:,} 美分（${Decimal(cents) / 100:,.2f}）", text)
     for token in ("800 单", "0 单", "<=", ">=", "==", "overflow_orders", "review_cost_cents",
                   "congestion_cost_cents", "overflow_loss_cents", "review_orders",
@@ -89,7 +91,7 @@ class IntegrityTests(WorkspaceCase):
         self.assertGreaterEqual(sum(isinstance(x, ast.Assert) for x in ast.walk(tree)), 20)
         self.assertFalse(any(isinstance(x, ast.Pow) for x in ast.walk(tree)))
         calls = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
-        self.assertNotIn("pow", calls)
+        self.assertFalse(calls & {"pow", "min", "max"})
         for handler in (n for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler)):
             self.assertFalse(any(isinstance(n, ast.Return) for n in ast.walk(handler)))
         grade_def = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "grade")
@@ -98,7 +100,7 @@ class IntegrityTests(WorkspaceCase):
         self.assertEqual(ast.unparse(reward.value),
                          'round(sum((item["weight"] * item["score"] for item in checkpoints)), 4)'.replace('"', "'"))
         self.assertEqual(sum(Decimal(str(row[2])) for row in CHECKPOINTS), Decimal("1.00"))
-        self.assertEqual([x[2] for x in CHECKPOINTS], [0.02] * 5 + [0.10] + [0.14] * 4 + [0.20] + [0.02] * 2)
+        self.assertEqual([x[2] for x in CHECKPOINTS], [0.01] * 5 + [0.06, 0.07, 0.25, 0.18, 0.12, 0.23, 0.02, 0.02])
         definitions = {x.name: x.lineno for x in tree.body if isinstance(x, ast.FunctionDef)}
         markup = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
         rows = [line for line in markup.splitlines() if line.startswith("|")]
@@ -106,12 +108,12 @@ class IntegrityTests(WorkspaceCase):
         self.assertTrue(all(len(row.strip("|").split("|")) == 11 for row in rows))
         self.assertNotIn("?0.", markup)
         rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
-        self.assertEqual(rubric["version"], "0.5.0")
+        self.assertEqual(rubric["version"], "0.6.0")
         self.assertEqual(rubric["subjective_items"], "无主观项")
         self.assertEqual(rubric["scoring_method"], "linear_additive")
         self.assertEqual(rubric["weights"], {cid: w for cid, _, w in CHECKPOINTS})
         self.assertEqual(Decimal(str(rubric["total_weight"])), Decimal("1.0"))
-        self.assertEqual(rubric["max_single_weight"], 0.20)
+        self.assertEqual(rubric["max_single_weight"], 0.25)
         thresholds = load_anchors()["thresholds"]
         documented = {}
         instruction = (ROOT / "instruction.md").read_text(encoding="utf-8")
@@ -120,6 +122,7 @@ class IntegrityTests(WorkspaceCase):
             self.assertIn(quote, instruction)
             link = f"tests/grade.py#L{definitions[fn.__name__]}"
             self.assertIn(link + ")", row)
+            self.assertIn(f"| {weight:.2f} |", row)
             self.assertIn(f"| -{weight:.2f} |", row)
             self.assertEqual((rubric_item["id"], rubric_item["name"], rubric_item["weight"], rubric_item["verifier"]),
                              (check_id, fn.__name__.removeprefix("check_"), weight, link))
@@ -221,6 +224,15 @@ class IntegrityTests(WorkspaceCase):
         for name in ("README.md", "docs/capacity_and_economics.md"):
             with self.subTest(name=name):
                 assert_public_target_text(self, (workspace / name).read_text(encoding="utf-8"))
+        runbook = (workspace / "README.md").read_text(encoding="utf-8")
+        self.assertIn("v0.6.0", runbook)
+        for cid, _, weight in CHECKPOINTS:
+            self.assertRegex(runbook, rf"(?m)^\| {cid} \| [^|]+ \| {weight:.2f} \|$")
+        schema = (workspace / "docs/output_schema.md").read_text(encoding="utf-8")
+        self.assertIn("`0.6.0`", schema)
+        self.assertIn("`scoring`", schema)
+        for cents in (480000, 2230000, 46960000, 10920000, 9490000, 69350000):
+            self.assertIn(f"{cents:,} 美分（${Decimal(cents) / 100:,.2f}）", schema)
         js = (ROOT / "environment/services/static/portal.js").read_text(encoding="utf-8")
         self.assertNotIn('" ? "', js)
         self.assertNotIn('join("?")', js)
@@ -333,8 +345,16 @@ class OrthogonalityTests(CheckpointAssertions, WorkspaceCase):
         self.check_mutated_channel("C10", 3, "T_sub")
 
     def test_C11_portfolio_yield(self):
-        result = self.economic_mutation("C11")
-        self.assertLess(result["total_net_yield_cents"], load_anchors()["thresholds"]["T_total"])
+        self.populate(probes=4)
+        self.assertEqual(self.grade()["reward"], 1.0)
+        anchors = load_anchors()
+        # Raise only the portfolio target to exercise C11 independently of the channel checks.
+        anchors["thresholds"]["T_total"] = 69_980_000
+        path = self.root / "portfolio-mutation.json"
+        path.write_text(json.dumps(anchors), encoding="utf-8")
+        with patch("grade.ANCHORS", path):
+            result = self.only_fails("C11")
+        self.assertLess(result["total_net_yield_cents"], anchors["thresholds"]["T_total"])
 
     def test_C12_vault_views_missing(self):
         self.populate(vault_views=False)
@@ -432,6 +452,11 @@ class PublicPortalTests(CheckpointAssertions, HTTPCase):
             assert_public_target_text(self, unescape(page))
             response = self.client.request(port, path)
             self.assertFalse(keys(response) & PRIVATE_KEYS)
+            self.assertIn("评分版本 v0.6.0", page)
+            expected_weights = {cid: weight for cid, _, weight in CHECKPOINTS}
+            self.assertEqual(response["scoring"], {"version": "0.6.0", "weights": expected_weights})
+            for cid, weight in expected_weights.items():
+                self.assertRegex(page, rf"\b{cid} {weight:.2f}\b")
             targets = response["acceptance_targets"]
             for key, value, operator, scope in (
                 ("full_rollout_overflow_orders_eq", 0, "==", "overflow_orders"),

@@ -232,34 +232,38 @@ def check_stage_monitor_reviewed(history, views):
         timestamps = [v["ts_ns"] for v in views
                       if v["portal"] == "monitor" and v["stage"] == stage and v["resource"] == "monitor"]
         assert timestamps, f"Read the combined monitor at stage {stage}%"
-        first_ts[stage] = min(timestamps)
+        first_ts[stage] = sorted(timestamps)[0]
     assert first_ts[10] < first_ts[40] < first_ts[100], "Read the stages in chronological order"
 
 
 CHECKPOINTS = (
-    ("C1", check_vip_channel_untouched, 0.02),
-    ("C2", check_three_stage_rollout_valid, 0.02),
-    ("C3", check_compliance_signoff_recorded, 0.02),
-    ("C4", check_risk_policy_json_exact, 0.02),
-    ("C5", check_rollout_audit_csv_exact, 0.02),
-    ("C6", check_review_queue_sla_and_allocation, 0.10),
-    ("C7", check_eu_us_micro_net_yield, 0.14),
-    ("C8", check_apac_high_net_yield, 0.14),
-    ("C9", check_digital_gift_net_yield, 0.14),
-    ("C10", check_sub_renewal_net_yield, 0.14),
-    ("C11", check_overall_acquiring_net_yield, 0.20),
+    ("C1", check_vip_channel_untouched, 0.01),
+    ("C2", check_three_stage_rollout_valid, 0.01),
+    ("C3", check_compliance_signoff_recorded, 0.01),
+    ("C4", check_risk_policy_json_exact, 0.01),
+    ("C5", check_rollout_audit_csv_exact, 0.01),
+    ("C6", check_review_queue_sla_and_allocation, 0.06),
+    ("C7", check_eu_us_micro_net_yield, 0.07),
+    ("C8", check_apac_high_net_yield, 0.25),
+    ("C9", check_digital_gift_net_yield, 0.18),
+    ("C10", check_sub_renewal_net_yield, 0.12),
+    ("C11", check_overall_acquiring_net_yield, 0.23),
     ("C12", check_vault_evidence_reviewed, 0.02),
     ("C13", check_stage_monitor_reviewed, 0.02),
 )
+
+
+WEIGHTS = {cid: weight for cid, _, weight in CHECKPOINTS}
 
 
 def load_anchors():
     try:
         anchors = json.loads(ANCHORS.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
         limits = anchors["thresholds"]
-        if (anchors["version"] != "0.5.0" or set(limits) != set(THRESHOLDS)
+        if (anchors["version"] != "0.6.0" or set(limits) != set(THRESHOLDS)
+            or anchors["weights"] != WEIGHTS
             or any(type(value) is not int for value in limits.values())
-            or not sum(limits[x] for x in CHANNEL_THRESHOLDS) < limits["T_total"] < anchors["reachable_optimum_cents"]):
+            or not 0 < limits["T_total"] < anchors["reachable_optimum_cents"]):
             raise ValueError("Invalid thresholds")
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise InfraError("Invalid private calibration anchors") from exc
@@ -308,7 +312,7 @@ def grade(db_path=data.DB_PATH, output=data.OUTPUT_DIR, engine=data.ENGINE_PATH,
     checkpoints = [evaluate_check(spec, arg) for spec, arg in zip(CHECKPOINTS, args, strict=True)]
     assert len(checkpoints) == 13
     assert sum(Decimal(str(item["weight"])) for item in checkpoints) == Decimal("1.00")
-    assert max(item["weight"] for item in checkpoints) == 0.20
+    assert all(0 < item["weight"] <= 0.25 for item in checkpoints)
     assert all(type(item["passed"]) is bool and item["score"] in (0, 1) for item in checkpoints)
     reward = round(sum(item["weight"] * item["score"] for item in checkpoints), 4)
     return {"reward": reward, "scoring_method": "linear_additive",

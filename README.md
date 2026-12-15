@@ -1,8 +1,10 @@
 # FRAUD4 cross-border rollout
 
-The v0.5.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
+The v0.6.0 rubric for `risk-ops/crossborder-fraud-rollout` measures a Black Friday fraud response on four acquiring channels. Decisions take effect over three irreversible stages. Each stage settles legitimate orders, fraud, human review, and shared queue delays in integer USD cents before the syndicate advances to its next state.
 
-The 13 historical replays expose guard interactions through differences in order counts. C6 allows up to $4,800.00 in combined review, congestion, and overflow costs. C12 checks pre-rollout vault reads. C13 checks monitor reads at all three stages. All 13 checkpoints contribute independently to the score.
+The 13 historical replays expose guard interactions through differences in order counts. C6 allows up to $4,800.00 in combined review, congestion, and overflow costs. C12 checks pre-rollout vault reads. C13 checks monitor reads at all three stages. All 13 checkpoints contribute independently to the score. The operational and evidence checks contribute 0.15 in total, and the five yield checks contribute 0.85. The two largest weights are APAC_HIGH (0.25) and portfolio yield (0.23).
+
+The Gift channel must yield at least 10,920,000 cents ($109,200.00), and the Renewal channel must yield at least 9,490,000 cents ($94,900.00). The top ten certified policies and all three strong alternatives earn full credit. The archived `qwen4-r2/run-1` replay earns 0.2200. [Calibration and margins](solution/OPTIMALITY.md#scoring-margins-and-regressions)
 
 | Path | Responsibility |
 | --- | --- |
@@ -24,12 +26,11 @@ Use the shared `risk_ops` login with `BlackFriday!2026`. Port 8081 hosts inciden
 
 ## Windows verification
 
-The commands use GCC, Python 3.12, FastAPI and Uvicorn in `.local/deps`, and installed copies of Matplotlib and Pillow.
+Use GCC in PATH and a Python environment with FastAPI, Uvicorn, Pillow, and NumPy. The test suite compiles the engine in a temporary directory.
 
 ```powershell
-$env:PYTHONPATH = '.local/deps;.local/deps-original;.'
-gcc -std=c99 -O2 -Wall -Wextra -Werror environment/engine/fraud_engine.c -o .local/fraud_engine.exe
-python -m environment.seed.generate_charts
+$testDeps = Join-Path $env:TEMP 'gpu-cluster-v072-test-python'
+if (Test-Path $testDeps) { $env:PYTHONPATH = $testDeps }
 python -m unittest discover -s tests -v
 ```
 

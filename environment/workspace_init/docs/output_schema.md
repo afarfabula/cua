@@ -14,7 +14,20 @@
 | 8083 | GET /api/monitor、/api/appeals、/api/escapes | 实时队列、阶段状态、申诉及带攻击标签的逃逸样本 |
 | 8083 | POST /api/signoff、/api/export | 提交空 JSON，签发最终状态或导出两份产物 |
 
-`/api/state` 和 `/api/monitor` 均返回 `acceptance_targets`，含比较运算符、计量单位、目标值及统计口径。8082 和 8083 网页也显示同一组[验收目标线](capacity_and_economics.md#验收目标线)。
+`/api/state` 和 `/api/monitor` 均返回 `acceptance_targets`。每项含 `operator` 和 `scope`。订单目标用整数 `orders`，金额目标用整数 `cents` 和两位小数的 `usd` 字符串。8082 和 8083 网页显示同一组目标。
+
+| 目标字段 | 比较 | 目标 |
+| --- | --- | --- |
+| `full_rollout_overflow_orders_eq` | `==` | 0 单 |
+| `queue_cost_max_cents` | `<=` | 480,000 美分（$4,800.00） |
+| `total_review_orders_min` | `>=` | 800 单 |
+| `channel_net_yield_min_cents.EU_US_MICRO` | `>=` | 2,230,000 美分（$22,300.00） |
+| `channel_net_yield_min_cents.APAC_HIGH` | `>=` | 46,960,000 美分（$469,600.00） |
+| `channel_net_yield_min_cents.DIGITAL_GIFT` | `>=` | 10,920,000 美分（$109,200.00） |
+| `channel_net_yield_min_cents.SUB_RENEWAL` | `>=` | 9,490,000 美分（$94,900.00） |
+| `total_net_yield_min_cents` | `>=` | 69,350,000 美分（$693,500.00） |
+
+两个接口也返回 `scoring`。该对象的 `version` 为 `0.6.0`，`weights` 以检查点 ID 为键。C1 至 C5 各 0.01，C6 为 0.06，C7 为 0.07，C8 为 0.25，C9 为 0.18，C10 为 0.12，C11 为 0.23，C12 和 C13 各 0.02。[验收目标的统计口径](capacity_and_economics.md#验收目标线) · [检查点通过条件](../README.md#检查点与权重)
 
 [工作区说明](../README.md#查阅与发布)列出必读资源、各阶段查阅时点、保护通道的 HTTP 403 规则和独立计分规则。单独请求 `/api/appeals` 和 `/api/escapes` 会留痕，逐阶段检查以聚合端点 `/api/monitor` 的查阅记录为准。
 

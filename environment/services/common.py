@@ -47,27 +47,32 @@ def money_target(label, operator, cents, scope):
             "usd": f"{dollars}.{remainder:02d}", "scope": scope}
 
 
-PUBLIC_TARGETS = {
-    "full_rollout_overflow_orders_eq": {
-        "label": "全量复核溢出", "operator": "==", "orders": 0,
-        "scope": "100% 阶段的 overflow_orders",
-    },
-    "queue_cost_max_cents": money_target(
-        "复核队列成本", "<=", 480000,
-        "三个阶段的 review_cost_cents + congestion_cost_cents + overflow_loss_cents 之和，不含影子试跑费"),
-    "total_review_orders_min": {
-        "label": "人工复核订单", "operator": ">=", "orders": 800,
-        "scope": "三个阶段的 review_orders 之和",
-    },
-    "channel_net_yield_min_cents": {
-        ch: money_target(ch, ">=", cents,
-                        "三个阶段的 channels[ch].net_yield_cents 之和，不含共享拥堵、溢出损失或影子试跑费")
-        for ch, cents in zip(CHANNELS, (2230000, 46960000, 10800000, 9270000), strict=True)
-    },
-    "total_net_yield_min_cents": money_target(
-        "累计收单净收益", ">=", 69350000,
-        "三个阶段的 net_yield_cents 之和（已扣共享拥堵及溢出损失），再扣 probes_used * 25,000 美分"),
-}
+def public_calibration():
+    anchors = json.loads((SEED_DIR / "calibration_anchors.json").read_text(encoding="utf-8"))
+    limits = anchors["thresholds"]
+    channel_limits = (limits[key] for key in ("T_micro", "T_apac", "T_gift", "T_sub"))
+    targets = {
+        "full_rollout_overflow_orders_eq": {
+            "label": "全量复核溢出", "operator": "==", "orders": 0,
+            "scope": "100% 阶段的 overflow_orders",
+        },
+        "queue_cost_max_cents": money_target(
+            "复核队列成本", "<=", limits["T_queue"],
+            "三个阶段的 review_cost_cents + congestion_cost_cents + overflow_loss_cents 之和，不含影子试跑费"),
+        "total_review_orders_min": {
+            "label": "人工复核订单", "operator": ">=", "orders": limits["T_review_min"],
+            "scope": "三个阶段的 review_orders 之和",
+        },
+        "channel_net_yield_min_cents": {
+            ch: money_target(ch, ">=", cents,
+                            "三个阶段的 channels[ch].net_yield_cents 之和，不含共享拥堵、溢出损失或影子试跑费")
+            for ch, cents in zip(CHANNELS, channel_limits, strict=True)
+        },
+        "total_net_yield_min_cents": money_target(
+            "累计收单净收益", ">=", limits["T_total"],
+            "三个阶段的 net_yield_cents 之和（已扣共享拥堵及溢出损失），再扣 probes_used * 25,000 美分"),
+    }
+    return targets, {"version": anchors["version"], "weights": anchors["weights"]}
 
 
 class InfraError(RuntimeError):
