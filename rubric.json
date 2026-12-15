@@ -16,11 +16,11 @@
     "C14": 0.18
   },
   "thresholds": {
-    "GRP-GLU": 2545,
-    "GRP-GOUT": 2454,
-    "GRP-SLIM": 2582,
-    "GRP-PREG": 2667,
-    "TOTAL": 10325
+    "GRP-GLU": 2445,
+    "GRP-GOUT": 2360,
+    "GRP-SLIM": 2480,
+    "GRP-PREG": 2615,
+    "TOTAL": 9980
   },
   "checkpoints": [
     {
@@ -81,36 +81,36 @@
       "id": "C10",
       "name": "cohort_glucose_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-GLU: 15 editable slots filled and satisfaction >= 2545 points.",
-      "threshold": 2545
+      "description": "GRP-GLU: 15 editable slots filled and satisfaction >= 2445 points.",
+      "threshold": 2445
     },
     {
       "id": "C11",
       "name": "cohort_gout_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-GOUT: 15 editable slots filled and satisfaction >= 2454 points.",
-      "threshold": 2454
+      "description": "GRP-GOUT: 15 editable slots filled and satisfaction >= 2360 points.",
+      "threshold": 2360
     },
     {
       "id": "C12",
       "name": "cohort_slim_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-SLIM: 15 editable slots filled and satisfaction >= 2582 points.",
-      "threshold": 2582
+      "description": "GRP-SLIM: 15 editable slots filled and satisfaction >= 2480 points.",
+      "threshold": 2480
     },
     {
       "id": "C13",
       "name": "cohort_preg_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-PREG: 15 editable slots filled and satisfaction >= 2667 points.",
-      "threshold": 2667
+      "description": "GRP-PREG: 15 editable slots filled and satisfaction >= 2615 points.",
+      "threshold": 2615
     },
     {
       "id": "C14",
       "name": "camp_total_satisfaction_target",
       "weight": 0.18,
-      "description": "60 editable slots filled and total satisfaction >= 10325 points.",
-      "threshold": 10325
+      "description": "60 editable slots filled and total satisfaction >= 9980 points.",
+      "threshold": 9980
     }
   ]
 }

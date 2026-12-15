@@ -17,10 +17,6 @@ PLANT = {"SOY_EGG", "WHOLE_GRAIN"}
 FEATURES = ("kcal", "protein_x10", "gl_x10", "fiber_x10", "sodium_mg", "warmth_index")
 UNITS = (10, 5, 5, 5, 20, 1)
 EMPTY = -100_000_000
-# Candidate feature shapes for fitting observed scores. Every coefficient is
-# estimated from the public records, with an exact reconstruction check.
-BOXES = ((1410, 1500, 900, 530, 230), (1410, 1500, 900, 535, 219),
-         (1410, 1500, 900, 530, 230), (1410, 1510, 910, 540, 231))
 GROUPS = ("GRP-GLU", "GRP-GOUT", "GRP-SLIM", "GRP-PREG")
 
 
@@ -49,8 +45,10 @@ def describe(meals, fixed, cohort):
         for field in ("kcal", "protein_x10", "gl_x10", "purine_mg", "sodium_mg")
     )
     bound = cohort["bounds"]
-    index = GROUPS.index(cohort["group_id"])
-    low, high, target_protein, target_gl, target_purine = BOXES[index]
+    targets = cohort["targets"]
+    low, high, target_protein, target_gl, target_purine = (
+        targets[key] for key in ("kcal_low", "kcal_high", "protein_min_x10", "gl_ideal_x10", "purine_ideal")
+    )
     safe = (bound["kcal_min"] <= kcal <= bound["kcal_max"]
             and bound["protein_min_x10"] <= protein <= bound["protein_max_x10"]
             and gl <= bound["gl_max_x10"] and purine <= bound["purine_max"]

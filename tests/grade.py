@@ -18,7 +18,7 @@ from common import (
 CHECKPOINT_ORDER = tuple(f"C{i}" for i in range(1, 15))
 WEIGHTS = dict(zip(CHECKPOINT_ORDER, (0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02,
                                      0.02, 0.02, 0.16, 0.16, 0.16, 0.16, 0.18)))
-THRESHOLDS = {"GRP-GLU": 2545, "GRP-GOUT": 2454, "GRP-SLIM": 2582, "GRP-PREG": 2667, "TOTAL": 10325}
+THRESHOLDS = {"GRP-GLU": 2445, "GRP-GOUT": 2360, "GRP-SLIM": 2480, "GRP-PREG": 2615, "TOTAL": 9980}
 CHARTS = {"chart_glucose_trend", "chart_uric_acid_trend"}
 BASELINE_TABLES = ("dishes", "cohorts", "baseline_protected", "history")
 

@@ -14,11 +14,11 @@
 
 | 范围 | 满意度目标（分） |
 | --- | ---: |
-| GRP-GLU | >= 2545 |
-| GRP-GOUT | >= 2454 |
-| GRP-SLIM | >= 2582 |
-| GRP-PREG | >= 2667 |
-| 全营（TOTAL） | >= 10325 |
+| GRP-GLU | >= 2445 |
+| GRP-GOUT | >= 2360 |
+| GRP-SLIM | >= 2480 |
+| GRP-PREG | >= 2615 |
+| 全营（TOTAL） | >= 9980 |
 
 - [营养、忌口、重复与满意度](nutrition-rules.md)
 - [冷链、断供与工作流 API](kitchen-supply-rules.md)

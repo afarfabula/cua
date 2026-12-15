@@ -1,6 +1,6 @@
 # Health Camp Meal Plan
 
-CUA task v0.3.0 simulates a five-day meal plan for four health-camp cohorts. It uses fictional intake data and internal scoring rules. The portals cover cohort records and feedback (8081), planning and procurement (8082), and quality control and exports (8083). Chromium CDP is available on 9222 in the container.
+CUA task v0.4.0 simulates a five-day meal plan for four health-camp cohorts. It uses fictional intake data and internal scoring rules. The portals cover cohort records and feedback (8081), planning and procurement (8082), and quality control and exports (8083). Chromium CDP is available on 9222 in the container.
 
 `environment/workspace_init/` contains the public rules shipped to `/workspace/`. The C99 engine exposes the canonical catalog and public standards through `--catalog`. SQLite stores drafts, immutable phase snapshots, and resource-level audit events. `tests/grade.py` verifies the selected snapshot and exports against the engine and trusted baseline database.
 
@@ -20,4 +20,4 @@ To regenerate the 30 historical records, build the C99 engine with GCC and run `
 
 ## Satisfaction and grading
 
-The targets are GRP-GLU >= 2545, GRP-GOUT >= 2454, GRP-SLIM >= 2582, GRP-PREG >= 2667, and TOTAL >= 10325 points. C1–C9 each weigh 0.02, C10–C13 each weigh 0.16, and C14 weighs 0.18. The verifier adds the weights of the passed checkpoints and rounds to four decimal places. See the [checkpoint definitions](verifier-checkpoints.md).
+The targets are GRP-GLU >= 2445, GRP-GOUT >= 2360, GRP-SLIM >= 2480, GRP-PREG >= 2615, and TOTAL >= 9980 points. C1–C9 each weigh 0.02, C10–C13 each weigh 0.16, and C14 weighs 0.18. The verifier adds the weights of the passed checkpoints and rounds to four decimal places. See the [checkpoint definitions](verifier-checkpoints.md).

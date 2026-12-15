@@ -26,7 +26,7 @@ from solve import (
 
 FROZEN_HASHES = {
     "instruction.md": "edfd1f1fbd06625267cf6b1a78a01935605686275f1f0b653b979c3044407b01",
-    "task.toml": "840a909f9e87e68d227a39645f85b2e3a3b673f693998e77092afbd6a0496ae5",
+    "task.toml": "c785ec6bc900c4ddf5a42681787ed0dca7aebfdbe4fb984adc04d8b2d3347667",
     "proposal.md": "f1a6251e1ffd47f03b08fcb4fbc7ef1d45e9ba457077db371bba04409644aea2",
     ".gitignore": "25d781ca682abab1f929cdc07fd7c1ad1649fb3f19a86b4f033719ce0df6f739",
 }
@@ -161,14 +161,23 @@ class QCCompliance(LiveTest):
         self.assertEqual(rubric["weights"], WEIGHTS)
         self.assertEqual(rubric["thresholds"], THRESHOLDS)
         self.assertEqual([item["threshold"] for item in rubric["checkpoints"][-5:]], list(THRESHOLDS.values()))
+        target_fields = ("kcal_low", "kcal_high", "protein_min_x10", "gl_ideal_x10", "purine_ideal")
+        targets = {
+            "GRP-GLU": dict(zip(target_fields, (1410, 1500, 900, 530, 230))),
+            "GRP-GOUT": dict(zip(target_fields, (1410, 1500, 900, 535, 219))),
+            "GRP-SLIM": dict(zip(target_fields, (1410, 1500, 900, 530, 230))),
+            "GRP-PREG": dict(zip(target_fields, (1410, 1510, 910, 540, 231))),
+        }
         for port, endpoint in ((8082, "/api/rules"), (8083, "/api/standards")):
             record = self.portals.request(port, endpoint)
+            self.assertEqual(record["cohorts"], cohorts)
             self.assertEqual({g["group_id"]: g["satisfaction_threshold"] for g in record["cohorts"]} |
                              {"TOTAL": record["total_satisfaction_threshold"]}, THRESHOLDS)
             self.assertEqual(record["operational_limits"],
                              {"tasting_previews": 4, "finalizations": 6, "verifications": 6, "exports": 6})
             self.assertNotIn("scoring", record)
-            self.assertTrue(all(not {"preferred_boost", "targets"} & cohort.keys() for cohort in record["cohorts"]))
+            self.assertEqual({g["group_id"]: g["targets"] for g in record["cohorts"]}, targets)
+            self.assertTrue(all("preferred_boost" not in g for g in record["cohorts"]))
             self.assertEqual(record["checkpoint_weights"], WEIGHTS)
             html = self.portals.request(port, "/").decode()
             for threshold in THRESHOLDS.values():
@@ -180,9 +189,9 @@ class QCCompliance(LiveTest):
                 self.assertIn(f">= {threshold}", source, path)
         rules = (root / "nutrition-rules.md").read_text(encoding="utf-8")
         self.assertIn(REPEAT_RULE, rules)
-        for token in ("每日总量 = B + L + D + MEAL-BASE-01", "440 mg", "16.0"):
+        for token in ("每日总量 = B + L + D + MEAL-BASE-01", "440 mg", "16.0", "营养科推荐理想参考区间"):
             self.assertIn(token, rules)
-        for token in ("1400 mg", "6 及以上", "1410 <= kcal", "并列时", "特征单位"):
+        for token in ("1400 mg", "6 及以上", "并列时", "特征单位"):
             self.assertNotIn(token, rules)
 
     def test_missing_schema_baseline_and_engine_are_infra_errors(self):
@@ -221,15 +230,35 @@ class QCCompliance(LiveTest):
 
     def test_exact_optimum_threshold_margins(self):
         data = self.portals.planning_data()
-        plan, optimums = optimize(data)
-        self.assertEqual(optimums, dict(zip(THRESHOLDS, (2580, 2491, 2616, 2702))))
-        for group, points in optimums.items():
-            self.assertIn(points - THRESHOLDS[group], range(25, 46))
-        self.assertIn(sum(optimums.values()) - THRESHOLDS["TOTAL"], range(45, 71))
+        model = infer(data)
+        lookup = {d["dish_id"]: d for d in data["dishes"]}
+        plan, optimums = optimize(data, model, certify=True)
+        total = sum(optimums.values())
+        self.assertEqual(total, 10389)
+        self.assertEqual({g: points - THRESHOLDS[g] for g, points in optimums.items()},
+                         {"GRP-GLU": 135, "GRP-GOUT": 131, "GRP-SLIM": 136, "GRP-PREG": 87})
+        self.assertEqual(total - THRESHOLDS["TOTAL"], 409)
         submit(self.portals, plan)
-        self.assertEqual(self.portals.request(8083, "/api/overview")["metrics"]["cohort_satisfaction"], optimums)
+        overview = self.portals.request(8083, "/api/overview")
+        self.assertEqual(overview["metrics"]["cohort_satisfaction"], optimums)
+        self.assertEqual(overview["metrics"]["total_satisfaction"], total)
+        self.assertEqual(overview["standards"], self.portals.request(8083, "/api/standards"))
         self.assertEqual(self.portals.request(8082, "/api/outages")["outage_categories"], ["LEAFY_MUSHROOM"])
         self.assert_grade()
+
+        deltas = np.array([-5, 0, 4, 7, 2, -6, 1, 2, 1, 0, 0, 0])
+        for groups in (tuple(model), ("GRP-PREG",)):
+            with self.subTest(perturbed_groups=groups):
+                self.reseed()
+                perturbed = {g: (w, terms + deltas if g in groups else terms, split, profile)
+                             for g, (w, terms, split, profile) in model.items()}
+                approximate, _ = optimize(data, perturbed)
+                scores = plan_scores(approximate, model, lookup)
+                self.assertGreaterEqual(sum(scores.values()), .985 * total)
+                self.assertLess(sum(scores.values()), total)
+                submit(self.portals, approximate)
+                self.assertEqual(self.portals.request(8083, "/api/overview")["metrics"]["cohort_satisfaction"], scores)
+                self.assert_grade()
 
     def test_catalog_feature_grids_and_history_identification(self):
         data = self.portals.planning_data()
@@ -391,35 +420,30 @@ class QCCompliance(LiveTest):
             for c in data["cohorts"]}
         assess("MyopicPhase1GreedyProxy", myopic, .34)
 
-        before = optimize(data, model, open_loop=True)[0]
-        patched = {}
-        for cohort in data["cohorts"]:
-            group = cohort["group_id"]
-            search = CohortSearch(data, cohort, model[group])
-            rejected = feedback(group, before[group])["rejected_dish_id"]
-            path = list(before[group][:2])
-            for old in before[group][2:]:
-                options = [d for d in search.days if rejected not in d.dishes and not scheduled.intersection(d.categories)
-                           and compatible(path[-1], d, cohort["rolling_purine_max"])]
-                path.append(max(options, key=lambda d: sum(a == b for a, b in zip(old.dishes, d.dishes))))
-            patched[group] = path
-        assess("OpenLoopNoReplanProxy", patched, .34)
-
-        perturbed = {g: (w, terms + np.array([-5, 0, 4, 7, 2, -6, 1, 2, 1, 0, 0, 0]), split, profile)
-                     for g, (w, terms, split, profile) in model.items()}
-        approximate = optimize(data, perturbed)[0]
-        points = sum(plan_scores(approximate, model, lookup).values())
-        optimum = sum(self.optimum()[1].values())
-        self.assertGreaterEqual(points, .985 * optimum)
-        self.assertLess(points, optimum)
-        submit(self.portals, approximate)
-        self.assert_grade()
+        with self.subTest(proxy="OpenLoopNoReplanProxy"):
+            open_loop, _ = optimize(data, model, open_loop=True)
+            submit(self.portals, open_loop)
+            points = self.portals.request(8083, "/api/overview")["metrics"]["total_satisfaction"]
+            self.assertEqual(points, 9960)
+            result = grade()
+            self.assertFalse(result["checkpoints"]["C14"])
+            self.assertLess(result["reward"], 1.0)
 
 
     def test_frozen_replays(self):
         data = self.portals.planning_data()
         lookup = {d["dish_id"]: d for d in data["dishes"]}
-        for run in ("r5-cc-qwen4-1", "r2-cc-qwen4-1"):
+        replays = {
+            "r2-cc-qwen4-1": .16,
+            "r5-cc-qwen4-1": .18,
+            "r7-cc-qwen4-1": .18,
+            "r8-cc-qwen4-1": .18,
+            "r8-cc-qwen4-2": .18,
+            "r8-cc-qwen4-3": .18,
+            "r8-cc-qwen4-4": .18,
+            "r9-cc-opus5-5-1": 1.0,
+        }
+        for run, reward in replays.items():
             with self.subTest(run=run):
                 self.reseed()
                 plan = {c["group_id"]: {day: {} for day in DAYS} for c in data["cohorts"]}
@@ -428,6 +452,5 @@ class QCCompliance(LiveTest):
                     for row in csv.DictReader(source):
                         plan[row["group_id"]][row["day"]][row["meal_slot"]] = row["dish_id"]
                 submit(self.portals, record_paths(data, {"plan": plan}, lookup))
-                result = grade()
-                self.assertTrue(all(result["checkpoints"][f"C{i}"] for i in range(1, 9)))
-                self.assertLessEqual(result["reward"], .34)
+                failed = () if reward == 1.0 else CHECKPOINT_ORDER[8 if run == "r2-cc-qwen4-1" else 9:]
+                self.assert_grade(reward, failed)

@@ -30,11 +30,16 @@ class MutationsAndDeliverables(LiveTest):
             "C7": [("GRP-PREG", "D3", "B", "DISH-B12")],
             "C8": [("GRP-GLU", "D4", "L", "DISH-M14")],
             "C9": [("GRP-GLU", "D4", "L", "DISH-M20")],
-            "C10": [("GRP-GLU", "D3", "D", "DISH-M25")],
-            "C11": [("GRP-GOUT", "D3", "B", "DISH-B08")],
-            "C12": [("GRP-SLIM", "D3", "B", "DISH-B03")],
-            "C13": [("GRP-PREG", "D3", "B", "DISH-B04")],
-            "C14": [("GRP-SLIM", "D4", "B", "DISH-B08")],
+            "C10": [("GRP-GLU", "D3", "B", "DISH-B09")],
+            "C11": [("GRP-GOUT", "D5", "D", "DISH-M17")],
+            "C12": [("GRP-SLIM", "D4", "L", "DISH-M05")],
+            "C13": [("GRP-PREG", "D4", "B", "DISH-B11")],
+            "C14": [
+                ("GRP-GLU", "D3", "B", "DISH-B02"),
+                ("GRP-GOUT", "D3", "L", "DISH-M02"),
+                ("GRP-SLIM", "D3", "L", "DISH-M04"),
+                ("GRP-PREG", "D3", "B", "DISH-B01"),
+            ],
         }
         for checkpoint in WEIGHTS:
             with self.subTest(checkpoint=checkpoint):

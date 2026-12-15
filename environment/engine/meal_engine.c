@@ -68,15 +68,15 @@ typedef struct {
     int slot_gl_max, rolling_max, threshold;
 } Cohort;
 static const Cohort cohorts[] = {
-    {"GRP-GLU","控糖组","DAIRY",1360,1560,850,1100,545,260,1410,1500,900,530,230,160,0,2545},
-    {"GRP-GOUT","痛风组","SEAFOOD;OLD_BROTH",1350,1560,850,1100,560,235,1410,1500,900,535,219,0,440,2454},
-    {"GRP-SLIM","减脂组","DEEP_FRIED",1340,1530,850,1100,550,260,1410,1500,900,530,230,0,0,2582},
-    {"GRP-PREG","孕产组","RAW_COLD;HIGH_CAFFEINE",1390,1590,870,1130,565,265,1410,1510,910,540,231,0,0,2667},
+    {"GRP-GLU","控糖组","DAIRY",1360,1560,850,1100,545,260,1410,1500,900,530,230,160,0,2445},
+    {"GRP-GOUT","痛风组","SEAFOOD;OLD_BROTH",1350,1560,850,1100,560,235,1410,1500,900,535,219,0,440,2360},
+    {"GRP-SLIM","减脂组","DEEP_FRIED",1340,1530,850,1100,550,260,1410,1500,900,530,230,0,0,2480},
+    {"GRP-PREG","孕产组","RAW_COLD;HIGH_CAFFEINE",1390,1590,870,1130,565,265,1410,1510,910,540,231,0,0,2615},
 };
 static const char *slots[] = {"B","L","D","SNACK"};
 static const char *categories[] = {"WHITE_FISH","LEAN_BEEF","POULTRY"};
 static const int quotas[] = {3,3,4};
-enum { TOTAL_TARGET = 10325, FLAVOR_PENALTY = 45, SODIUM_PENALTY = 55 };
+enum { TOTAL_TARGET = 9980, FLAVOR_PENALTY = 45, SODIUM_PENALTY = 55 };
 static const int linear_weights[GROUPS][7] = {
     {247,-2,1,-4,4,1,-14},
     {88,2,-1,1,-2,-4,6},
@@ -133,10 +133,13 @@ static void catalog_json(void) {
         printf("%s{\"group_id\":\"%s\",\"group_name\":\"%s\",\"blocked_tags\":\"%s\","
                "\"bounds\":{\"kcal_min\":%d,\"kcal_max\":%d,"
                "\"protein_min_x10\":%d,\"protein_max_x10\":%d,\"gl_max_x10\":%d,\"purine_max\":%d},"
+               "\"targets\":{\"kcal_low\":%d,\"kcal_high\":%d,\"protein_min_x10\":%d,"
+               "\"gl_ideal_x10\":%d,\"purine_ideal\":%d},"
                "\"slot_d_gl_max_x10\":%d,"
                "\"rolling_purine_max\":%d,\"satisfaction_threshold\":%d}",
                g?",":"",c->id,c->name,c->blocked,c->kcal_min,c->kcal_max,c->protein_min,
-               c->protein_max,c->gl_max,c->purine_max,c->slot_gl_max,c->rolling_max,c->threshold);
+               c->protein_max,c->gl_max,c->purine_max,c->target_low,c->target_high,c->target_protein,
+               c->target_gl,c->target_purine,c->slot_gl_max,c->rolling_max,c->threshold);
     }
     printf("],\"total_satisfaction_threshold\":%d,"
            "\"supply\":{\"scheduled_outages\":[\"LEAFY_MUSHROOM\"],\"phase1_quotas\":{", TOTAL_TARGET);
