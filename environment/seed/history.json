@@ -4,690 +4,690 @@
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M10",
+          "B": "DISH-B04",
+          "L": "DISH-M06",
           "D": "DISH-M25"
         },
         "D2": {
-          "B": "DISH-B04",
-          "L": "DISH-M08",
-          "D": "DISH-M20"
-        },
-        "D3": {
-          "B": "DISH-B04",
-          "L": "DISH-M04",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B04",
+          "B": "DISH-B02",
           "L": "DISH-M27",
           "D": "DISH-M16"
         },
+        "D3": {
+          "B": "DISH-B09",
+          "L": "DISH-M11",
+          "D": "DISH-M21"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M02",
+          "D": "DISH-M12"
+        },
         "D5": {
-          "B": "DISH-B04",
-          "L": "DISH-M10",
-          "D": "DISH-M25"
+          "B": "DISH-B11",
+          "L": "DISH-M27",
+          "D": "DISH-M23"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B07",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B03",
+          "L": "DISH-M19",
+          "D": "DISH-M28"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M08",
-          "D": "DISH-M12"
+          "B": "DISH-B09",
+          "L": "DISH-M13",
+          "D": "DISH-M25"
         },
         "D3": {
-          "B": "DISH-B02",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B03",
+          "L": "DISH-M16",
+          "D": "DISH-M05"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M06",
-          "D": "DISH-M08"
+          "B": "DISH-B10",
+          "L": "DISH-M17",
+          "D": "DISH-M12"
         },
         "D5": {
-          "B": "DISH-B02",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B10",
+          "L": "DISH-M15",
+          "D": "DISH-M05"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M10",
-          "D": "DISH-M11"
+          "B": "DISH-B09",
+          "L": "DISH-M04",
+          "D": "DISH-M19"
         },
         "D2": {
           "B": "DISH-B03",
-          "L": "DISH-M13",
-          "D": "DISH-M28"
+          "L": "DISH-M14",
+          "D": "DISH-M22"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M10",
-          "D": "DISH-M21"
+          "B": "DISH-B10",
+          "L": "DISH-M01",
+          "D": "DISH-M16"
         },
         "D4": {
           "B": "DISH-B02",
-          "L": "DISH-M13",
+          "L": "DISH-M05",
           "D": "DISH-M28"
         },
         "D5": {
-          "B": "DISH-B02",
-          "L": "DISH-M10",
-          "D": "DISH-M21"
+          "B": "DISH-B09",
+          "L": "DISH-M09",
+          "D": "DISH-M15"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
+          "B": "DISH-B10",
+          "L": "DISH-M08",
+          "D": "DISH-M02"
         },
         "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M19",
-          "D": "DISH-M28"
+          "B": "DISH-B11",
+          "L": "DISH-M11",
+          "D": "DISH-M01"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M05",
-          "D": "DISH-M22"
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M07"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M12",
-          "D": "DISH-M26"
+          "B": "DISH-B05",
+          "L": "DISH-M15",
+          "D": "DISH-M10"
         },
         "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M02",
-          "D": "DISH-M22"
+          "B": "DISH-B09",
+          "L": "DISH-M05",
+          "D": "DISH-M06"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M20",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M02",
         "preferred_boost": "ROAST_SAVORY"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M12",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "WARM_BROTH"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "ROAST_SAVORY"
+        "rejected_dish_id": "DISH-M04",
+        "preferred_boost": "COLD_SALAD"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "STEAMED_LIGHT"
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M06",
+        "preferred_boost": "KONJAC_FIBER"
       }
     },
+    "observed_total_satisfaction": 5761,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1630,
-      "GRP-GOUT": 1406,
-      "GRP-SLIM": 1777,
-      "GRP-PREG": 1712
-    },
-    "observed_total_satisfaction": 6525
+      "GRP-GLU": 1399,
+      "GRP-GOUT": 1545,
+      "GRP-SLIM": 1523,
+      "GRP-PREG": 1294
+    }
   },
   {
     "record_id": "CAMP-H02",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B04",
-          "L": "DISH-M04",
-          "D": "DISH-M05"
+          "B": "DISH-B01",
+          "L": "DISH-M25",
+          "D": "DISH-M18"
         },
         "D2": {
-          "B": "DISH-B10",
-          "L": "DISH-M22",
-          "D": "DISH-M25"
+          "B": "DISH-B07",
+          "L": "DISH-M16",
+          "D": "DISH-M23"
         },
         "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M27",
-          "D": "DISH-M16"
+          "B": "DISH-B02",
+          "L": "DISH-M14",
+          "D": "DISH-M05"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B04",
+          "L": "DISH-M08",
+          "D": "DISH-M01"
         },
         "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M07",
-          "D": "DISH-M23"
+          "B": "DISH-B04",
+          "L": "DISH-M14",
+          "D": "DISH-M28"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B08",
+          "L": "DISH-M19",
+          "D": "DISH-M25"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "B": "DISH-B01",
+          "L": "DISH-M13",
+          "D": "DISH-M16"
         },
         "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M14",
+          "D": "DISH-M17"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M11",
-          "D": "DISH-M25"
+          "B": "DISH-B08",
+          "L": "DISH-M08",
+          "D": "DISH-M27"
         },
         "D5": {
-          "B": "DISH-B06",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B03",
+          "L": "DISH-M09",
+          "D": "DISH-M03"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M04",
-          "D": "DISH-M11"
+          "B": "DISH-B11",
+          "L": "DISH-M20",
+          "D": "DISH-M02"
         },
         "D2": {
-          "B": "DISH-B02",
+          "B": "DISH-B07",
           "L": "DISH-M17",
-          "D": "DISH-M27"
+          "D": "DISH-M03"
         },
         "D3": {
           "B": "DISH-B03",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "L": "DISH-M01",
+          "D": "DISH-M10"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M01",
-          "D": "DISH-M21"
+          "B": "DISH-B05",
+          "L": "DISH-M17",
+          "D": "DISH-M23"
         },
         "D5": {
-          "B": "DISH-B03",
-          "L": "DISH-M03",
+          "B": "DISH-B05",
+          "L": "DISH-M06",
           "D": "DISH-M25"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B06",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B07",
+          "L": "DISH-M16",
+          "D": "DISH-M06"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "B": "DISH-B06",
+          "L": "DISH-M08",
+          "D": "DISH-M26"
         },
         "D3": {
-          "B": "DISH-B04",
+          "B": "DISH-B05",
+          "L": "DISH-M15",
+          "D": "DISH-M11"
+        },
+        "D4": {
+          "B": "DISH-B05",
           "L": "DISH-M02",
           "D": "DISH-M04"
         },
-        "D4": {
-          "B": "DISH-B04",
-          "L": "DISH-M10",
-          "D": "DISH-M08"
-        },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B01",
+          "L": "DISH-M09",
+          "D": "DISH-M15"
         }
       }
     },
     "feedback": {
       "GRP-GLU": {
-        "rejected_dish_id": "DISH-M25",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M06",
-        "preferred_boost": "WARM_BROTH"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "ROAST_SAVORY"
+        "rejected_dish_id": "DISH-M23",
+        "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-PREG": {
-        "rejected_dish_id": "DISH-M17",
+        "rejected_dish_id": "DISH-M06",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M25",
         "preferred_boost": "WARM_BROTH"
       }
     },
+    "observed_total_satisfaction": 5761,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1374,
-      "GRP-GOUT": 1251,
-      "GRP-SLIM": 1437,
-      "GRP-PREG": 1074
-    },
-    "observed_total_satisfaction": 5136
+      "GRP-GLU": 1464,
+      "GRP-GOUT": 1395,
+      "GRP-SLIM": 1383,
+      "GRP-PREG": 1519
+    }
   },
   {
     "record_id": "CAMP-H03",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B11",
-          "L": "DISH-M27",
-          "D": "DISH-M14"
+          "B": "DISH-B06",
+          "L": "DISH-M09",
+          "D": "DISH-M12"
         },
         "D2": {
-          "B": "DISH-B09",
-          "L": "DISH-M05",
-          "D": "DISH-M21"
+          "B": "DISH-B04",
+          "L": "DISH-M04",
+          "D": "DISH-M28"
         },
         "D3": {
-          "B": "DISH-B04",
-          "L": "DISH-M03",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M13",
+          "D": "DISH-M02"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M27",
-          "D": "DISH-M14"
+          "B": "DISH-B05",
+          "L": "DISH-M16",
+          "D": "DISH-M23"
         },
         "D5": {
-          "B": "DISH-B04",
-          "L": "DISH-M26",
-          "D": "DISH-M09"
+          "B": "DISH-B05",
+          "L": "DISH-M18",
+          "D": "DISH-M15"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M03",
-          "D": "DISH-M08"
+          "B": "DISH-B06",
+          "L": "DISH-M24",
+          "D": "DISH-M16"
         },
         "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B09",
+          "L": "DISH-M19",
+          "D": "DISH-M12"
         },
         "D3": {
-          "B": "DISH-B10",
+          "B": "DISH-B08",
           "L": "DISH-M17",
           "D": "DISH-M28"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M06",
-          "D": "DISH-M08"
+          "B": "DISH-B06",
+          "L": "DISH-M27",
+          "D": "DISH-M16"
         },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B03",
+          "L": "DISH-M06",
+          "D": "DISH-M03"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B04",
-          "L": "DISH-M07",
-          "D": "DISH-M09"
+          "B": "DISH-B07",
+          "L": "DISH-M28",
+          "D": "DISH-M17"
         },
         "D2": {
-          "B": "DISH-B08",
-          "L": "DISH-M19",
-          "D": "DISH-M28"
+          "B": "DISH-B09",
+          "L": "DISH-M18",
+          "D": "DISH-M16"
         },
         "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M02",
-          "D": "DISH-M21"
+          "B": "DISH-B02",
+          "L": "DISH-M24",
+          "D": "DISH-M15"
         },
         "D4": {
           "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M08"
+          "L": "DISH-M27",
+          "D": "DISH-M25"
         },
         "D5": {
-          "B": "DISH-B04",
-          "L": "DISH-M12",
-          "D": "DISH-M21"
+          "B": "DISH-B05",
+          "L": "DISH-M15",
+          "D": "DISH-M11"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B06",
-          "L": "DISH-M18",
-          "D": "DISH-M27"
+          "B": "DISH-B11",
+          "L": "DISH-M11",
+          "D": "DISH-M13"
         },
         "D2": {
-          "B": "DISH-B09",
+          "B": "DISH-B04",
           "L": "DISH-M16",
-          "D": "DISH-M28"
+          "D": "DISH-M05"
         },
         "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B04",
+          "L": "DISH-M06",
+          "D": "DISH-M02"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M03",
+          "D": "DISH-M15"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M24"
         }
       }
     },
     "feedback": {
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M11",
+        "preferred_boost": "WARM_BROTH"
+      },
       "GRP-GLU": {
-        "rejected_dish_id": "DISH-M21",
+        "rejected_dish_id": "DISH-M12",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M27",
+        "rejected_dish_id": "DISH-M12",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M09",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M27",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M17",
+        "preferred_boost": "SPICY_TANGY"
       }
     },
+    "observed_total_satisfaction": 6246,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1527,
-      "GRP-GOUT": 1314,
-      "GRP-SLIM": 1594,
-      "GRP-PREG": 1257
-    },
-    "observed_total_satisfaction": 5692
+      "GRP-GLU": 1389,
+      "GRP-GOUT": 1443,
+      "GRP-SLIM": 1612,
+      "GRP-PREG": 1802
+    }
   },
   {
     "record_id": "CAMP-H04",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B04",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B07",
+          "L": "DISH-M26",
+          "D": "DISH-M01"
         },
         "D2": {
-          "B": "DISH-B10",
+          "B": "DISH-B04",
           "L": "DISH-M27",
-          "D": "DISH-M14"
+          "D": "DISH-M03"
         },
         "D3": {
-          "B": "DISH-B02",
-          "L": "DISH-M06",
-          "D": "DISH-M21"
+          "B": "DISH-B10",
+          "L": "DISH-M05",
+          "D": "DISH-M11"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M08"
+          "B": "DISH-B10",
+          "L": "DISH-M12",
+          "D": "DISH-M22"
         },
         "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M05",
-          "D": "DISH-M25"
+          "B": "DISH-B10",
+          "L": "DISH-M06",
+          "D": "DISH-M11"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M03",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M28",
+          "D": "DISH-M13"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B01",
+          "L": "DISH-M27",
+          "D": "DISH-M16"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M08",
-          "D": "DISH-M12"
+          "B": "DISH-B08",
+          "L": "DISH-M25",
+          "D": "DISH-M17"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B09",
+          "L": "DISH-M03",
+          "D": "DISH-M15"
         },
         "D5": {
           "B": "DISH-B03",
-          "L": "DISH-M06",
-          "D": "DISH-M24"
+          "L": "DISH-M18",
+          "D": "DISH-M25"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M07",
-          "D": "DISH-M11"
+          "B": "DISH-B11",
+          "L": "DISH-M28",
+          "D": "DISH-M22"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M01",
-          "D": "DISH-M08"
+          "B": "DISH-B01",
+          "L": "DISH-M17",
+          "D": "DISH-M14"
         },
         "D3": {
           "B": "DISH-B04",
-          "L": "DISH-M10",
-          "D": "DISH-M12"
+          "L": "DISH-M09",
+          "D": "DISH-M27"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M06",
-          "D": "DISH-M21"
+          "B": "DISH-B11",
+          "L": "DISH-M03",
+          "D": "DISH-M10"
         },
         "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M09",
+          "D": "DISH-M15"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M09",
-          "D": "DISH-M11"
+          "B": "DISH-B06",
+          "L": "DISH-M06",
+          "D": "DISH-M03"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M18",
+          "B": "DISH-B09",
+          "L": "DISH-M20",
           "D": "DISH-M27"
         },
         "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M03"
         },
         "D4": {
-          "B": "DISH-B06",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B11",
+          "L": "DISH-M09",
+          "D": "DISH-M11"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B01",
+          "L": "DISH-M15",
+          "D": "DISH-M02"
         }
       }
     },
     "feedback": {
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
       "GRP-GLU": {
+        "rejected_dish_id": "DISH-M26",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-SLIM": {
         "rejected_dish_id": "DISH-M17",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M25",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M27",
+        "preferred_boost": "WARM_BROTH"
       }
     },
+    "observed_total_satisfaction": 4790,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1415,
-      "GRP-GOUT": 1415,
-      "GRP-SLIM": 1505,
-      "GRP-PREG": 1426
-    },
-    "observed_total_satisfaction": 5761
+      "GRP-GLU": 756,
+      "GRP-GOUT": 1338,
+      "GRP-SLIM": 1399,
+      "GRP-PREG": 1297
+    }
   },
   {
     "record_id": "CAMP-H05",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B04",
-          "L": "DISH-M08",
-          "D": "DISH-M20"
+          "B": "DISH-B07",
+          "L": "DISH-M09",
+          "D": "DISH-M07"
         },
         "D2": {
-          "B": "DISH-B04",
-          "L": "DISH-M01",
-          "D": "DISH-M12"
+          "B": "DISH-B10",
+          "L": "DISH-M18",
+          "D": "DISH-M21"
         },
         "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M22",
-          "D": "DISH-M25"
+          "B": "DISH-B06",
+          "L": "DISH-M25",
+          "D": "DISH-M06"
         },
         "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M03",
-          "D": "DISH-M10"
+          "B": "DISH-B02",
+          "L": "DISH-M14",
+          "D": "DISH-M13"
         },
         "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M01",
-          "D": "DISH-M22"
+          "B": "DISH-B11",
+          "L": "DISH-M12",
+          "D": "DISH-M07"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B03",
-          "L": "DISH-M06",
-          "D": "DISH-M24"
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M08"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M11",
-          "D": "DISH-M19"
-        },
-        "D3": {
-          "B": "DISH-B02",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M14",
+          "B": "DISH-B07",
+          "L": "DISH-M09",
           "D": "DISH-M28"
         },
-        "D5": {
-          "B": "DISH-B08",
+        "D3": {
+          "B": "DISH-B10",
           "L": "DISH-M12",
-          "D": "DISH-M25"
+          "D": "DISH-M13"
+        },
+        "D4": {
+          "B": "DISH-B08",
+          "L": "DISH-M24",
+          "D": "DISH-M03"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M09",
+          "D": "DISH-M27"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B11",
-          "L": "DISH-M13",
-          "D": "DISH-M28"
+          "B": "DISH-B03",
+          "L": "DISH-M28",
+          "D": "DISH-M17"
         },
         "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B09",
+          "L": "DISH-M03",
+          "D": "DISH-M15"
         },
         "D3": {
           "B": "DISH-B04",
-          "L": "DISH-M13",
-          "D": "DISH-M28"
+          "L": "DISH-M24",
+          "D": "DISH-M27"
         },
         "D4": {
-          "B": "DISH-B05",
-          "L": "DISH-M10",
-          "D": "DISH-M23"
+          "B": "DISH-B09",
+          "L": "DISH-M07",
+          "D": "DISH-M02"
         },
         "D5": {
-          "B": "DISH-B03",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "B": "DISH-B09",
+          "L": "DISH-M25",
+          "D": "DISH-M09"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
+          "B": "DISH-B01",
+          "L": "DISH-M10",
+          "D": "DISH-M19"
         },
         "D2": {
-          "B": "DISH-B10",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "B": "DISH-B06",
+          "L": "DISH-M20",
+          "D": "DISH-M11"
         },
         "D3": {
-          "B": "DISH-B02",
-          "L": "DISH-M03",
-          "D": "DISH-M26"
+          "B": "DISH-B04",
+          "L": "DISH-M05",
+          "D": "DISH-M01"
         },
         "D4": {
-          "B": "DISH-B06",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B11",
+          "L": "DISH-M06",
+          "D": "DISH-M07"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B06",
+          "L": "DISH-M03",
+          "D": "DISH-M12"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M20",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M11",
         "preferred_boost": "ROAST_SAVORY"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M21",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M27",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "SPICY_TANGY"
       }
     },
+    "observed_total_satisfaction": 6003,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1382,
-      "GRP-GOUT": 1210,
+      "GRP-GLU": 1523,
+      "GRP-GOUT": 1457,
       "GRP-SLIM": 1551,
-      "GRP-PREG": 1374
-    },
-    "observed_total_satisfaction": 5517
+      "GRP-PREG": 1472
+    }
   },
   {
     "record_id": "CAMP-H06",
@@ -695,13 +695,289 @@
       "GRP-GLU": {
         "D1": {
           "B": "DISH-B01",
-          "L": "DISH-M07",
-          "D": "DISH-M21"
+          "L": "DISH-M17",
+          "D": "DISH-M12"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M11",
+          "D": "DISH-M20"
+        },
+        "D3": {
+          "B": "DISH-B02",
+          "L": "DISH-M02",
+          "D": "DISH-M10"
+        },
+        "D4": {
+          "B": "DISH-B04",
+          "L": "DISH-M27",
+          "D": "DISH-M13"
+        },
+        "D5": {
+          "B": "DISH-B09",
+          "L": "DISH-M03",
+          "D": "DISH-M01"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B03",
+          "L": "DISH-M18",
+          "D": "DISH-M25"
         },
         "D2": {
           "B": "DISH-B05",
+          "L": "DISH-M16",
+          "D": "DISH-M12"
+        },
+        "D3": {
+          "B": "DISH-B11",
+          "L": "DISH-M15",
+          "D": "DISH-M09"
+        },
+        "D4": {
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M03"
+        },
+        "D5": {
+          "B": "DISH-B03",
+          "L": "DISH-M02",
+          "D": "DISH-M28"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B11",
+          "L": "DISH-M04",
+          "D": "DISH-M25"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M07",
+          "D": "DISH-M19"
+        },
+        "D3": {
+          "B": "DISH-B04",
+          "L": "DISH-M13",
+          "D": "DISH-M14"
+        },
+        "D4": {
+          "B": "DISH-B04",
           "L": "DISH-M03",
+          "D": "DISH-M04"
+        },
+        "D5": {
+          "B": "DISH-B02",
+          "L": "DISH-M28",
+          "D": "DISH-M12"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B07",
+          "L": "DISH-M08",
+          "D": "DISH-M18"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M07",
+          "D": "DISH-M20"
+        },
+        "D3": {
+          "B": "DISH-B09",
+          "L": "DISH-M01",
+          "D": "DISH-M15"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M07",
+          "D": "DISH-M28"
+        },
+        "D5": {
+          "B": "DISH-B04",
+          "L": "DISH-M27",
+          "D": "DISH-M05"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M11",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "WARM_BROTH"
+      }
+    },
+    "observed_total_satisfaction": 6031,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1468,
+      "GRP-GOUT": 1510,
+      "GRP-SLIM": 1618,
+      "GRP-PREG": 1435
+    }
+  },
+  {
+    "record_id": "CAMP-H07",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B09",
+          "L": "DISH-M09",
+          "D": "DISH-M15"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M13"
+        },
+        "D3": {
+          "B": "DISH-B02",
+          "L": "DISH-M10",
+          "D": "DISH-M23"
+        },
+        "D4": {
+          "B": "DISH-B01",
+          "L": "DISH-M13",
+          "D": "DISH-M18"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M06",
           "D": "DISH-M11"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B06",
+          "L": "DISH-M14",
+          "D": "DISH-M27"
+        },
+        "D2": {
+          "B": "DISH-B03",
+          "L": "DISH-M09",
+          "D": "DISH-M16"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M08",
+          "D": "DISH-M14"
+        },
+        "D4": {
+          "B": "DISH-B08",
+          "L": "DISH-M27",
+          "D": "DISH-M15"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M05",
+          "D": "DISH-M25"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B01",
+          "L": "DISH-M15",
+          "D": "DISH-M20"
+        },
+        "D2": {
+          "B": "DISH-B11",
+          "L": "DISH-M06",
+          "D": "DISH-M23"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M01"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M25",
+          "D": "DISH-M21"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M23",
+          "D": "DISH-M24"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B07",
+          "L": "DISH-M01",
+          "D": "DISH-M05"
+        },
+        "D2": {
+          "B": "DISH-B04",
+          "L": "DISH-M07",
+          "D": "DISH-M20"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M28",
+          "D": "DISH-M11"
+        },
+        "D4": {
+          "B": "DISH-B04",
+          "L": "DISH-M04",
+          "D": "DISH-M03"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M15",
+          "D": "DISH-M22"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M09",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "KONJAC_FIBER"
+      }
+    },
+    "observed_total_satisfaction": 4789,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1164,
+      "GRP-GOUT": 1240,
+      "GRP-SLIM": 872,
+      "GRP-PREG": 1513
+    }
+  },
+  {
+    "record_id": "CAMP-H08",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B06",
+          "L": "DISH-M12",
+          "D": "DISH-M16"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M27",
+          "D": "DISH-M13"
         },
         "D3": {
           "B": "DISH-B08",
@@ -709,1241 +985,827 @@
           "D": "DISH-M07"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M27",
-          "D": "DISH-M13"
-        },
-        "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M23",
-          "D": "DISH-M25"
-        }
-      },
-      "GRP-GOUT": {
-        "D1": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
-        },
-        "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M19",
-          "D": "DISH-M28"
-        },
-        "D3": {
-          "B": "DISH-B03",
-          "L": "DISH-M09",
-          "D": "DISH-M24"
-        },
-        "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M25"
-        },
-        "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
-        }
-      },
-      "GRP-SLIM": {
-        "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M20",
-          "D": "DISH-M27"
-        },
-        "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M07",
-          "D": "DISH-M11"
-        },
-        "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
-        },
-        "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
-        },
-        "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M02",
-          "D": "DISH-M21"
-        }
-      },
-      "GRP-PREG": {
-        "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
-        },
-        "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M19",
-          "D": "DISH-M22"
-        },
-        "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
-        },
-        "D4": {
-          "B": "DISH-B06",
-          "L": "DISH-M09",
-          "D": "DISH-M26"
-        },
-        "D5": {
           "B": "DISH-B02",
-          "L": "DISH-M05",
+          "L": "DISH-M06",
           "D": "DISH-M23"
-        }
-      }
-    },
-    "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M21",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M27",
-        "preferred_boost": "STEAMED_LIGHT"
-      }
-    },
-    "observed_cohort_satisfaction": {
-      "GRP-GLU": 1554,
-      "GRP-GOUT": 1273,
-      "GRP-SLIM": 1491,
-      "GRP-PREG": 1571
-    },
-    "observed_total_satisfaction": 5889
-  },
-  {
-    "record_id": "CAMP-H07",
-    "plan": {
-      "GRP-GLU": {
-        "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M09",
-          "D": "DISH-M11"
         },
-        "D2": {
-          "B": "DISH-B09",
-          "L": "DISH-M23",
-          "D": "DISH-M25"
-        },
-        "D3": {
+        "D5": {
           "B": "DISH-B02",
-          "L": "DISH-M05",
-          "D": "DISH-M22"
-        },
-        "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M27",
-          "D": "DISH-M17"
-        },
-        "D5": {
-          "B": "DISH-B06",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "L": "DISH-M26",
+          "D": "DISH-M15"
         }
       },
       "GRP-GOUT": {
-        "D1": {
-          "B": "DISH-B08",
-          "L": "DISH-M19",
-          "D": "DISH-M25"
-        },
-        "D2": {
-          "B": "DISH-B03",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
-        },
-        "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
-        },
-        "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M08",
-          "D": "DISH-M25"
-        },
-        "D5": {
-          "B": "DISH-B06",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
-        }
-      },
-      "GRP-SLIM": {
         "D1": {
           "B": "DISH-B07",
-          "L": "DISH-M13",
-          "D": "DISH-M28"
-        },
-        "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
-        },
-        "D3": {
-          "B": "DISH-B05",
           "L": "DISH-M03",
-          "D": "DISH-M21"
-        },
-        "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
-        },
-        "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M06",
-          "D": "DISH-M21"
-        }
-      },
-      "GRP-PREG": {
-        "D1": {
-          "B": "DISH-B11",
-          "L": "DISH-M20",
-          "D": "DISH-M27"
+          "D": "DISH-M20"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M01",
-          "D": "DISH-M26"
+          "B": "DISH-B09",
+          "L": "DISH-M15",
+          "D": "DISH-M02"
         },
         "D3": {
           "B": "DISH-B06",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
-        },
-        "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M03",
+          "L": "DISH-M28",
           "D": "DISH-M11"
         },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M14",
+          "D": "DISH-M25"
+        },
         "D5": {
-          "B": "DISH-B10",
+          "B": "DISH-B09",
+          "L": "DISH-M11",
+          "D": "DISH-M15"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B08",
+          "L": "DISH-M24",
+          "D": "DISH-M21"
+        },
+        "D2": {
+          "B": "DISH-B04",
+          "L": "DISH-M25",
+          "D": "DISH-M16"
+        },
+        "D3": {
+          "B": "DISH-B11",
+          "L": "DISH-M09",
+          "D": "DISH-M15"
+        },
+        "D4": {
+          "B": "DISH-B11",
           "L": "DISH-M05",
           "D": "DISH-M23"
-        }
-      }
-    },
-    "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M23",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "WARM_BROTH"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M27",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "STEAMED_LIGHT"
-      }
-    },
-    "observed_cohort_satisfaction": {
-      "GRP-GLU": 1231,
-      "GRP-GOUT": 1253,
-      "GRP-SLIM": 1447,
-      "GRP-PREG": 1394
-    },
-    "observed_total_satisfaction": 5325
-  },
-  {
-    "record_id": "CAMP-H08",
-    "plan": {
-      "GRP-GLU": {
-        "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M10",
-          "D": "DISH-M21"
-        },
-        "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
-        },
-        "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M07",
-          "D": "DISH-M23"
-        },
-        "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M10",
-          "D": "DISH-M22"
         },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M27",
-          "D": "DISH-M17"
-        }
-      },
-      "GRP-GOUT": {
-        "D1": {
-          "B": "DISH-B08",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
-        },
-        "D2": {
-          "B": "DISH-B08",
-          "L": "DISH-M20",
-          "D": "DISH-M28"
-        },
-        "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M09",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
-        },
-        "D5": {
-          "B": "DISH-B11",
+          "B": "DISH-B03",
           "L": "DISH-M15",
-          "D": "DISH-M28"
-        }
-      },
-      "GRP-SLIM": {
-        "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
-        },
-        "D2": {
-          "B": "DISH-B08",
-          "L": "DISH-M10",
-          "D": "DISH-M22"
-        },
-        "D3": {
-          "B": "DISH-B04",
-          "L": "DISH-M09",
-          "D": "DISH-M21"
-        },
-        "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M23",
-          "D": "DISH-M25"
-        },
-        "D5": {
-          "B": "DISH-B04",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "D": "DISH-M12"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B09",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
-        },
-        "D2": {
           "B": "DISH-B11",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
-        },
-        "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M23",
-          "D": "DISH-M26"
-        },
-        "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M03",
+          "L": "DISH-M19",
           "D": "DISH-M08"
         },
+        "D2": {
+          "B": "DISH-B02",
+          "L": "DISH-M16",
+          "D": "DISH-M03"
+        },
+        "D3": {
+          "B": "DISH-B04",
+          "L": "DISH-M02",
+          "D": "DISH-M10"
+        },
+        "D4": {
+          "B": "DISH-B06",
+          "L": "DISH-M11",
+          "D": "DISH-M05"
+        },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M16",
+          "D": "DISH-M10"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M21",
-        "preferred_boost": "ROAST_SAVORY"
-      },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M20",
+        "rejected_dish_id": "DISH-M02",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M17",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M21",
+        "preferred_boost": "COLD_SALAD"
       },
       "GRP-PREG": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M19",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M12",
+        "preferred_boost": "KONJAC_FIBER"
       }
     },
+    "observed_total_satisfaction": 5544,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1574,
-      "GRP-GOUT": 1187,
-      "GRP-SLIM": 1364,
-      "GRP-PREG": 1305
-    },
-    "observed_total_satisfaction": 5430
+      "GRP-GLU": 1183,
+      "GRP-GOUT": 1254,
+      "GRP-SLIM": 1515,
+      "GRP-PREG": 1592
+    }
   },
   {
     "record_id": "CAMP-H09",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B07",
-          "L": "DISH-M26",
-          "D": "DISH-M25"
+          "B": "DISH-B02",
+          "L": "DISH-M23",
+          "D": "DISH-M05"
         },
         "D2": {
-          "B": "DISH-B04",
-          "L": "DISH-M08",
-          "D": "DISH-M20"
+          "B": "DISH-B11",
+          "L": "DISH-M06",
+          "D": "DISH-M03"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M06",
-          "D": "DISH-M21"
+          "B": "DISH-B10",
+          "L": "DISH-M11",
+          "D": "DISH-M08"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M10",
-          "D": "DISH-M23"
+          "B": "DISH-B04",
+          "L": "DISH-M27",
+          "D": "DISH-M02"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M22",
-          "D": "DISH-M25"
+          "B": "DISH-B06",
+          "L": "DISH-M15",
+          "D": "DISH-M17"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B06",
+          "L": "DISH-M05",
+          "D": "DISH-M06"
         },
         "D2": {
           "B": "DISH-B06",
-          "L": "DISH-M08",
-          "D": "DISH-M20"
+          "L": "DISH-M19",
+          "D": "DISH-M03"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M05",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M08",
+          "D": "DISH-M05"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "B": "DISH-B02",
+          "L": "DISH-M28",
+          "D": "DISH-M18"
         },
         "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M11",
-          "D": "DISH-M25"
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M05"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M01",
-          "D": "DISH-M23"
+          "B": "DISH-B08",
+          "L": "DISH-M20",
+          "D": "DISH-M18"
         },
         "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B09",
+          "L": "DISH-M13",
+          "D": "DISH-M17"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M25",
+          "D": "DISH-M24"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B05",
+          "L": "DISH-M18",
+          "D": "DISH-M05"
         },
         "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M11",
-          "D": "DISH-M12"
+          "B": "DISH-B03",
+          "L": "DISH-M25",
+          "D": "DISH-M01"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
+          "B": "DISH-B06",
+          "L": "DISH-M07",
+          "D": "DISH-M04"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M18",
-          "D": "DISH-M27"
+          "B": "DISH-B11",
+          "L": "DISH-M15",
+          "D": "DISH-M17"
         },
         "D3": {
-          "B": "DISH-B04",
-          "L": "DISH-M06",
-          "D": "DISH-M26"
+          "B": "DISH-B09",
+          "L": "DISH-M02",
+          "D": "DISH-M10"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M22",
-          "D": "DISH-M24"
+          "B": "DISH-B04",
+          "L": "DISH-M13",
+          "D": "DISH-M26"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M23",
-          "D": "DISH-M26"
+          "B": "DISH-B01",
+          "L": "DISH-M01",
+          "D": "DISH-M04"
         }
       }
     },
     "feedback": {
       "GRP-GLU": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "WARM_BROTH"
-      },
-      "GRP-SLIM": {
         "rejected_dish_id": "DISH-M23",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M20",
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M06",
         "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "SPICY_TANGY"
       }
     },
+    "observed_total_satisfaction": 4920,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1454,
-      "GRP-GOUT": 1332,
-      "GRP-SLIM": 1295,
-      "GRP-PREG": 1576
-    },
-    "observed_total_satisfaction": 5657
+      "GRP-GLU": 1013,
+      "GRP-GOUT": 1272,
+      "GRP-SLIM": 1623,
+      "GRP-PREG": 1012
+    }
   },
   {
     "record_id": "CAMP-H10",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B08",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
+          "B": "DISH-B09",
+          "L": "DISH-M07",
+          "D": "DISH-M17"
         },
         "D2": {
-          "B": "DISH-B02",
-          "L": "DISH-M05",
-          "D": "DISH-M23"
+          "B": "DISH-B01",
+          "L": "DISH-M06",
+          "D": "DISH-M19"
         },
         "D3": {
           "B": "DISH-B11",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "L": "DISH-M21",
+          "D": "DISH-M12"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M02",
-          "D": "DISH-M21"
+          "B": "DISH-B05",
+          "L": "DISH-M08",
+          "D": "DISH-M15"
         },
         "D5": {
-          "B": "DISH-B06",
-          "L": "DISH-M03",
-          "D": "DISH-M08"
+          "B": "DISH-B08",
+          "L": "DISH-M02",
+          "D": "DISH-M17"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M11",
+          "B": "DISH-B09",
+          "L": "DISH-M25",
           "D": "DISH-M20"
         },
         "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M15",
+          "D": "DISH-M03"
         },
         "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M03",
-          "D": "DISH-M25"
+          "B": "DISH-B03",
+          "L": "DISH-M02",
+          "D": "DISH-M12"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M06",
+          "D": "DISH-M18"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M08"
+          "B": "DISH-B11",
+          "L": "DISH-M25",
+          "D": "DISH-M12"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B09",
+          "L": "DISH-M01",
+          "D": "DISH-M02"
         },
         "D2": {
-          "B": "DISH-B02",
-          "L": "DISH-M03",
-          "D": "DISH-M21"
+          "B": "DISH-B10",
+          "L": "DISH-M18",
+          "D": "DISH-M23"
         },
         "D3": {
-          "B": "DISH-B03",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B01",
+          "L": "DISH-M08",
+          "D": "DISH-M06"
         },
         "D4": {
-          "B": "DISH-B03",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "B": "DISH-B08",
+          "L": "DISH-M14",
+          "D": "DISH-M04"
         },
         "D5": {
           "B": "DISH-B11",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "L": "DISH-M27",
+          "D": "DISH-M03"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M04",
-          "D": "DISH-M22"
-        },
-        "D2": {
-          "B": "DISH-B06",
-          "L": "DISH-M13",
+          "B": "DISH-B04",
+          "L": "DISH-M22",
           "D": "DISH-M28"
         },
+        "D2": {
+          "B": "DISH-B11",
+          "L": "DISH-M27",
+          "D": "DISH-M19"
+        },
         "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B10",
+          "L": "DISH-M09",
+          "D": "DISH-M07"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M08",
-          "D": "DISH-M10"
+          "B": "DISH-B05",
+          "L": "DISH-M13",
+          "D": "DISH-M02"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M07",
-          "D": "DISH-M11"
+          "B": "DISH-B02",
+          "L": "DISH-M22",
+          "D": "DISH-M04"
         }
       }
     },
     "feedback": {
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
       "GRP-GLU": {
-        "rejected_dish_id": "DISH-M23",
+        "rejected_dish_id": "DISH-M06",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M21",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "ROAST_SAVORY"
       },
       "GRP-PREG": {
-        "rejected_dish_id": "DISH-M04",
-        "preferred_boost": "WARM_BROTH"
+        "rejected_dish_id": "DISH-M27",
+        "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 5555,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1342,
-      "GRP-GOUT": 1280,
-      "GRP-SLIM": 1397,
-      "GRP-PREG": 1095
-    },
-    "observed_total_satisfaction": 5114
+      "GRP-GLU": 1718,
+      "GRP-GOUT": 832,
+      "GRP-SLIM": 1359,
+      "GRP-PREG": 1646
+    }
   },
   {
     "record_id": "CAMP-H11",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B09",
-          "L": "DISH-M07",
-          "D": "DISH-M08"
+          "B": "DISH-B01",
+          "L": "DISH-M27",
+          "D": "DISH-M15"
         },
         "D2": {
-          "B": "DISH-B10",
-          "L": "DISH-M02",
-          "D": "DISH-M21"
+          "B": "DISH-B04",
+          "L": "DISH-M03",
+          "D": "DISH-M28"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M03",
-          "D": "DISH-M25"
+          "B": "DISH-B02",
+          "L": "DISH-M01",
+          "D": "DISH-M14"
         },
         "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M10",
-          "D": "DISH-M22"
+          "B": "DISH-B10",
+          "L": "DISH-M21",
+          "D": "DISH-M13"
         },
         "D5": {
           "B": "DISH-B09",
-          "L": "DISH-M01",
-          "D": "DISH-M23"
+          "L": "DISH-M23",
+          "D": "DISH-M12"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M03",
+          "B": "DISH-B09",
+          "L": "DISH-M14",
           "D": "DISH-M25"
         },
         "D2": {
           "B": "DISH-B05",
-          "L": "DISH-M20",
-          "D": "DISH-M27"
+          "L": "DISH-M16",
+          "D": "DISH-M09"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M05",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M13",
+          "B": "DISH-B03",
+          "L": "DISH-M12",
           "D": "DISH-M27"
         },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M09",
+          "D": "DISH-M24"
+        },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M11",
-          "D": "DISH-M25"
+          "B": "DISH-B03",
+          "L": "DISH-M12",
+          "D": "DISH-M02"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M10",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M13",
+          "D": "DISH-M09"
         },
         "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B05",
+          "L": "DISH-M19",
+          "D": "DISH-M21"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M06",
-          "D": "DISH-M21"
+          "B": "DISH-B09",
+          "L": "DISH-M13",
+          "D": "DISH-M09"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M10",
-          "D": "DISH-M23"
+          "B": "DISH-B01",
+          "L": "DISH-M06",
+          "D": "DISH-M05"
         },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M07",
-          "D": "DISH-M21"
+          "B": "DISH-B03",
+          "L": "DISH-M14",
+          "D": "DISH-M01"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B07",
-          "L": "DISH-M03",
+          "B": "DISH-B10",
+          "L": "DISH-M24",
           "D": "DISH-M11"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M18",
-          "D": "DISH-M27"
+          "B": "DISH-B09",
+          "L": "DISH-M08",
+          "D": "DISH-M19"
         },
         "D3": {
           "B": "DISH-B02",
-          "L": "DISH-M12",
-          "D": "DISH-M26"
+          "L": "DISH-M01",
+          "D": "DISH-M13"
         },
         "D4": {
-          "B": "DISH-B06",
-          "L": "DISH-M18",
-          "D": "DISH-M27"
+          "B": "DISH-B01",
+          "L": "DISH-M12",
+          "D": "DISH-M17"
         },
         "D5": {
           "B": "DISH-B06",
-          "L": "DISH-M09",
-          "D": "DISH-M26"
+          "L": "DISH-M01",
+          "D": "DISH-M02"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M02",
-        "preferred_boost": "ROAST_SAVORY"
-      },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M20",
-        "preferred_boost": "WARM_BROTH"
-      },
-      "GRP-SLIM": {
         "rejected_dish_id": "DISH-M25",
-        "preferred_boost": "ROAST_SAVORY"
+        "preferred_boost": "WARM_BROTH"
       },
       "GRP-PREG": {
         "rejected_dish_id": "DISH-M11",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M15",
         "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M21",
+        "preferred_boost": "COLD_SALAD"
       }
     },
+    "observed_total_satisfaction": 6160,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1490,
-      "GRP-GOUT": 1035,
-      "GRP-SLIM": 1506,
-      "GRP-PREG": 1636
-    },
-    "observed_total_satisfaction": 5667
+      "GRP-GLU": 1418,
+      "GRP-GOUT": 1447,
+      "GRP-SLIM": 1628,
+      "GRP-PREG": 1667
+    }
   },
   {
     "record_id": "CAMP-H12",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B07",
+          "L": "DISH-M23",
+          "D": "DISH-M19"
         },
         "D2": {
           "B": "DISH-B02",
-          "L": "DISH-M07",
-          "D": "DISH-M21"
-        },
-        "D3": {
-          "B": "DISH-B06",
-          "L": "DISH-M13",
-          "D": "DISH-M28"
-        },
-        "D4": {
-          "B": "DISH-B04",
-          "L": "DISH-M01",
+          "L": "DISH-M02",
           "D": "DISH-M12"
         },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M15",
+          "D": "DISH-M11"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M23",
+          "D": "DISH-M06"
+        },
         "D5": {
-          "B": "DISH-B04",
-          "L": "DISH-M06",
-          "D": "DISH-M10"
+          "B": "DISH-B09",
+          "L": "DISH-M11",
+          "D": "DISH-M12"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M24",
+          "D": "DISH-M03"
         },
         "D2": {
-          "B": "DISH-B06",
+          "B": "DISH-B09",
           "L": "DISH-M14",
-          "D": "DISH-M16"
+          "D": "DISH-M28"
         },
         "D3": {
-          "B": "DISH-B03",
+          "B": "DISH-B08",
           "L": "DISH-M11",
-          "D": "DISH-M25"
+          "D": "DISH-M06"
         },
         "D4": {
-          "B": "DISH-B05",
+          "B": "DISH-B01",
           "L": "DISH-M16",
-          "D": "DISH-M27"
+          "D": "DISH-M03"
         },
         "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M02",
-          "D": "DISH-M25"
+          "B": "DISH-B03",
+          "L": "DISH-M25",
+          "D": "DISH-M02"
         }
       },
       "GRP-SLIM": {
         "D1": {
           "B": "DISH-B04",
-          "L": "DISH-M06",
-          "D": "DISH-M24"
+          "L": "DISH-M17",
+          "D": "DISH-M07"
         },
         "D2": {
-          "B": "DISH-B03",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B08",
+          "L": "DISH-M16",
+          "D": "DISH-M12"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M05",
-          "D": "DISH-M21"
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M07"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B08",
+          "L": "DISH-M01",
+          "D": "DISH-M05"
         },
         "D5": {
-          "B": "DISH-B03",
-          "L": "DISH-M05",
+          "B": "DISH-B10",
+          "L": "DISH-M17",
           "D": "DISH-M22"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M05",
-          "D": "DISH-M23"
+          "B": "DISH-B10",
+          "L": "DISH-M09",
+          "D": "DISH-M04"
         },
         "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M19",
-          "D": "DISH-M22"
+          "B": "DISH-B07",
+          "L": "DISH-M13",
+          "D": "DISH-M15"
         },
         "D3": {
-          "B": "DISH-B04",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B10",
+          "L": "DISH-M16",
+          "D": "DISH-M23"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M05",
+          "D": "DISH-M12"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B10",
+          "L": "DISH-M23",
+          "D": "DISH-M07"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M21",
-        "preferred_boost": "ROAST_SAVORY"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M17",
-        "preferred_boost": "WARM_BROTH"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M06",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M15",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M23",
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M12",
+        "preferred_boost": "SPICY_TANGY"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M24",
         "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 5374,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1493,
-      "GRP-GOUT": 1193,
-      "GRP-SLIM": 1412,
-      "GRP-PREG": 1383
-    },
-    "observed_total_satisfaction": 5481
+      "GRP-GLU": 822,
+      "GRP-GOUT": 1257,
+      "GRP-SLIM": 1587,
+      "GRP-PREG": 1708
+    }
   },
   {
     "record_id": "CAMP-H13",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B09",
-          "L": "DISH-M01",
-          "D": "DISH-M23"
+          "B": "DISH-B07",
+          "L": "DISH-M10",
+          "D": "DISH-M17"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M20",
+          "B": "DISH-B08",
+          "L": "DISH-M25",
           "D": "DISH-M22"
         },
         "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M27",
-          "D": "DISH-M05"
+          "B": "DISH-B04",
+          "L": "DISH-M17",
+          "D": "DISH-M01"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M02",
-          "D": "DISH-M22"
+          "B": "DISH-B04",
+          "L": "DISH-M22",
+          "D": "DISH-M28"
         },
         "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M26",
-          "D": "DISH-M06"
+          "B": "DISH-B05",
+          "L": "DISH-M05",
+          "D": "DISH-M07"
         }
       },
       "GRP-GOUT": {
         "D1": {
           "B": "DISH-B02",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "L": "DISH-M17",
+          "D": "DISH-M14"
         },
         "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B06",
+          "L": "DISH-M03",
+          "D": "DISH-M05"
         },
         "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M12",
-          "D": "DISH-M27"
+          "B": "DISH-B08",
+          "L": "DISH-M16",
+          "D": "DISH-M28"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M03",
-          "D": "DISH-M24"
+          "B": "DISH-B11",
+          "L": "DISH-M02",
+          "D": "DISH-M05"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M02",
-          "D": "DISH-M28"
+          "B": "DISH-B11",
+          "L": "DISH-M25",
+          "D": "DISH-M15"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M20",
-          "D": "DISH-M23"
+          "B": "DISH-B03",
+          "L": "DISH-M11",
+          "D": "DISH-M24"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M07",
-          "D": "DISH-M11"
+          "B": "DISH-B09",
+          "L": "DISH-M19",
+          "D": "DISH-M17"
         },
         "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M22",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M01",
+          "D": "DISH-M21"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M06",
-          "D": "DISH-M08"
+          "B": "DISH-B02",
+          "L": "DISH-M15",
+          "D": "DISH-M17"
         },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M11",
-          "D": "DISH-M28"
+          "B": "DISH-B02",
+          "L": "DISH-M02",
+          "D": "DISH-M27"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B06",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B01",
+          "L": "DISH-M15",
+          "D": "DISH-M22"
         },
         "D2": {
-          "B": "DISH-B06",
+          "B": "DISH-B02",
           "L": "DISH-M07",
-          "D": "DISH-M27"
+          "D": "DISH-M04"
         },
         "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M04",
-          "D": "DISH-M08"
+          "B": "DISH-B02",
+          "L": "DISH-M24",
+          "D": "DISH-M06"
         },
         "D4": {
           "B": "DISH-B09",
-          "L": "DISH-M10",
+          "L": "DISH-M03",
           "D": "DISH-M11"
         },
         "D5": {
           "B": "DISH-B09",
-          "L": "DISH-M15",
-          "D": "DISH-M26"
+          "L": "DISH-M23",
+          "D": "DISH-M05"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M23",
-        "preferred_boost": "STEAMED_LIGHT"
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "ROAST_SAVORY"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M06",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M17",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "ROAST_SAVORY"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M23",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M27",
-        "preferred_boost": "WARM_BROTH"
+        "rejected_dish_id": "DISH-M11",
+        "preferred_boost": "COLD_SALAD"
       }
     },
+    "observed_total_satisfaction": 6072,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1135,
-      "GRP-GOUT": 1313,
-      "GRP-SLIM": 1233,
-      "GRP-PREG": 1123
-    },
-    "observed_total_satisfaction": 4804
+      "GRP-GLU": 1647,
+      "GRP-GOUT": 1413,
+      "GRP-SLIM": 1547,
+      "GRP-PREG": 1465
+    }
   },
   {
     "record_id": "CAMP-H14",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
-        },
-        "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M10",
-          "D": "DISH-M28"
-        },
-        "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M22"
-        },
-        "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M26",
-          "D": "DISH-M25"
-        },
-        "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
-        }
-      },
-      "GRP-GOUT": {
-        "D1": {
-          "B": "DISH-B08",
-          "L": "DISH-M11",
-          "D": "DISH-M12"
-        },
-        "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M03",
-          "D": "DISH-M27"
-        },
-        "D3": {
-          "B": "DISH-B11",
-          "L": "DISH-M12",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B05",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
-        },
-        "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M12",
-          "D": "DISH-M25"
-        }
-      },
-      "GRP-SLIM": {
-        "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M21",
-          "D": "DISH-M27"
-        },
-        "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M01",
-          "D": "DISH-M24"
-        },
-        "D3": {
-          "B": "DISH-B10",
+          "B": "DISH-B06",
           "L": "DISH-M09",
-          "D": "DISH-M11"
-        },
-        "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M23",
-          "D": "DISH-M27"
-        },
-        "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
-        }
-      },
-      "GRP-PREG": {
-        "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "D": "DISH-M05"
         },
         "D2": {
-          "B": "DISH-B10",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
-        },
-        "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M23",
-          "D": "DISH-M26"
-        },
-        "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M08",
-          "D": "DISH-M28"
-        },
-        "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M23",
-          "D": "DISH-M26"
-        }
-      }
-    },
-    "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M21",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M17",
-        "preferred_boost": "STEAMED_LIGHT"
-      }
-    },
-    "observed_cohort_satisfaction": {
-      "GRP-GLU": 1262,
-      "GRP-GOUT": 1137,
-      "GRP-SLIM": 1187,
-      "GRP-PREG": 1291
-    },
-    "observed_total_satisfaction": 4877
-  },
-  {
-    "record_id": "CAMP-H15",
-    "plan": {
-      "GRP-GLU": {
-        "D1": {
           "B": "DISH-B01",
-          "L": "DISH-M19",
-          "D": "DISH-M22"
-        },
-        "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "L": "DISH-M04",
+          "D": "DISH-M20"
         },
         "D3": {
           "B": "DISH-B06",
@@ -1951,123 +1813,261 @@
           "D": "DISH-M28"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M05",
-          "D": "DISH-M22"
+          "B": "DISH-B01",
+          "L": "DISH-M04",
+          "D": "DISH-M21"
         },
         "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M08",
-          "D": "DISH-M12"
+          "B": "DISH-B11",
+          "L": "DISH-M09",
+          "D": "DISH-M15"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M06",
-          "D": "DISH-M08"
+          "B": "DISH-B03",
+          "L": "DISH-M09",
+          "D": "DISH-M28"
         },
         "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M20",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M13",
+          "D": "DISH-M19"
         },
         "D3": {
           "B": "DISH-B02",
-          "L": "DISH-M11",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
-        },
-        "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
-        }
-      },
-      "GRP-SLIM": {
-        "D1": {
-          "B": "DISH-B02",
-          "L": "DISH-M01",
-          "D": "DISH-M21"
-        },
-        "D2": {
-          "B": "DISH-B01",
           "L": "DISH-M14",
-          "D": "DISH-M28"
-        },
-        "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M04",
-          "D": "DISH-M23"
+          "D": "DISH-M02"
         },
         "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M10",
+          "B": "DISH-B06",
+          "L": "DISH-M16",
           "D": "DISH-M12"
         },
         "D5": {
           "B": "DISH-B08",
-          "L": "DISH-M18",
-          "D": "DISH-M27"
+          "L": "DISH-M17",
+          "D": "DISH-M24"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B10",
+          "L": "DISH-M08",
+          "D": "DISH-M18"
+        },
+        "D2": {
+          "B": "DISH-B10",
+          "L": "DISH-M04",
+          "D": "DISH-M19"
+        },
+        "D3": {
+          "B": "DISH-B04",
+          "L": "DISH-M05",
+          "D": "DISH-M28"
+        },
+        "D4": {
+          "B": "DISH-B08",
+          "L": "DISH-M09",
+          "D": "DISH-M10"
+        },
+        "D5": {
+          "B": "DISH-B09",
+          "L": "DISH-M23",
+          "D": "DISH-M25"
         }
       },
       "GRP-PREG": {
         "D1": {
           "B": "DISH-B02",
-          "L": "DISH-M07",
-          "D": "DISH-M11"
+          "L": "DISH-M06",
+          "D": "DISH-M04"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M20",
-          "D": "DISH-M28"
+          "B": "DISH-B05",
+          "L": "DISH-M18",
+          "D": "DISH-M20"
         },
         "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M23",
-          "D": "DISH-M26"
+          "B": "DISH-B02",
+          "L": "DISH-M10",
+          "D": "DISH-M07"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B06",
+          "L": "DISH-M01",
+          "D": "DISH-M18"
         },
         "D5": {
           "B": "DISH-B05",
-          "L": "DISH-M23",
-          "D": "DISH-M24"
+          "L": "DISH-M28",
+          "D": "DISH-M07"
         }
       }
     },
     "feedback": {
       "GRP-GLU": {
-        "rejected_dish_id": "DISH-M06",
+        "rejected_dish_id": "DISH-M20",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-GOUT": {
+      "GRP-PREG": {
         "rejected_dish_id": "DISH-M20",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M21",
-        "preferred_boost": "ROAST_SAVORY"
+        "rejected_dish_id": "DISH-M04",
+        "preferred_boost": "COLD_SALAD"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M11",
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M09",
         "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 5424,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1203,
-      "GRP-GOUT": 1255,
-      "GRP-SLIM": 1421,
-      "GRP-PREG": 1338
+      "GRP-GLU": 1244,
+      "GRP-GOUT": 1443,
+      "GRP-SLIM": 1347,
+      "GRP-PREG": 1390
+    }
+  },
+  {
+    "record_id": "CAMP-H15",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B02",
+          "L": "DISH-M04",
+          "D": "DISH-M21"
+        },
+        "D2": {
+          "B": "DISH-B09",
+          "L": "DISH-M07",
+          "D": "DISH-M18"
+        },
+        "D3": {
+          "B": "DISH-B05",
+          "L": "DISH-M09",
+          "D": "DISH-M14"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M22",
+          "D": "DISH-M28"
+        },
+        "D5": {
+          "B": "DISH-B04",
+          "L": "DISH-M01",
+          "D": "DISH-M13"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B08",
+          "L": "DISH-M15",
+          "D": "DISH-M27"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M12",
+          "D": "DISH-M17"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M24"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M06",
+          "D": "DISH-M05"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M25",
+          "D": "DISH-M27"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B08",
+          "L": "DISH-M20",
+          "D": "DISH-M08"
+        },
+        "D2": {
+          "B": "DISH-B03",
+          "L": "DISH-M11",
+          "D": "DISH-M16"
+        },
+        "D3": {
+          "B": "DISH-B09",
+          "L": "DISH-M09",
+          "D": "DISH-M22"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M28",
+          "D": "DISH-M16"
+        },
+        "D5": {
+          "B": "DISH-B11",
+          "L": "DISH-M17",
+          "D": "DISH-M21"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B11",
+          "L": "DISH-M20",
+          "D": "DISH-M06"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M19",
+          "D": "DISH-M13"
+        },
+        "D3": {
+          "B": "DISH-B01",
+          "L": "DISH-M06",
+          "D": "DISH-M18"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M26",
+          "D": "DISH-M23"
+        },
+        "D5": {
+          "B": "DISH-B02",
+          "L": "DISH-M06",
+          "D": "DISH-M11"
+        }
+      }
     },
-    "observed_total_satisfaction": 5217
+    "feedback": {
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M21",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M11",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "STEAMED_LIGHT"
+      }
+    },
+    "observed_total_satisfaction": 6004,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1701,
+      "GRP-GOUT": 1115,
+      "GRP-SLIM": 1602,
+      "GRP-PREG": 1586
+    }
   },
   {
     "record_id": "CAMP-H16",
@@ -2075,799 +2075,1765 @@
       "GRP-GLU": {
         "D1": {
           "B": "DISH-B10",
-          "L": "DISH-M10",
-          "D": "DISH-M11"
+          "L": "DISH-M12",
+          "D": "DISH-M07"
         },
         "D2": {
-          "B": "DISH-B10",
-          "L": "DISH-M19",
-          "D": "DISH-M23"
+          "B": "DISH-B05",
+          "L": "DISH-M27",
+          "D": "DISH-M17"
         },
         "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M27",
-          "D": "DISH-M16"
+          "B": "DISH-B08",
+          "L": "DISH-M11",
+          "D": "DISH-M03"
         },
         "D4": {
           "B": "DISH-B02",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
+          "L": "DISH-M23",
+          "D": "DISH-M18"
         },
         "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M26",
-          "D": "DISH-M06"
+          "B": "DISH-B09",
+          "L": "DISH-M21",
+          "D": "DISH-M07"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B06",
-          "L": "DISH-M14",
-          "D": "DISH-M20"
+          "B": "DISH-B05",
+          "L": "DISH-M02",
+          "D": "DISH-M17"
         },
         "D2": {
-          "B": "DISH-B02",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
+          "B": "DISH-B03",
+          "L": "DISH-M18",
+          "D": "DISH-M27"
         },
         "D3": {
-          "B": "DISH-B02",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M24",
+          "D": "DISH-M14"
         },
         "D4": {
-          "B": "DISH-B05",
-          "L": "DISH-M03",
-          "D": "DISH-M24"
+          "B": "DISH-B02",
+          "L": "DISH-M13",
+          "D": "DISH-M08"
         },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "B": "DISH-B03",
+          "L": "DISH-M15",
+          "D": "DISH-M06"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B03",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
+          "B": "DISH-B05",
+          "L": "DISH-M24",
+          "D": "DISH-M18"
         },
         "D2": {
-          "B": "DISH-B03",
-          "L": "DISH-M13",
-          "D": "DISH-M28"
+          "B": "DISH-B09",
+          "L": "DISH-M22",
+          "D": "DISH-M20"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
+          "B": "DISH-B02",
+          "L": "DISH-M05",
+          "D": "DISH-M12"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B11",
+          "L": "DISH-M07",
+          "D": "DISH-M03"
         },
         "D5": {
           "B": "DISH-B10",
-          "L": "DISH-M02",
-          "D": "DISH-M21"
+          "L": "DISH-M22",
+          "D": "DISH-M15"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M06",
-          "D": "DISH-M26"
+          "B": "DISH-B02",
+          "L": "DISH-M09",
+          "D": "DISH-M02"
         },
         "D2": {
-          "B": "DISH-B02",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B04",
+          "L": "DISH-M15",
+          "D": "DISH-M18"
         },
         "D3": {
-          "B": "DISH-B04",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M07",
+          "D": "DISH-M12"
         },
         "D4": {
-          "B": "DISH-B05",
-          "L": "DISH-M03",
-          "D": "DISH-M26"
+          "B": "DISH-B01",
+          "L": "DISH-M05",
+          "D": "DISH-M16"
         },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B11",
+          "L": "DISH-M09",
+          "D": "DISH-M23"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M23",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M15",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-SLIM": {
         "rejected_dish_id": "DISH-M20",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M06",
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M12",
         "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 5793,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1108,
-      "GRP-GOUT": 1170,
-      "GRP-SLIM": 1297,
-      "GRP-PREG": 1333
-    },
-    "observed_total_satisfaction": 4908
+      "GRP-GLU": 1418,
+      "GRP-GOUT": 1425,
+      "GRP-SLIM": 1227,
+      "GRP-PREG": 1723
+    }
   },
   {
     "record_id": "CAMP-H17",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M19",
-          "D": "DISH-M22"
+          "B": "DISH-B02",
+          "L": "DISH-M22",
+          "D": "DISH-M13"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M11",
-          "D": "DISH-M21"
+          "B": "DISH-B05",
+          "L": "DISH-M17",
+          "D": "DISH-M07"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M26",
-          "D": "DISH-M09"
+          "B": "DISH-B04",
+          "L": "DISH-M14",
+          "D": "DISH-M12"
         },
         "D4": {
-          "B": "DISH-B08",
-          "L": "DISH-M05",
-          "D": "DISH-M22"
+          "B": "DISH-B04",
+          "L": "DISH-M04",
+          "D": "DISH-M28"
         },
         "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M02",
-          "D": "DISH-M03"
+          "B": "DISH-B09",
+          "L": "DISH-M12",
+          "D": "DISH-M15"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B09",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M20",
+          "D": "DISH-M03"
         },
         "D2": {
-          "B": "DISH-B02",
-          "L": "DISH-M14",
-          "D": "DISH-M16"
+          "B": "DISH-B01",
+          "L": "DISH-M18",
+          "D": "DISH-M12"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M11",
-          "D": "DISH-M25"
+          "B": "DISH-B02",
+          "L": "DISH-M25",
+          "D": "DISH-M13"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M14",
-          "D": "DISH-M17"
+          "B": "DISH-B09",
+          "L": "DISH-M16",
+          "D": "DISH-M02"
         },
         "D5": {
-          "B": "DISH-B10",
+          "B": "DISH-B09",
           "L": "DISH-M11",
-          "D": "DISH-M25"
+          "D": "DISH-M18"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B08",
-          "L": "DISH-M19",
-          "D": "DISH-M25"
+          "B": "DISH-B02",
+          "L": "DISH-M04",
+          "D": "DISH-M05"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M10",
-          "D": "DISH-M11"
+          "B": "DISH-B01",
+          "L": "DISH-M28",
+          "D": "DISH-M02"
         },
         "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M23",
-          "D": "DISH-M25"
-        },
-        "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M07",
+          "B": "DISH-B03",
+          "L": "DISH-M10",
           "D": "DISH-M09"
         },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M16",
+          "D": "DISH-M15"
+        },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B11",
+          "L": "DISH-M27",
+          "D": "DISH-M07"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B04",
-          "L": "DISH-M15",
-          "D": "DISH-M20"
+          "B": "DISH-B07",
+          "L": "DISH-M24",
+          "D": "DISH-M09"
         },
         "D2": {
-          "B": "DISH-B02",
-          "L": "DISH-M14",
-          "D": "DISH-M16"
+          "B": "DISH-B09",
+          "L": "DISH-M13",
+          "D": "DISH-M18"
         },
         "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M01",
-          "D": "DISH-M24"
+          "B": "DISH-B01",
+          "L": "DISH-M16",
+          "D": "DISH-M10"
         },
         "D4": {
           "B": "DISH-B02",
-          "L": "DISH-M07",
-          "D": "DISH-M11"
+          "L": "DISH-M04",
+          "D": "DISH-M07"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M04",
-          "D": "DISH-M26"
+          "B": "DISH-B10",
+          "L": "DISH-M06",
+          "D": "DISH-M24"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M21",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M09",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M15",
-        "preferred_boost": "WARM_BROTH"
-      },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "ROAST_SAVORY"
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M15",
-        "preferred_boost": "WARM_BROTH"
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M17",
+        "preferred_boost": "KONJAC_FIBER"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 6769,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1254,
-      "GRP-GOUT": 1148,
-      "GRP-SLIM": 1278,
-      "GRP-PREG": 1199
-    },
-    "observed_total_satisfaction": 4879
+      "GRP-GLU": 1876,
+      "GRP-GOUT": 1400,
+      "GRP-SLIM": 1596,
+      "GRP-PREG": 1897
+    }
   },
   {
     "record_id": "CAMP-H18",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M27",
-          "D": "DISH-M20"
+          "B": "DISH-B07",
+          "L": "DISH-M16",
+          "D": "DISH-M12"
         },
         "D2": {
-          "B": "DISH-B01",
-          "L": "DISH-M13",
-          "D": "DISH-M18"
+          "B": "DISH-B05",
+          "L": "DISH-M27",
+          "D": "DISH-M07"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M06",
-          "D": "DISH-M08"
+          "B": "DISH-B09",
+          "L": "DISH-M21",
+          "D": "DISH-M18"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M05",
-          "D": "DISH-M23"
+          "B": "DISH-B09",
+          "L": "DISH-M11",
+          "D": "DISH-M13"
         },
         "D5": {
           "B": "DISH-B10",
-          "L": "DISH-M02",
-          "D": "DISH-M03"
+          "L": "DISH-M04",
+          "D": "DISH-M06"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
+          "B": "DISH-B10",
+          "L": "DISH-M12",
+          "D": "DISH-M24"
         },
         "D2": {
-          "B": "DISH-B10",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B01",
+          "L": "DISH-M15",
+          "D": "DISH-M27"
         },
         "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
+          "B": "DISH-B03",
+          "L": "DISH-M13",
           "D": "DISH-M25"
         },
         "D4": {
-          "B": "DISH-B05",
-          "L": "DISH-M15",
-          "D": "DISH-M16"
+          "B": "DISH-B06",
+          "L": "DISH-M06",
+          "D": "DISH-M02"
         },
         "D5": {
           "B": "DISH-B09",
-          "L": "DISH-M08",
-          "D": "DISH-M25"
+          "L": "DISH-M12",
+          "D": "DISH-M27"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M09",
-          "D": "DISH-M11"
+          "B": "DISH-B09",
+          "L": "DISH-M14",
+          "D": "DISH-M25"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M02",
-          "D": "DISH-M22"
+          "B": "DISH-B08",
+          "L": "DISH-M07",
+          "D": "DISH-M02"
         },
         "D3": {
-          "B": "DISH-B03",
-          "L": "DISH-M05",
-          "D": "DISH-M09"
+          "B": "DISH-B04",
+          "L": "DISH-M24",
+          "D": "DISH-M04"
         },
         "D4": {
           "B": "DISH-B10",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
+          "L": "DISH-M07",
+          "D": "DISH-M08"
         },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M05",
-          "D": "DISH-M09"
+          "B": "DISH-B04",
+          "L": "DISH-M18",
+          "D": "DISH-M27"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B04",
+          "B": "DISH-B06",
           "L": "DISH-M07",
-          "D": "DISH-M09"
+          "D": "DISH-M27"
         },
         "D2": {
-          "B": "DISH-B09",
-          "L": "DISH-M15",
-          "D": "DISH-M16"
+          "B": "DISH-B07",
+          "L": "DISH-M23",
+          "D": "DISH-M03"
         },
         "D3": {
           "B": "DISH-B05",
-          "L": "DISH-M10",
-          "D": "DISH-M11"
+          "L": "DISH-M28",
+          "D": "DISH-M09"
         },
         "D4": {
-          "B": "DISH-B04",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B11",
+          "L": "DISH-M13",
+          "D": "DISH-M10"
         },
         "D5": {
-          "B": "DISH-B09",
-          "L": "DISH-M07",
-          "D": "DISH-M08"
+          "B": "DISH-B10",
+          "L": "DISH-M24",
+          "D": "DISH-M03"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M20",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M23",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
+        "rejected_dish_id": "DISH-M15",
         "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M12",
+        "preferred_boost": "KONJAC_FIBER"
       },
       "GRP-SLIM": {
         "rejected_dish_id": "DISH-M02",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M15",
-        "preferred_boost": "WARM_BROTH"
+        "preferred_boost": "COLD_SALAD"
       }
     },
+    "observed_total_satisfaction": 6677,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1078,
-      "GRP-GOUT": 1078,
-      "GRP-SLIM": 1028,
-      "GRP-PREG": 1059
-    },
-    "observed_total_satisfaction": 4243
+      "GRP-GLU": 1731,
+      "GRP-GOUT": 1460,
+      "GRP-SLIM": 1838,
+      "GRP-PREG": 1648
+    }
   },
   {
     "record_id": "CAMP-H19",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M27",
-          "D": "DISH-M14"
+          "B": "DISH-B07",
+          "L": "DISH-M11",
+          "D": "DISH-M16"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M09",
-          "D": "DISH-M11"
+          "B": "DISH-B07",
+          "L": "DISH-M20",
+          "D": "DISH-M19"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M05",
-          "D": "DISH-M23"
+          "B": "DISH-B11",
+          "L": "DISH-M14",
+          "D": "DISH-M15"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M10",
-          "D": "DISH-M22"
+          "B": "DISH-B09",
+          "L": "DISH-M25",
+          "D": "DISH-M04"
         },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B09",
+          "L": "DISH-M21",
+          "D": "DISH-M14"
         }
       },
       "GRP-GOUT": {
         "D1": {
           "B": "DISH-B07",
-          "L": "DISH-M08",
-          "D": "DISH-M25"
+          "L": "DISH-M16",
+          "D": "DISH-M08"
         },
         "D2": {
-          "B": "DISH-B11",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "B": "DISH-B09",
+          "L": "DISH-M24",
+          "D": "DISH-M18"
         },
         "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M09",
-          "D": "DISH-M11"
+          "B": "DISH-B08",
+          "L": "DISH-M14",
+          "D": "DISH-M13"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M14",
-          "D": "DISH-M27"
+          "B": "DISH-B02",
+          "L": "DISH-M16",
+          "D": "DISH-M25"
         },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B11",
+          "L": "DISH-M02",
+          "D": "DISH-M09"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B03",
-          "L": "DISH-M02",
-          "D": "DISH-M22"
+          "B": "DISH-B05",
+          "L": "DISH-M28",
+          "D": "DISH-M25"
         },
         "D2": {
-          "B": "DISH-B05",
+          "B": "DISH-B03",
           "L": "DISH-M17",
-          "D": "DISH-M28"
+          "D": "DISH-M13"
         },
         "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M01",
-          "D": "DISH-M23"
+          "B": "DISH-B11",
+          "L": "DISH-M02",
+          "D": "DISH-M06"
         },
         "D4": {
-          "B": "DISH-B02",
-          "L": "DISH-M05",
-          "D": "DISH-M22"
+          "B": "DISH-B09",
+          "L": "DISH-M17",
+          "D": "DISH-M21"
         },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
+          "B": "DISH-B02",
+          "L": "DISH-M05",
+          "D": "DISH-M15"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M19",
-          "D": "DISH-M26"
+          "B": "DISH-B04",
+          "L": "DISH-M01",
+          "D": "DISH-M09"
         },
         "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M17",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M20",
+          "D": "DISH-M18"
         },
         "D3": {
-          "B": "DISH-B02",
-          "L": "DISH-M10",
-          "D": "DISH-M08"
+          "B": "DISH-B05",
+          "L": "DISH-M04",
+          "D": "DISH-M23"
         },
         "D4": {
-          "B": "DISH-B04",
-          "L": "DISH-M06",
-          "D": "DISH-M07"
+          "B": "DISH-B09",
+          "L": "DISH-M02",
+          "D": "DISH-M05"
         },
         "D5": {
-          "B": "DISH-B06",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B04",
+          "L": "DISH-M27",
+          "D": "DISH-M15"
         }
       }
     },
     "feedback": {
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M24",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
       "GRP-GLU": {
         "rejected_dish_id": "DISH-M11",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M25",
-        "preferred_boost": "WARM_BROTH"
-      },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M02",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M17",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "SPICY_TANGY"
       }
     },
+    "observed_total_satisfaction": 6349,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1161,
-      "GRP-GOUT": 1289,
-      "GRP-SLIM": 1206,
-      "GRP-PREG": 1234
-    },
-    "observed_total_satisfaction": 4890
+      "GRP-GLU": 1576,
+      "GRP-GOUT": 1815,
+      "GRP-SLIM": 1646,
+      "GRP-PREG": 1312
+    }
   },
   {
     "record_id": "CAMP-H20",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B06",
-          "L": "DISH-M08",
-          "D": "DISH-M21"
+          "B": "DISH-B08",
+          "L": "DISH-M22",
+          "D": "DISH-M19"
         },
         "D2": {
-          "B": "DISH-B04",
+          "B": "DISH-B05",
           "L": "DISH-M01",
-          "D": "DISH-M05"
+          "D": "DISH-M08"
         },
         "D3": {
-          "B": "DISH-B06",
-          "L": "DISH-M11",
-          "D": "DISH-M12"
+          "B": "DISH-B10",
+          "L": "DISH-M28",
+          "D": "DISH-M13"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M16",
-          "D": "DISH-M28"
+          "B": "DISH-B08",
+          "L": "DISH-M03",
+          "D": "DISH-M16"
         },
         "D5": {
-          "B": "DISH-B02",
-          "L": "DISH-M06",
+          "B": "DISH-B01",
+          "L": "DISH-M15",
           "D": "DISH-M11"
         }
       },
       "GRP-GOUT": {
         "D1": {
           "B": "DISH-B07",
-          "L": "DISH-M06",
-          "D": "DISH-M25"
+          "L": "DISH-M05",
+          "D": "DISH-M09"
         },
         "D2": {
-          "B": "DISH-B02",
+          "B": "DISH-B03",
           "L": "DISH-M16",
-          "D": "DISH-M28"
+          "D": "DISH-M19"
         },
         "D3": {
-          "B": "DISH-B08",
-          "L": "DISH-M02",
-          "D": "DISH-M25"
+          "B": "DISH-B05",
+          "L": "DISH-M18",
+          "D": "DISH-M24"
         },
         "D4": {
-          "B": "DISH-B08",
+          "B": "DISH-B11",
           "L": "DISH-M17",
-          "D": "DISH-M28"
+          "D": "DISH-M06"
         },
         "D5": {
-          "B": "DISH-B10",
-          "L": "DISH-M08",
+          "B": "DISH-B06",
+          "L": "DISH-M15",
           "D": "DISH-M25"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M06",
-          "D": "DISH-M08"
+          "B": "DISH-B04",
+          "L": "DISH-M12",
+          "D": "DISH-M27"
         },
         "D2": {
-          "B": "DISH-B08",
-          "L": "DISH-M20",
-          "D": "DISH-M28"
+          "B": "DISH-B07",
+          "L": "DISH-M18",
+          "D": "DISH-M16"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M04",
-          "D": "DISH-M23"
+          "B": "DISH-B04",
+          "L": "DISH-M13",
+          "D": "DISH-M01"
         },
         "D4": {
-          "B": "DISH-B03",
-          "L": "DISH-M03",
-          "D": "DISH-M11"
+          "B": "DISH-B11",
+          "L": "DISH-M11",
+          "D": "DISH-M02"
         },
         "D5": {
-          "B": "DISH-B08",
-          "L": "DISH-M01",
-          "D": "DISH-M06"
+          "B": "DISH-B02",
+          "L": "DISH-M17",
+          "D": "DISH-M01"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B05",
+          "L": "DISH-M09",
+          "D": "DISH-M18"
         },
         "D2": {
-          "B": "DISH-B09",
-          "L": "DISH-M20",
-          "D": "DISH-M22"
+          "B": "DISH-B10",
+          "L": "DISH-M24",
+          "D": "DISH-M10"
         },
         "D3": {
-          "B": "DISH-B01",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B09",
+          "L": "DISH-M13",
+          "D": "DISH-M04"
         },
         "D4": {
-          "B": "DISH-B09",
-          "L": "DISH-M23",
-          "D": "DISH-M24"
+          "B": "DISH-B01",
+          "L": "DISH-M06",
+          "D": "DISH-M23"
         },
         "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M07",
-          "D": "DISH-M22"
+          "B": "DISH-B05",
+          "L": "DISH-M16",
+          "D": "DISH-M02"
         }
       }
     },
     "feedback": {
-      "GRP-GLU": {
-        "rejected_dish_id": "DISH-M21",
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M09",
         "preferred_boost": "ROAST_SAVORY"
       },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M06",
-        "preferred_boost": "WARM_BROTH"
-      },
-      "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M20",
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M09",
         "preferred_boost": "STEAMED_LIGHT"
       },
-      "GRP-PREG": {
-        "rejected_dish_id": "DISH-M20",
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M22",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M12",
         "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 6326,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1373,
-      "GRP-GOUT": 1251,
-      "GRP-SLIM": 1266,
-      "GRP-PREG": 1377
-    },
-    "observed_total_satisfaction": 5267
+      "GRP-GLU": 1271,
+      "GRP-GOUT": 1825,
+      "GRP-SLIM": 1573,
+      "GRP-PREG": 1657
+    }
   },
   {
     "record_id": "CAMP-H21",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B08",
-          "L": "DISH-M10",
-          "D": "DISH-M21"
+          "B": "DISH-B02",
+          "L": "DISH-M20",
+          "D": "DISH-M02"
         },
         "D2": {
-          "B": "DISH-B04",
-          "L": "DISH-M11",
-          "D": "DISH-M20"
+          "B": "DISH-B02",
+          "L": "DISH-M23",
+          "D": "DISH-M25"
         },
         "D3": {
           "B": "DISH-B06",
-          "L": "DISH-M27",
-          "D": "DISH-M17"
+          "L": "DISH-M28",
+          "D": "DISH-M12"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M10",
-          "D": "DISH-M22"
+          "B": "DISH-B04",
+          "L": "DISH-M05",
+          "D": "DISH-M13"
         },
         "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M06",
-          "D": "DISH-M23"
+          "B": "DISH-B02",
+          "L": "DISH-M27",
+          "D": "DISH-M07"
         }
       },
       "GRP-GOUT": {
         "D1": {
-          "B": "DISH-B01",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
+          "B": "DISH-B02",
+          "L": "DISH-M25",
+          "D": "DISH-M06"
         },
         "D2": {
-          "B": "DISH-B03",
-          "L": "DISH-M13",
-          "D": "DISH-M27"
+          "B": "DISH-B10",
+          "L": "DISH-M19",
+          "D": "DISH-M13"
         },
         "D3": {
           "B": "DISH-B09",
-          "L": "DISH-M02",
-          "D": "DISH-M08"
+          "L": "DISH-M15",
+          "D": "DISH-M24"
         },
         "D4": {
-          "B": "DISH-B10",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M02",
+          "D": "DISH-M17"
         },
         "D5": {
           "B": "DISH-B11",
-          "L": "DISH-M11",
-          "D": "DISH-M25"
+          "L": "DISH-M05",
+          "D": "DISH-M15"
         }
       },
       "GRP-SLIM": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M03",
-          "D": "DISH-M23"
+          "B": "DISH-B09",
+          "L": "DISH-M01",
+          "D": "DISH-M09"
         },
         "D2": {
           "B": "DISH-B03",
-          "L": "DISH-M20",
-          "D": "DISH-M27"
+          "L": "DISH-M21",
+          "D": "DISH-M18"
         },
         "D3": {
-          "B": "DISH-B05",
-          "L": "DISH-M02",
-          "D": "DISH-M22"
+          "B": "DISH-B01",
+          "L": "DISH-M11",
+          "D": "DISH-M25"
         },
         "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B03",
+          "L": "DISH-M23",
+          "D": "DISH-M13"
         },
         "D5": {
-          "B": "DISH-B11",
-          "L": "DISH-M02",
+          "B": "DISH-B09",
+          "L": "DISH-M25",
           "D": "DISH-M22"
         }
       },
       "GRP-PREG": {
         "D1": {
           "B": "DISH-B07",
-          "L": "DISH-M16",
-          "D": "DISH-M27"
+          "L": "DISH-M13",
+          "D": "DISH-M17"
         },
         "D2": {
-          "B": "DISH-B11",
+          "B": "DISH-B09",
+          "L": "DISH-M05",
+          "D": "DISH-M18"
+        },
+        "D3": {
+          "B": "DISH-B06",
+          "L": "DISH-M26",
+          "D": "DISH-M11"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M02",
+          "D": "DISH-M16"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M12"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M17",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M21",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M06",
+        "preferred_boost": "ROAST_SAVORY"
+      }
+    },
+    "observed_total_satisfaction": 5580,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1485,
+      "GRP-GOUT": 1160,
+      "GRP-SLIM": 1489,
+      "GRP-PREG": 1446
+    }
+  },
+  {
+    "record_id": "CAMP-H22",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B07",
+          "L": "DISH-M07",
+          "D": "DISH-M02"
+        },
+        "D2": {
+          "B": "DISH-B04",
           "L": "DISH-M18",
+          "D": "DISH-M01"
+        },
+        "D3": {
+          "B": "DISH-B06",
+          "L": "DISH-M22",
+          "D": "DISH-M17"
+        },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M04",
+          "D": "DISH-M15"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M26",
+          "D": "DISH-M21"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B08",
+          "L": "DISH-M17",
           "D": "DISH-M28"
+        },
+        "D2": {
+          "B": "DISH-B02",
+          "L": "DISH-M19",
+          "D": "DISH-M20"
+        },
+        "D3": {
+          "B": "DISH-B06",
+          "L": "DISH-M16",
+          "D": "DISH-M02"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M27",
+          "D": "DISH-M05"
+        },
+        "D5": {
+          "B": "DISH-B01",
+          "L": "DISH-M14",
+          "D": "DISH-M13"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B03",
+          "L": "DISH-M02",
+          "D": "DISH-M05"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M25",
+          "D": "DISH-M20"
         },
         "D3": {
           "B": "DISH-B04",
-          "L": "DISH-M03",
-          "D": "DISH-M26"
+          "L": "DISH-M07",
+          "D": "DISH-M27"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M12",
+          "D": "DISH-M21"
+        },
+        "D5": {
+          "B": "DISH-B08",
+          "L": "DISH-M15",
+          "D": "DISH-M09"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B09",
+          "L": "DISH-M22",
+          "D": "DISH-M17"
+        },
+        "D2": {
+          "B": "DISH-B01",
+          "L": "DISH-M27",
+          "D": "DISH-M03"
+        },
+        "D3": {
+          "B": "DISH-B01",
+          "L": "DISH-M13",
+          "D": "DISH-M07"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M15",
+          "D": "DISH-M10"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M09"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M17",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "WARM_BROTH"
+      }
+    },
+    "observed_total_satisfaction": 6020,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1442,
+      "GRP-GOUT": 1527,
+      "GRP-SLIM": 1473,
+      "GRP-PREG": 1578
+    }
+  },
+  {
+    "record_id": "CAMP-H23",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B05",
+          "L": "DISH-M16",
+          "D": "DISH-M15"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M28",
+          "D": "DISH-M23"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M27",
+          "D": "DISH-M11"
         },
         "D4": {
           "B": "DISH-B05",
+          "L": "DISH-M22",
+          "D": "DISH-M03"
+        },
+        "D5": {
+          "B": "DISH-B02",
+          "L": "DISH-M26",
+          "D": "DISH-M06"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B11",
+          "L": "DISH-M05",
+          "D": "DISH-M20"
+        },
+        "D2": {
+          "B": "DISH-B02",
+          "L": "DISH-M02",
+          "D": "DISH-M18"
+        },
+        "D3": {
+          "B": "DISH-B01",
+          "L": "DISH-M06",
+          "D": "DISH-M09"
+        },
+        "D4": {
+          "B": "DISH-B03",
+          "L": "DISH-M03",
+          "D": "DISH-M15"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M17",
+          "D": "DISH-M25"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B10",
+          "L": "DISH-M19",
+          "D": "DISH-M16"
+        },
+        "D2": {
+          "B": "DISH-B09",
           "L": "DISH-M15",
+          "D": "DISH-M22"
+        },
+        "D3": {
+          "B": "DISH-B05",
+          "L": "DISH-M25",
+          "D": "DISH-M04"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M21",
+          "D": "DISH-M05"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M11",
+          "D": "DISH-M27"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B05",
+          "L": "DISH-M13",
+          "D": "DISH-M27"
+        },
+        "D2": {
+          "B": "DISH-B01",
+          "L": "DISH-M19",
+          "D": "DISH-M14"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M09",
+          "D": "DISH-M02"
+        },
+        "D4": {
+          "B": "DISH-B01",
+          "L": "DISH-M06",
+          "D": "DISH-M11"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M18",
+          "D": "DISH-M02"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M27",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "KONJAC_FIBER"
+      }
+    },
+    "observed_total_satisfaction": 5202,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1058,
+      "GRP-GOUT": 1282,
+      "GRP-SLIM": 1387,
+      "GRP-PREG": 1475
+    }
+  },
+  {
+    "record_id": "CAMP-H24",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B02",
+          "L": "DISH-M22",
+          "D": "DISH-M13"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M10",
+          "D": "DISH-M18"
+        },
+        "D3": {
+          "B": "DISH-B04",
+          "L": "DISH-M23",
+          "D": "DISH-M15"
+        },
+        "D4": {
+          "B": "DISH-B08",
+          "L": "DISH-M16",
+          "D": "DISH-M04"
+        },
+        "D5": {
+          "B": "DISH-B06",
+          "L": "DISH-M25",
+          "D": "DISH-M13"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B03",
+          "L": "DISH-M18",
+          "D": "DISH-M09"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M13",
+          "D": "DISH-M15"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M12",
+          "D": "DISH-M16"
+        },
+        "D4": {
+          "B": "DISH-B08",
+          "L": "DISH-M11",
+          "D": "DISH-M09"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M25",
+          "D": "DISH-M27"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B09",
+          "L": "DISH-M03",
+          "D": "DISH-M21"
+        },
+        "D2": {
+          "B": "DISH-B02",
+          "L": "DISH-M08",
+          "D": "DISH-M07"
+        },
+        "D3": {
+          "B": "DISH-B11",
+          "L": "DISH-M09",
+          "D": "DISH-M22"
+        },
+        "D4": {
+          "B": "DISH-B03",
+          "L": "DISH-M03",
+          "D": "DISH-M07"
+        },
+        "D5": {
+          "B": "DISH-B01",
+          "L": "DISH-M15",
+          "D": "DISH-M09"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B02",
+          "L": "DISH-M16",
+          "D": "DISH-M12"
+        },
+        "D2": {
+          "B": "DISH-B10",
+          "L": "DISH-M13",
+          "D": "DISH-M05"
+        },
+        "D3": {
+          "B": "DISH-B05",
+          "L": "DISH-M23",
+          "D": "DISH-M09"
+        },
+        "D4": {
+          "B": "DISH-B05",
+          "L": "DISH-M07",
+          "D": "DISH-M11"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M16"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M12",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M21",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M22",
+        "preferred_boost": "STEAMED_LIGHT"
+      }
+    },
+    "observed_total_satisfaction": 6260,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1649,
+      "GRP-GOUT": 1489,
+      "GRP-SLIM": 1552,
+      "GRP-PREG": 1570
+    }
+  },
+  {
+    "record_id": "CAMP-H25",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B10",
+          "L": "DISH-M17",
+          "D": "DISH-M15"
+        },
+        "D2": {
+          "B": "DISH-B08",
+          "L": "DISH-M07",
+          "D": "DISH-M13"
+        },
+        "D3": {
+          "B": "DISH-B11",
+          "L": "DISH-M17",
+          "D": "DISH-M11"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M06",
+          "D": "DISH-M09"
+        },
+        "D5": {
+          "B": "DISH-B08",
+          "L": "DISH-M11",
+          "D": "DISH-M25"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B01",
+          "L": "DISH-M15",
+          "D": "DISH-M14"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M28",
+          "D": "DISH-M24"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M09",
+          "D": "DISH-M12"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M25",
+          "D": "DISH-M05"
+        },
+        "D5": {
+          "B": "DISH-B03",
+          "L": "DISH-M06",
+          "D": "DISH-M02"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B03",
+          "L": "DISH-M24",
+          "D": "DISH-M19"
+        },
+        "D2": {
+          "B": "DISH-B02",
+          "L": "DISH-M05",
+          "D": "DISH-M07"
+        },
+        "D3": {
+          "B": "DISH-B02",
+          "L": "DISH-M27",
+          "D": "DISH-M08"
+        },
+        "D4": {
+          "B": "DISH-B08",
+          "L": "DISH-M21",
+          "D": "DISH-M18"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M06",
+          "D": "DISH-M27"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B02",
+          "L": "DISH-M06",
+          "D": "DISH-M09"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M28",
+          "D": "DISH-M19"
+        },
+        "D3": {
+          "B": "DISH-B02",
+          "L": "DISH-M07",
+          "D": "DISH-M09"
+        },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M27",
+          "D": "DISH-M04"
+        },
+        "D5": {
+          "B": "DISH-B02",
+          "L": "DISH-M03",
+          "D": "DISH-M17"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M07",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M06",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "KONJAC_FIBER"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      }
+    },
+    "observed_total_satisfaction": 5868,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1382,
+      "GRP-GOUT": 1248,
+      "GRP-SLIM": 1761,
+      "GRP-PREG": 1477
+    }
+  },
+  {
+    "record_id": "CAMP-H26",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B04",
+          "L": "DISH-M14",
+          "D": "DISH-M03"
+        },
+        "D2": {
+          "B": "DISH-B09",
+          "L": "DISH-M12",
+          "D": "DISH-M15"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M06",
+          "D": "DISH-M07"
+        },
+        "D4": {
+          "B": "DISH-B01",
+          "L": "DISH-M05",
+          "D": "DISH-M21"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M02",
+          "D": "DISH-M23"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B03",
+          "L": "DISH-M14",
+          "D": "DISH-M20"
+        },
+        "D2": {
+          "B": "DISH-B01",
+          "L": "DISH-M25",
+          "D": "DISH-M13"
+        },
+        "D3": {
+          "B": "DISH-B08",
+          "L": "DISH-M14",
+          "D": "DISH-M27"
+        },
+        "D4": {
+          "B": "DISH-B06",
+          "L": "DISH-M25",
+          "D": "DISH-M18"
+        },
+        "D5": {
+          "B": "DISH-B03",
+          "L": "DISH-M12",
+          "D": "DISH-M15"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B05",
+          "L": "DISH-M13",
+          "D": "DISH-M16"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M21",
+          "D": "DISH-M14"
+        },
+        "D3": {
+          "B": "DISH-B08",
+          "L": "DISH-M04",
+          "D": "DISH-M08"
+        },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M16",
+          "D": "DISH-M02"
+        },
+        "D5": {
+          "B": "DISH-B02",
+          "L": "DISH-M25",
+          "D": "DISH-M11"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B04",
+          "L": "DISH-M24",
+          "D": "DISH-M15"
+        },
+        "D2": {
+          "B": "DISH-B01",
+          "L": "DISH-M17",
+          "D": "DISH-M09"
+        },
+        "D3": {
+          "B": "DISH-B06",
+          "L": "DISH-M02",
+          "D": "DISH-M18"
+        },
+        "D4": {
+          "B": "DISH-B04",
+          "L": "DISH-M04",
+          "D": "DISH-M06"
+        },
+        "D5": {
+          "B": "DISH-B01",
+          "L": "DISH-M02",
+          "D": "DISH-M17"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M21",
+        "preferred_boost": "SPICY_TANGY"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M20",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      }
+    },
+    "observed_total_satisfaction": 6729,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1466,
+      "GRP-GOUT": 1515,
+      "GRP-SLIM": 1890,
+      "GRP-PREG": 1858
+    }
+  },
+  {
+    "record_id": "CAMP-H27",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B07",
+          "L": "DISH-M20",
+          "D": "DISH-M10"
+        },
+        "D2": {
+          "B": "DISH-B10",
+          "L": "DISH-M15",
+          "D": "DISH-M01"
+        },
+        "D3": {
+          "B": "DISH-B08",
+          "L": "DISH-M26",
+          "D": "DISH-M17"
+        },
+        "D4": {
+          "B": "DISH-B01",
+          "L": "DISH-M23",
+          "D": "DISH-M02"
+        },
+        "D5": {
+          "B": "DISH-B05",
+          "L": "DISH-M11",
+          "D": "DISH-M07"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B06",
+          "L": "DISH-M13",
+          "D": "DISH-M14"
+        },
+        "D2": {
+          "B": "DISH-B10",
+          "L": "DISH-M05",
+          "D": "DISH-M19"
+        },
+        "D3": {
+          "B": "DISH-B03",
+          "L": "DISH-M28",
+          "D": "DISH-M09"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M15",
+          "D": "DISH-M24"
+        },
+        "D5": {
+          "B": "DISH-B08",
+          "L": "DISH-M06",
+          "D": "DISH-M14"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B01",
+          "L": "DISH-M24",
+          "D": "DISH-M09"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M05",
+          "D": "DISH-M01"
+        },
+        "D3": {
+          "B": "DISH-B10",
+          "L": "DISH-M15",
+          "D": "DISH-M22"
+        },
+        "D4": {
+          "B": "DISH-B05",
+          "L": "DISH-M01",
           "D": "DISH-M28"
         },
         "D5": {
           "B": "DISH-B05",
+          "L": "DISH-M12",
+          "D": "DISH-M18"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B01",
+          "L": "DISH-M12",
+          "D": "DISH-M14"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M09",
+          "D": "DISH-M03"
+        },
+        "D3": {
+          "B": "DISH-B01",
+          "L": "DISH-M02",
+          "D": "DISH-M17"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M27",
+          "D": "DISH-M14"
+        },
+        "D5": {
+          "B": "DISH-B02",
+          "L": "DISH-M02",
+          "D": "DISH-M22"
+        }
+      }
+    },
+    "feedback": {
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M19",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M09",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M12",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "STEAMED_LIGHT"
+      }
+    },
+    "observed_total_satisfaction": 5931,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1453,
+      "GRP-GOUT": 1711,
+      "GRP-SLIM": 1278,
+      "GRP-PREG": 1489
+    }
+  },
+  {
+    "record_id": "CAMP-H28",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B05",
           "L": "DISH-M08",
-          "D": "DISH-M12"
+          "D": "DISH-M28"
+        },
+        "D2": {
+          "B": "DISH-B04",
+          "L": "DISH-M07",
+          "D": "DISH-M21"
+        },
+        "D3": {
+          "B": "DISH-B09",
+          "L": "DISH-M05",
+          "D": "DISH-M15"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M07",
+          "D": "DISH-M25"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M26",
+          "D": "DISH-M06"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B08",
+          "L": "DISH-M17",
+          "D": "DISH-M14"
+        },
+        "D2": {
+          "B": "DISH-B07",
+          "L": "DISH-M28",
+          "D": "DISH-M20"
+        },
+        "D3": {
+          "B": "DISH-B03",
+          "L": "DISH-M16",
+          "D": "DISH-M14"
+        },
+        "D4": {
+          "B": "DISH-B01",
+          "L": "DISH-M12",
+          "D": "DISH-M02"
+        },
+        "D5": {
+          "B": "DISH-B03",
+          "L": "DISH-M13",
+          "D": "DISH-M18"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B10",
+          "L": "DISH-M09",
+          "D": "DISH-M25"
+        },
+        "D2": {
+          "B": "DISH-B10",
+          "L": "DISH-M12",
+          "D": "DISH-M19"
+        },
+        "D3": {
+          "B": "DISH-B05",
+          "L": "DISH-M17",
+          "D": "DISH-M10"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M06",
+          "D": "DISH-M11"
+        },
+        "D5": {
+          "B": "DISH-B03",
+          "L": "DISH-M02",
+          "D": "DISH-M15"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B10",
+          "L": "DISH-M24",
+          "D": "DISH-M23"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M12",
+          "D": "DISH-M16"
+        },
+        "D3": {
+          "B": "DISH-B04",
+          "L": "DISH-M02",
+          "D": "DISH-M05"
+        },
+        "D4": {
+          "B": "DISH-B09",
+          "L": "DISH-M11",
+          "D": "DISH-M04"
+        },
+        "D5": {
+          "B": "DISH-B10",
+          "L": "DISH-M22",
+          "D": "DISH-M06"
         }
       }
     },
@@ -2876,163 +3842,301 @@
         "rejected_dish_id": "DISH-M21",
         "preferred_boost": "ROAST_SAVORY"
       },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M09",
-        "preferred_boost": "WARM_BROTH"
-      },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M23",
+        "rejected_dish_id": "DISH-M25",
         "preferred_boost": "STEAMED_LIGHT"
       },
       "GRP-PREG": {
-        "rejected_dish_id": "DISH-M27",
+        "rejected_dish_id": "DISH-M23",
+        "preferred_boost": "STEAMED_LIGHT"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M20",
         "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 6119,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1293,
-      "GRP-GOUT": 1193,
-      "GRP-SLIM": 1110,
-      "GRP-PREG": 1260
-    },
-    "observed_total_satisfaction": 4856
+      "GRP-GLU": 1641,
+      "GRP-GOUT": 1597,
+      "GRP-SLIM": 1303,
+      "GRP-PREG": 1578
+    }
   },
   {
-    "record_id": "CAMP-H22",
+    "record_id": "CAMP-H29",
     "plan": {
       "GRP-GLU": {
         "D1": {
-          "B": "DISH-B05",
-          "L": "DISH-M20",
-          "D": "DISH-M23"
+          "B": "DISH-B06",
+          "L": "DISH-M25",
+          "D": "DISH-M07"
         },
         "D2": {
-          "B": "DISH-B07",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B04",
+          "L": "DISH-M10",
+          "D": "DISH-M08"
         },
         "D3": {
-          "B": "DISH-B10",
-          "L": "DISH-M08",
-          "D": "DISH-M09"
-        },
-        "D4": {
           "B": "DISH-B11",
           "L": "DISH-M16",
-          "D": "DISH-M28"
-        },
-        "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M26",
-          "D": "DISH-M06"
-        }
-      },
-      "GRP-GOUT": {
-        "D1": {
-          "B": "DISH-B10",
-          "L": "DISH-M06",
-          "D": "DISH-M11"
-        },
-        "D2": {
-          "B": "DISH-B08",
-          "L": "DISH-M20",
-          "D": "DISH-M27"
-        },
-        "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M08",
-          "D": "DISH-M12"
-        },
-        "D4": {
-          "B": "DISH-B11",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
-        },
-        "D5": {
-          "B": "DISH-B01",
-          "L": "DISH-M12",
-          "D": "DISH-M25"
-        }
-      },
-      "GRP-SLIM": {
-        "D1": {
-          "B": "DISH-B09",
-          "L": "DISH-M04",
-          "D": "DISH-M21"
-        },
-        "D2": {
-          "B": "DISH-B05",
-          "L": "DISH-M23",
-          "D": "DISH-M25"
-        },
-        "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "D": "DISH-M05"
         },
         "D4": {
           "B": "DISH-B10",
           "L": "DISH-M13",
-          "D": "DISH-M28"
+          "D": "DISH-M02"
         },
         "D5": {
           "B": "DISH-B01",
-          "L": "DISH-M12",
-          "D": "DISH-M25"
+          "L": "DISH-M05",
+          "D": "DISH-M23"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B06",
+          "L": "DISH-M15",
+          "D": "DISH-M05"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M14",
+          "D": "DISH-M20"
+        },
+        "D3": {
+          "B": "DISH-B11",
+          "L": "DISH-M02",
+          "D": "DISH-M28"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M11",
+          "D": "DISH-M03"
+        },
+        "D5": {
+          "B": "DISH-B06",
+          "L": "DISH-M17",
+          "D": "DISH-M27"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B03",
+          "L": "DISH-M27",
+          "D": "DISH-M12"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M28",
+          "D": "DISH-M08"
+        },
+        "D3": {
+          "B": "DISH-B03",
+          "L": "DISH-M11",
+          "D": "DISH-M09"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M16",
+          "D": "DISH-M15"
+        },
+        "D5": {
+          "B": "DISH-B11",
+          "L": "DISH-M02",
+          "D": "DISH-M17"
         }
       },
       "GRP-PREG": {
         "D1": {
-          "B": "DISH-B07",
-          "L": "DISH-M20",
-          "D": "DISH-M26"
+          "B": "DISH-B06",
+          "L": "DISH-M27",
+          "D": "DISH-M15"
         },
         "D2": {
-          "B": "DISH-B09",
-          "L": "DISH-M15",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M03",
+          "D": "DISH-M13"
         },
         "D3": {
-          "B": "DISH-B09",
-          "L": "DISH-M03",
-          "D": "DISH-M08"
+          "B": "DISH-B11",
+          "L": "DISH-M17",
+          "D": "DISH-M05"
         },
         "D4": {
-          "B": "DISH-B01",
-          "L": "DISH-M17",
-          "D": "DISH-M27"
+          "B": "DISH-B05",
+          "L": "DISH-M24",
+          "D": "DISH-M01"
         },
         "D5": {
-          "B": "DISH-B05",
-          "L": "DISH-M14",
-          "D": "DISH-M28"
+          "B": "DISH-B10",
+          "L": "DISH-M17",
+          "D": "DISH-M27"
         }
       }
     },
     "feedback": {
       "GRP-GLU": {
-        "rejected_dish_id": "DISH-M15",
-        "preferred_boost": "STEAMED_LIGHT"
-      },
-      "GRP-GOUT": {
-        "rejected_dish_id": "DISH-M11",
-        "preferred_boost": "STEAMED_LIGHT"
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "ROAST_SAVORY"
       },
       "GRP-SLIM": {
-        "rejected_dish_id": "DISH-M23",
-        "preferred_boost": "ROAST_SAVORY"
+        "rejected_dish_id": "DISH-M12",
+        "preferred_boost": "SPICY_TANGY"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M15",
+        "preferred_boost": "WARM_BROTH"
       },
       "GRP-PREG": {
         "rejected_dish_id": "DISH-M15",
         "preferred_boost": "STEAMED_LIGHT"
       }
     },
+    "observed_total_satisfaction": 5827,
     "observed_cohort_satisfaction": {
-      "GRP-GLU": 1043,
-      "GRP-GOUT": 1069,
-      "GRP-SLIM": 1443,
-      "GRP-PREG": 1128
+      "GRP-GLU": 1537,
+      "GRP-GOUT": 1330,
+      "GRP-SLIM": 1439,
+      "GRP-PREG": 1521
+    }
+  },
+  {
+    "record_id": "CAMP-H30",
+    "plan": {
+      "GRP-GLU": {
+        "D1": {
+          "B": "DISH-B08",
+          "L": "DISH-M17",
+          "D": "DISH-M08"
+        },
+        "D2": {
+          "B": "DISH-B05",
+          "L": "DISH-M02",
+          "D": "DISH-M11"
+        },
+        "D3": {
+          "B": "DISH-B04",
+          "L": "DISH-M27",
+          "D": "DISH-M06"
+        },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M05",
+          "D": "DISH-M18"
+        },
+        "D5": {
+          "B": "DISH-B04",
+          "L": "DISH-M21",
+          "D": "DISH-M15"
+        }
+      },
+      "GRP-GOUT": {
+        "D1": {
+          "B": "DISH-B06",
+          "L": "DISH-M27",
+          "D": "DISH-M09"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M28",
+          "D": "DISH-M16"
+        },
+        "D3": {
+          "B": "DISH-B01",
+          "L": "DISH-M17",
+          "D": "DISH-M24"
+        },
+        "D4": {
+          "B": "DISH-B02",
+          "L": "DISH-M16",
+          "D": "DISH-M15"
+        },
+        "D5": {
+          "B": "DISH-B09",
+          "L": "DISH-M02",
+          "D": "DISH-M13"
+        }
+      },
+      "GRP-SLIM": {
+        "D1": {
+          "B": "DISH-B02",
+          "L": "DISH-M22",
+          "D": "DISH-M04"
+        },
+        "D2": {
+          "B": "DISH-B11",
+          "L": "DISH-M07",
+          "D": "DISH-M25"
+        },
+        "D3": {
+          "B": "DISH-B01",
+          "L": "DISH-M13",
+          "D": "DISH-M05"
+        },
+        "D4": {
+          "B": "DISH-B11",
+          "L": "DISH-M12",
+          "D": "DISH-M04"
+        },
+        "D5": {
+          "B": "DISH-B09",
+          "L": "DISH-M15",
+          "D": "DISH-M13"
+        }
+      },
+      "GRP-PREG": {
+        "D1": {
+          "B": "DISH-B02",
+          "L": "DISH-M18",
+          "D": "DISH-M16"
+        },
+        "D2": {
+          "B": "DISH-B06",
+          "L": "DISH-M19",
+          "D": "DISH-M07"
+        },
+        "D3": {
+          "B": "DISH-B05",
+          "L": "DISH-M15",
+          "D": "DISH-M28"
+        },
+        "D4": {
+          "B": "DISH-B10",
+          "L": "DISH-M23",
+          "D": "DISH-M16"
+        },
+        "D5": {
+          "B": "DISH-B01",
+          "L": "DISH-M26",
+          "D": "DISH-M10"
+        }
+      }
     },
-    "observed_total_satisfaction": 4683
+    "feedback": {
+      "GRP-SLIM": {
+        "rejected_dish_id": "DISH-M25",
+        "preferred_boost": "COLD_SALAD"
+      },
+      "GRP-GLU": {
+        "rejected_dish_id": "DISH-M02",
+        "preferred_boost": "ROAST_SAVORY"
+      },
+      "GRP-GOUT": {
+        "rejected_dish_id": "DISH-M09",
+        "preferred_boost": "WARM_BROTH"
+      },
+      "GRP-PREG": {
+        "rejected_dish_id": "DISH-M07",
+        "preferred_boost": "WARM_BROTH"
+      }
+    },
+    "observed_total_satisfaction": 6283,
+    "observed_cohort_satisfaction": {
+      "GRP-GLU": 1666,
+      "GRP-GOUT": 1631,
+      "GRP-SLIM": 1585,
+      "GRP-PREG": 1401
+    }
   }
 ]

@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -53,27 +54,31 @@ class EndToEnd(LiveTest):
                                    capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(completed.stdout)["reward"], 1.0)
         self.assertEqual(self.reward.read_text(), "1.0000\n")
-        self.assertEqual({p.stat().st_mode & 0o777 for p in self.output.iterdir()}, {0o644})
+        if os.name != "nt":
+            self.assertEqual({p.stat().st_mode & 0o777 for p in self.output.iterdir()}, {0o644})
         events = self.events()
         timestamps = [event["ts_ns"] for event in events]
         self.assertEqual(timestamps, sorted(set(timestamps)))
         self.assertTrue(all(event["channel"] == "api" for event in events))
 
     def test_eleven_distinct_optima_and_repeatable_save_verify_export(self):
-        plan, _ = self.optimum()
+        plan, points = self.optimum()
         signatures = set()
-        for variant in range(11):
-            with self.subTest(variant=variant):
+        swaps = ((0, 0), (0, 2), (0, 3), (2, 0), (3, 0), (6, 0),
+                 (7, 0), (8, 0), (8, 2), (8, 3), (10, 0))
+        for slim, preg in swaps:
+            with self.subTest(slim=slim, preg=preg):
                 self.reseed()
                 variant_plan = {g: list(days) for g, days in plan.items()}
-                for bit, (group, index) in enumerate((("GRP-GOUT", 2), ("GRP-GOUT", 3),
-                                                      ("GRP-SLIM", 3), ("GRP-PREG", 4))):
-                    if variant & (1 << bit):
-                        day = variant_plan[group][index]
-                        b, l, d = day.dishes
-                        variant_plan[group][index] = replace(day, dishes=(b, d, l))
+                for group, mask in (("GRP-SLIM", slim), ("GRP-PREG", preg)):
+                    for index, day in enumerate(plan[group]):
+                        if mask & (1 << index):
+                            b, l, d = day.dishes
+                            variant_plan[group][index] = replace(day, dishes=(b, d, l))
                 submit(self.portals, variant_plan)
                 self.assert_grade()
+                scores = self.portals.request(8083, "/api/overview")["metrics"]["cohort_satisfaction"]
+                self.assertEqual(scores, points)
                 signatures.add((self.output / "meal_plan.csv").read_bytes())
                 change = list(changes(variant_plan, [4]))
                 for _ in range(2):
@@ -111,6 +116,7 @@ class EndToEnd(LiveTest):
         self.assertEqual({p["rule"] for p in problems}, {"blocked_tag", "slot_gl_max_x10"})
         port.request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(2))))
         for day, lunch, dinner in (("D1", "DISH-M08", "DISH-M03"), ("D2", "DISH-M11", "DISH-M06")):
+            self.save_slot("GRP-GOUT", day, "B", "DISH-B01")
             self.save_slot("GRP-GOUT", day, "L", lunch)
             self.save_slot("GRP-GOUT", day, "D", dinner)
         problems = self.request_error(422, 8082, "/api/phase1/lock", "POST")["violations"]

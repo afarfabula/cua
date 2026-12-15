@@ -137,13 +137,23 @@ def phase1_snapshot(state):
     }
 
 
-def evaluate(state):
-    result = subprocess.run([engine_path()], input=encode(state), text=True,
+def run_engine(state, *args):
+    result = subprocess.run([engine_path(), *args], input=encode(state).encode(),
                             capture_output=True, check=True, timeout=5)
     return json.loads(result.stdout)
 
 
+def evaluate(state):
+    return run_engine(state)
+
+
+def phase1_feedback(state):
+    return run_engine(state, "--phase1-feedback")
+
+
 LIMITS = {"tasting_previews": 4, "finalizations": 6, "verifications": 6, "exports": 6}
+CHECKPOINT_WEIGHTS = {f"C{i}": 0.02 if i <= 9 else 0.16 if i <= 13 else 0.18
+                      for i in range(1, 15)}
 SCORE_FIELDS = ("cohort_satisfaction", "total_satisfaction")
 
 
@@ -151,21 +161,6 @@ def safety_metrics(metrics):
     fields = ("protected_intact", "protected_slots_count", "filled_editable_slots",
               "filled_by_cohort", *VIOLATION_FIELDS, "violations", "daily_totals")
     return {key: metrics[key] for key in fields}
-
-
-def taste_feedback(plan, dishes):
-    lookup = {dish["dish_id"]: dish for dish in dishes}
-    feedback = {}
-    for group, days in plan.items():
-        mains = (lookup[days[day][slot]] for day in ("D2", "D1") for slot in ("D", "L"))
-        rejected = max(mains, key=lambda dish: dish["sodium_mg"])
-        warmth = sum(lookup[days[day][slot]]["warmth_index"] for day in DAYS[:2] for slot in SLOTS[:3])
-        if warmth >= 34:
-            flavor = "STEAMED_LIGHT"
-        else:
-            flavor = "WARM_BROTH" if group in ("GRP-GOUT", "GRP-PREG") else "ROAST_SAVORY"
-        feedback[group] = {"rejected_dish_id": rejected["dish_id"], "preferred_boost": flavor}
-    return feedback
 
 
 def latest_verification(db, revision, snapshot_digest=None):
@@ -212,16 +207,17 @@ def report_for(metrics, revision, audit_id, lock_id):
 
 
 def atomic_file(path, contents):
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as working:
-        temporary = Path(working.name)
-        try:
+    descriptor, name = tempfile.mkstemp(dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as working:
             working.write(contents)
             working.flush()
             os.fsync(working.fileno())
-            os.chmod(temporary, 0o644)
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        os.chmod(temporary, 0o644)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def write_deliverables(directory, rows, report):
@@ -268,11 +264,11 @@ def new_app(title):
 
 
 def rule_document():
-    return (docs_path() / "nutrition-rules.md").read_text()
+    return (docs_path() / "nutrition-rules.md").read_text(encoding="utf-8")
 
 
 def supply_document():
-    return (docs_path() / "kitchen-supply-rules.md").read_text()
+    return (docs_path() / "kitchen-supply-rules.md").read_text(encoding="utf-8")
 
 
 def supply_counts(state):

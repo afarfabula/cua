@@ -5,9 +5,9 @@ from fastapi import Body, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from common import (
-    DAYS, FIXED, GROUPS, LIMITS, REPEAT_RULE, SCORE_FIELDS, SLOTS, audit, catalog, channel, connect, digest, encode,
+    CHECKPOINT_WEIGHTS, DAYS, FIXED, GROUPS, LIMITS, REPEAT_RULE, SCORE_FIELDS, SLOTS, audit, catalog, channel, connect, digest, encode,
     evaluate, lock_for, meta, new_app, page, phase1_snapshot, rule_document, set_meta, snapshot,
-    safety_metrics, supply_counts, supply_document, taste_feedback,
+    safety_metrics, supply_counts, supply_document, phase1_feedback,
 )
 
 app = new_app("在线配餐台")
@@ -32,7 +32,7 @@ def dishes():
 def rules():
     data = catalog()
     return {k: v for k, v in data.items() if k != "dishes"} | {
-        "markdown": rule_document(), "operational_limits": LIMITS, "consecutive_repeat_rule": REPEAT_RULE,
+        "markdown": rule_document(), "operational_limits": LIMITS, "checkpoint_weights": CHECKPOINT_WEIGHTS, "consecutive_repeat_rule": REPEAT_RULE,
     }
 
 
@@ -159,13 +159,9 @@ def lock_phase1(request: Request):
         frozen = phase1_snapshot(state)
         gate(state | frozen, DAYS[:2])
         lock_id = "P1-" + digest(frozen)[:24]
-        supply = catalog()["supply"]
-        outages = list(supply["scheduled_outages"]) + [
-            cat for cat, threshold in supply["phase1_quotas"].items() if counts[cat] > threshold
-        ]
-        feedback = taste_feedback(frozen["plan"], catalog()["dishes"])
-        set_meta(db, "outage_categories", outages)
-        set_meta(db, "feedback", feedback)
+        outcome = phase1_feedback(frozen)
+        set_meta(db, "outage_categories", outcome["outage_categories"])
+        set_meta(db, "feedback", outcome["feedback"])
         ts = audit(db, "LOCK_PHASE1", lock_id, channel(request))
         db.execute("INSERT INTO phase_locks VALUES (?,?,?,?,?)", (lock_id, "PHASE1", 0, encode(frozen), ts))
         return {"phase1_lock_id": lock_id, "locked": True, "phase1_counts": counts}

@@ -5,6 +5,7 @@ import json
 import os
 import socket
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -66,7 +67,7 @@ class LiveTest(unittest.TestCase):
         super().setUpClass()
         cls.runtime = tempfile.TemporaryDirectory(prefix="health-camp-runtime-")
         cls.addClassCleanup(cls.runtime.cleanup)
-        cls.engine = Path(cls.runtime.name) / "meal_engine"
+        cls.engine = Path(cls.runtime.name) / ("meal_engine.exe" if os.name == "nt" else "meal_engine")
         subprocess.run(["gcc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-s",
                         str(ROOT / "environment/engine/meal_engine.c"), "-o", str(cls.engine)], check=True)
         try:
@@ -119,6 +120,8 @@ class LiveTest(unittest.TestCase):
         self.reseed()
 
     def reseed(self):
+        if os.name == "nt" and self.baseline.exists():
+            self.baseline.chmod(0o666)
         for path in (self.db, self.baseline, Path(f"{self.db}-wal"), Path(f"{self.db}-shm")):
             path.unlink(missing_ok=True)
         for path in self.output.glob("*"):
@@ -143,7 +146,7 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(result["reward"], reward)
 
     def mutate_final(self, substitutions):
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             lock_id, raw = db.execute(
                 "SELECT lock_id,snapshot FROM phase_locks WHERE phase='PHASE2' ORDER BY plan_revision DESC LIMIT 1"
             ).fetchone()

@@ -3,6 +3,7 @@ import argparse
 import json
 import sqlite3
 import subprocess
+from contextlib import closing
 from pathlib import Path
 
 SCHEMA = """
@@ -47,7 +48,7 @@ def initialize(db_path, baseline_path, engine):
     baseline_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists() or baseline_path.exists():
         raise FileExistsError("Seed paths must be fresh")
-    with sqlite3.connect(db_path) as db:
+    with closing(sqlite3.connect(db_path)) as db, db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
         for dish in catalog["dishes"]:
@@ -66,11 +67,11 @@ def initialize(db_path, baseline_path, engine):
         db.executemany("INSERT INTO meta VALUES (?,?)", (
             ("plan_revision", "0"), ("tasting_previews_used", "0"), ("outage_categories", "[]"), ("feedback", "{}"),
         ))
-        records = json.loads(Path(__file__).with_name("history.json").read_text())
+        records = json.loads(Path(__file__).with_name("history.json").read_text(encoding="utf-8"))
         db.executemany("INSERT INTO history VALUES (?,?)",
                        ((record["record_id"], serialize(record)) for record in records))
         db.commit()
-        with sqlite3.connect(baseline_path) as baseline:
+        with closing(sqlite3.connect(baseline_path)) as baseline:
             db.backup(baseline)
             baseline.execute("PRAGMA journal_mode=DELETE")
     baseline_path.chmod(0o444)

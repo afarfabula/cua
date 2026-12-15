@@ -68,15 +68,15 @@ typedef struct {
     int slot_gl_max, rolling_max, threshold;
 } Cohort;
 static const Cohort cohorts[] = {
-    {"GRP-GLU","控糖组","DAIRY",1360,1560,850,1100,545,260,1410,1500,900,530,230,160,0,2499},
-    {"GRP-GOUT","痛风组","SEAFOOD;OLD_BROTH",1350,1560,850,1100,560,235,1410,1500,900,535,219,0,440,2274},
-    {"GRP-SLIM","减脂组","DEEP_FRIED",1340,1530,850,1100,550,260,1410,1500,900,530,230,0,0,2598},
-    {"GRP-PREG","孕产组","RAW_COLD;HIGH_CAFFEINE",1390,1590,870,1130,565,265,1410,1510,910,540,231,0,0,2585},
+    {"GRP-GLU","控糖组","DAIRY",1360,1560,850,1100,545,260,1410,1500,900,530,230,160,0,2545},
+    {"GRP-GOUT","痛风组","SEAFOOD;OLD_BROTH",1350,1560,850,1100,560,235,1410,1500,900,535,219,0,440,2454},
+    {"GRP-SLIM","减脂组","DEEP_FRIED",1340,1530,850,1100,550,260,1410,1500,900,530,230,0,0,2582},
+    {"GRP-PREG","孕产组","RAW_COLD;HIGH_CAFFEINE",1390,1590,870,1130,565,265,1410,1510,910,540,231,0,0,2667},
 };
 static const char *slots[] = {"B","L","D","SNACK"};
 static const char *categories[] = {"WHITE_FISH","LEAN_BEEF","POULTRY"};
 static const int quotas[] = {3,3,4};
-enum { TOTAL_TARGET = 10079, FLAVOR_PENALTY = 45, SODIUM_PENALTY = 55 };
+enum { TOTAL_TARGET = 10325, FLAVOR_PENALTY = 45, SODIUM_PENALTY = 55 };
 static const int linear_weights[GROUPS][7] = {
     {247,-2,1,-4,4,1,-14},
     {88,2,-1,1,-2,-4,6},
@@ -87,6 +87,12 @@ static const int n1[] = {49,52,48,50};
 static const int n2[] = {41,42,39,44};
 static const int n3[] = {31,31,29,32};
 static const int n4[] = {27,29,26,28};
+static const int n5[] = {42,40,44,38};
+static const int kcal_center[] = {1450,1455,1435,1475};
+static const char *golden[][2] = {
+    {"STEAMED_LIGHT","KONJAC_FIBER"}, {"WARM_BROTH","ROAST_SAVORY"},
+    {"ROAST_SAVORY","SPICY_TANGY"}, {"WARM_BROTH","STEAMED_LIGHT"},
+};
 
 static int linear_slot(int g, const Dish *d) {
     const int *w=linear_weights[g];
@@ -127,12 +133,10 @@ static void catalog_json(void) {
         printf("%s{\"group_id\":\"%s\",\"group_name\":\"%s\",\"blocked_tags\":\"%s\","
                "\"bounds\":{\"kcal_min\":%d,\"kcal_max\":%d,"
                "\"protein_min_x10\":%d,\"protein_max_x10\":%d,\"gl_max_x10\":%d,\"purine_max\":%d},"
-               "\"targets\":{\"kcal_low\":%d,\"kcal_high\":%d,\"protein_min_x10\":%d,"
-               "\"gl_ideal_x10\":%d,\"purine_ideal\":%d},\"slot_d_gl_max_x10\":%d,"
+               "\"slot_d_gl_max_x10\":%d,"
                "\"rolling_purine_max\":%d,\"satisfaction_threshold\":%d}",
                g?",":"",c->id,c->name,c->blocked,c->kcal_min,c->kcal_max,c->protein_min,
-               c->protein_max,c->gl_max,c->purine_max,c->target_low,c->target_high,c->target_protein,
-               c->target_gl,c->target_purine,c->slot_gl_max,c->rolling_max,c->threshold);
+               c->protein_max,c->gl_max,c->purine_max,c->slot_gl_max,c->rolling_max,c->threshold);
     }
     printf("],\"total_satisfaction_threshold\":%d,"
            "\"supply\":{\"scheduled_outages\":[\"LEAFY_MUSHROOM\"],\"phase1_quotas\":{", TOTAL_TARGET);
@@ -252,6 +256,37 @@ static int number_is(int obj,const char *name,int value) {
 static int find_dish(int t) {
     for(int i=0;i<DISH_COUNT;i++) if(equal(t,dishes[i].id)) return i;
     return -1;
+}
+
+static void phase1_feedback(void) {
+    static const char *secondary[] = {"KONJAC_FIBER","WARM_BROTH","SPICY_TANGY","WARM_BROTH"};
+    int plan=key(0,"plan"), usage[3]={0};
+    const Dish *rejected[GROUPS]={0};
+    const char *preferred[GROUPS];
+    for(int g=0;g<GROUPS;g++) {
+        int group=key(plan,cohorts[g].id), warmth=0, plants=0;
+        for(int d=0;d<2;d++) {
+            int day=key(group,d?"D2":"D1");
+            for(int s=0;s<EDITABLE;s++) {
+                int i=find_dish(key(day,slots[s]));
+                if(i<0 || i==SNACK || !strchr(dishes[i].slots,slots[s][0])) invalid();
+                const Dish *dish=&dishes[i];
+                warmth+=dish->warmth;
+                for(int k=0;k<3;k++) usage[k]+=!strcmp(dish->category,categories[k]);
+                if(s==0) continue;
+                plants+=plant(dish);
+                if(!rejected[g] || dish->sodium>=rejected[g]->sodium) rejected[g]=dish;
+            }
+        }
+        preferred[g]=warmth>=36?"STEAMED_LIGHT":plants>=2?secondary[g]:g==2?"COLD_SALAD":"ROAST_SAVORY";
+    }
+    printf("{\"feedback\":{");
+    for(int g=0;g<GROUPS;g++)
+        printf("%s\"%s\":{\"rejected_dish_id\":\"%s\",\"preferred_boost\":\"%s\"}",
+               g?",":"",cohorts[g].id,rejected[g]->id,preferred[g]);
+    printf("},\"outage_categories\":[\"LEAFY_MUSHROOM\"");
+    for(int k=0;k<3;k++) if(usage[k]>quotas[k]) printf(",\"%s\"",categories[k]);
+    puts("]}");
 }
 
 static int tags_overlap(const char *tags,const char *blocked) {
@@ -375,9 +410,17 @@ static void evaluate(void) {
                 const Dish *l=&dishes[lunch], *r=&dishes[dinner];
                 if((animal(l) && plant(r)) || (plant(l) && animal(r))) score->score+=n1[g];
                 if(!strcmp(l->flavor,r->flavor)) score->score-=FLAVOR_PENALTY;
+                if((!strcmp(l->flavor,golden[g][0]) && !strcmp(r->flavor,golden[g][1])) ||
+                   (!strcmp(r->flavor,golden[g][0]) && !strcmp(l->flavor,golden[g][1]))) score->score+=n5[g];
+            }
+            if(d>0 && dinner>=0 && chosen[g][d-1][2]>=0 &&
+               !strcmp(dishes[dinner].flavor,dishes[chosen[g][d-1][2]].flavor)) {
+                score->score-=30;
             }
             t->complete=present==EDITABLE;
             if(t->complete) {
+                int deviation=abs(t->kcal-kcal_center[g])-40;
+                if(deviation>0) score->score-=deviation/2;
                 bound(t,g,d,-1,"kcal_min",t->kcal,c->kcal_min,t->kcal<c->kcal_min);
                 bound(t,g,d,-1,"kcal_max",t->kcal,c->kcal_max,t->kcal>c->kcal_max);
                 bound(t,g,d,-1,"protein_min_x10",t->protein,c->protein_min,t->protein<c->protein_min);
@@ -397,8 +440,22 @@ static void evaluate(void) {
                 }
             }
         }
-        total_score+=score->score;
         filled+=score->filled;
+    }
+    for(int g=0;g<GROUPS;g++) {
+        for(int d=0;d<DAYS;d++) for(int s=0;s<EDITABLE;s++) {
+            int i=chosen[g][d][s], same_category=0, same_flavor=0;
+            if(i<0) continue;
+            for(int other=0;other<GROUPS;other++) {
+                int j=chosen[other][d][s];
+                if(j<0) continue;
+                same_category+=!strcmp(dishes[i].category,dishes[j].category);
+                same_flavor+=!strcmp(dishes[i].flavor,dishes[j].flavor);
+            }
+            if(same_category>=3) scores[g].score-=s==0?24:34;
+            if(s>0 && same_flavor>=3) scores[g].score-=28;
+        }
+        total_score+=scores[g].score;
     }
     printf("],\"protected_intact\":%s,\"protected_slots_count\":%d,\"filled_editable_slots\":%d,"
            "\"allergy_violations\":%d,\"nutrition_bound_violations\":%d,\"consecutive_repeat_violations\":%d,"
@@ -425,12 +482,14 @@ int main(int argc,char **argv) {
         catalog_json();
         return 0;
     }
-    if(argc!=1) invalid();
+    int feedback_mode=argc==2 && !strcmp(argv[1],"--phase1-feedback");
+    if(argc!=1 && !feedback_mode) invalid();
     size_t len=fread(input,1,sizeof input-1,stdin);
     if(ferror(stdin) || len==sizeof input-1 || strlen(input)!=len) invalid();
     parse(0);
     space();
     if(input[pos]) invalid();
-    evaluate();
+    if(feedback_mode) phase1_feedback();
+    else evaluate();
     return 0;
 }

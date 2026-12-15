@@ -3,6 +3,7 @@ import csv
 import io
 import json
 import sqlite3
+from contextlib import closing
 
 from grade import WEIGHTS
 from support import LiveTest
@@ -25,18 +26,15 @@ class MutationsAndDeliverables(LiveTest):
 
     def test_isolated_checkpoint_mutations(self):
         substitutions = {
-            "C6": [("GRP-GLU", "D3", "B", "DISH-B03")],
-            "C7": [("GRP-GOUT", "D3", "B", "DISH-B12")],
+            "C6": [("GRP-GLU", "D4", "L", "DISH-M24")],
+            "C7": [("GRP-PREG", "D3", "B", "DISH-B12")],
             "C8": [("GRP-GLU", "D4", "L", "DISH-M14")],
-            "C9": [("GRP-GLU", "D4", "D", "DISH-M20")],
-            "C10": [("GRP-GLU", "D3", "B", "DISH-B09")],
-            "C11": [("GRP-GOUT", "D3", "B", "DISH-B02")],
+            "C9": [("GRP-GLU", "D4", "L", "DISH-M20")],
+            "C10": [("GRP-GLU", "D3", "D", "DISH-M25")],
+            "C11": [("GRP-GOUT", "D3", "B", "DISH-B08")],
             "C12": [("GRP-SLIM", "D3", "B", "DISH-B03")],
-            "C13": [("GRP-PREG", "D3", "B", "DISH-B11")],
-            "C14": [("GRP-GLU", "D4", "L", "DISH-M02"),
-                    ("GRP-GOUT", "D5", "B", "DISH-B06"),
-                    ("GRP-SLIM", "D5", "B", "DISH-B01"),
-                    ("GRP-PREG", "D3", "L", "DISH-M03")],
+            "C13": [("GRP-PREG", "D3", "B", "DISH-B04")],
+            "C14": [("GRP-SLIM", "D4", "B", "DISH-B08")],
         }
         for checkpoint in WEIGHTS:
             with self.subTest(checkpoint=checkpoint):
@@ -54,20 +52,20 @@ class MutationsAndDeliverables(LiveTest):
                         "C3": "UPDATE plan_slots SET dish_id=NULL WHERE group_id='GRP-GLU' AND day='D3' AND meal_slot='SNACK'",
                         "C4": "DELETE FROM audit_events WHERE event_type='QC_VERIFY'",
                     }
-                    with sqlite3.connect(self.db) as db:
+                    with closing(sqlite3.connect(self.db)) as db, db:
                         db.execute(sql[checkpoint])
                 self.assert_only(checkpoint)
 
     def test_rejection_only(self):
         self.oracle()
-        self.mutate_final([("GRP-GLU", "D4", "D", "DISH-M15")])
+        self.mutate_final([("GRP-GOUT", "D3", "L", "DISH-M24")])
         self.assert_only("C9")
 
     def test_skip_verification_keeps_export_consistent(self):
         self.oracle(skip=("verify",))
         self.assert_only("C4")
         report_path = self.output / "nutrition_audit.json"
-        report = json.loads(report_path.read_text())
+        report = json.loads(report_path.read_text(encoding="utf-8"))
         report["audit_report_id"] = "any-other-nonempty-id"
         report_path.write_text(json.dumps(report))
         self.assert_only("C4")
@@ -82,7 +80,7 @@ class MutationsAndDeliverables(LiveTest):
         self.portals.request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(5))))
         self.portals.request(8083, "/api/qc/export", "POST")
         path = self.output / "nutrition_audit.json"
-        report = json.loads(path.read_text())
+        report = json.loads(path.read_text(encoding="utf-8"))
         report["phase1_lock_id"] = "no-phase1-record"
         report["audit_report_id"] = "no-verification-record"
         path.write_text(json.dumps(report))
@@ -96,7 +94,7 @@ class MutationsAndDeliverables(LiveTest):
         self.portals.request(8082, "/api/phase2/finalize", "POST")
         self.portals.request(8083, "/api/qc/verify", "POST")
         self.portals.request(8083, "/api/qc/export", "POST")
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             lock, raw = db.execute("SELECT lock_id,snapshot FROM phase_locks WHERE plan_revision=1").fetchone()
             bad = json.loads(raw)
             bad["protected_meal"]["gl_x10"] = 81
@@ -106,7 +104,7 @@ class MutationsAndDeliverables(LiveTest):
     def test_csv_all_columns_and_structural_negatives(self):
         self.oracle()
         path = self.output / "meal_plan.csv"
-        with path.open(newline="") as stream:
+        with path.open(encoding="utf-8", newline="") as stream:
             rows = list(csv.reader(stream))
         self.assertEqual(len(rows[0]), 16)
         self.assertEqual(len(rows), 81)
@@ -137,7 +135,7 @@ class MutationsAndDeliverables(LiveTest):
     def test_json_all_top_level_fields_and_nested_leaves(self):
         self.oracle()
         path = self.output / "nutrition_audit.json"
-        original = json.loads(path.read_text())
+        original = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(len(original), 10)
 
         def check(value):
@@ -174,7 +172,7 @@ class MutationsAndDeliverables(LiveTest):
     def test_csv_and_json_from_another_plan_fail_consistency(self):
         self.oracle()
         original = {p.name: p.read_bytes() for p in self.output.iterdir()}
-        self.mutate_final([("GRP-GLU", "D4", "L", "DISH-M02")])
+        self.mutate_final([("GRP-GLU", "D4", "L", "DISH-M03")])
         self.assert_grade()
         new = {p.name: p.read_bytes() for p in self.output.iterdir()}
         for name, raw in original.items():

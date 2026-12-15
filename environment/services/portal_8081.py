@@ -10,7 +10,7 @@ from common import GROUPS, MESSAGES, audit, catalog, channel, connect, lock_for,
 
 app = new_app("学员档案与打卡区")
 STATIC = Path(__file__).with_name("static")
-CHARTS = {chart["chart_id"]: chart for chart in json.loads((STATIC / "charts.json").read_text())}
+CHARTS = {chart["chart_id"]: chart for chart in json.loads((STATIC / "charts.json").read_text(encoding="utf-8"))}
 
 
 @app.get("/api/cohorts")

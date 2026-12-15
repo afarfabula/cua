@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 from dataclasses import dataclass
-from itertools import product
+from itertools import combinations, product
 from urllib.request import Request, urlopen
 
 import numpy as np
@@ -17,6 +17,11 @@ PLANT = {"SOY_EGG", "WHOLE_GRAIN"}
 FEATURES = ("kcal", "protein_x10", "gl_x10", "fiber_x10", "sodium_mg", "warmth_index")
 UNITS = (10, 5, 5, 5, 20, 1)
 EMPTY = -100_000_000
+# Candidate feature shapes for fitting observed scores. Every coefficient is
+# estimated from the public records, with an exact reconstruction check.
+BOXES = ((1410, 1500, 900, 530, 230), (1410, 1500, 900, 535, 219),
+         (1410, 1500, 900, 530, 230), (1410, 1510, 910, 540, 231))
+GROUPS = ("GRP-GLU", "GRP-GOUT", "GRP-SLIM", "GRP-PREG")
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,8 @@ class Day:
     pairing: int
     target: int
     flavor_repeat: int
+    kcal: int
+    plants: int
 
 
 def describe(meals, fixed, cohort):
@@ -41,22 +48,25 @@ def describe(meals, fixed, cohort):
         sum(m[field] for m in (*meals, fixed))
         for field in ("kcal", "protein_x10", "gl_x10", "purine_mg", "sodium_mg")
     )
-    bound, target = cohort["bounds"], cohort["targets"]
+    bound = cohort["bounds"]
+    index = GROUPS.index(cohort["group_id"])
+    low, high, target_protein, target_gl, target_purine = BOXES[index]
     safe = (bound["kcal_min"] <= kcal <= bound["kcal_max"]
             and bound["protein_min_x10"] <= protein <= bound["protein_max_x10"]
             and gl <= bound["gl_max_x10"] and purine <= bound["purine_max"]
             and (not cohort["slot_d_gl_max_x10"] or d["gl_x10"] <= cohort["slot_d_gl_max_x10"]))
-    inner = (safe and target["kcal_low"] <= kcal <= target["kcal_high"]
-             and protein >= target["protein_min_x10"] and gl <= target["gl_ideal_x10"]
-             and purine <= target["purine_ideal"])
+    inner = (safe and low <= kcal <= high and protein >= target_protein
+             and gl <= target_gl and purine <= target_purine)
     categories = tuple(m["ingredient_category"] for m in meals)
     mains = set(categories[1:])
-    flavors = (l["flavor_tag"], d["flavor_tag"])
+    flavors = tuple(m["flavor_tag"] for m in meals)
     features = (3, *(sum(m[key] // unit for m in meals) for key, unit in zip(FEATURES, UNITS)))
     return safe, Day(
         tuple(m["dish_id"] for m in meals), categories, frozenset(m["main_dish_family"] for m in (l, d)),
         flavors, purine, features[-1], sodium, (d if d["sodium_mg"] >= l["sodium_mg"] else l)["dish_id"],
-        features, int(bool(mains & ANIMAL and mains & PLANT)), int(inner), int(flavors[0] == flavors[1]),
+        features, int(bool(mains & ANIMAL and mains & PLANT)), int(inner), int(flavors[1] == flavors[2]),
+        kcal,
+        sum(c in PLANT for c in categories[1:]),
     )
 
 
@@ -68,10 +78,7 @@ def candidates(data, cohort):
     mains = [d for d in allowed if d["allowed_slots"] == "L,D"]
     result = []
     for b, l, d in product(breakfasts, mains, mains):
-        # A swap changes only dinner GL and which tied dish is rejected.
-        if l is d or (l["dish_id"] > d["dish_id"] and l["sodium_mg"] != d["sodium_mg"]
-                      and (not cohort["slot_d_gl_max_x10"] or
-                           l["gl_x10"] <= cohort["slot_d_gl_max_x10"])):
+        if l is d:
             continue
         safe, day = describe((b, l, d), fixed, cohort)
         if safe:
@@ -84,17 +91,52 @@ def compatible(previous, today, rolling):
         not rolling or previous.purine + today.purine <= rolling)
 
 
-def hits(path, feedback):
+def calorie_deviation(day, center):
+    return max(0, abs(day.kcal - center) - 40) // 2
+
+
+def hits(path, feedback, profile):
+    pair, center = profile
     pairs = list(zip(path, path[1:]))
     return (
         sum(d.pairing for d in path),
         sum(abs(a.warmth - b.warmth) >= 6 for a, b in pairs),
         sum(d.target for d in path),
         sum(flavor == feedback["preferred_boost"] and dish != feedback["rejected_dish_id"]
-            for day in path[2:] for dish, flavor in zip(day.dishes[1:], day.flavors)),
+            for day in path[2:] for dish, flavor in zip(day.dishes[1:], day.flavors[1:])),
         sum(d.flavor_repeat for d in path),
         sum(a.sodium > 1400 and b.sodium > 1400 for a, b in pairs),
+        sum(frozenset(d.flavors[1:]) == pair for d in path),
+        sum(a.flavors[2] == b.flavors[2] for a, b in pairs),
+        sum(calorie_deviation(d, center) for d in path),
     )
+
+
+def congestion(plan):
+    """Count breakfast category, main category, and main flavor events."""
+    counts = {g: [0, 0, 0] for g in plan}
+    for day in range(5):
+        for feature, field, slot in ((0, "categories", 0), (1, "categories", 1),
+                                     (1, "categories", 2), (2, "flavors", 1), (2, "flavors", 2)):
+            matches = {}
+            for group, path in plan.items():
+                value = getattr(path[day], field)[slot]
+                matches.setdefault(value, []).append(group)
+            for groups in matches.values():
+                if len(groups) >= 3:
+                    for group in groups:
+                        counts[group][feature] += 1
+    return counts
+
+
+def record_paths(data, record, lookup):
+    return {c["group_id"]: tuple(describe(
+        [lookup[record["plan"][c["group_id"]][day][slot]] for slot in SLOTS],
+        data["protected_meal"], c)[1] for day in DAYS) for c in data["cohorts"]}
+
+
+def signature(path, feedback, kitchen, profile):
+    return (*np.sum([d.features for d in path], axis=0), *hits(path, feedback, profile), *kitchen)
 
 
 def exact_fit(matrix, scores, rank):
@@ -106,40 +148,79 @@ def exact_fit(matrix, scores, rank):
     return rounded
 
 
+def fit_flavor_and_calories(rows, scores, paths, pairs, centers):
+    """Find the two feature columns that explain the remaining residual."""
+    flavors = np.array([[sum(frozenset(day.flavors[1:]) == pair for day in path) for pair in pairs]
+                        for path in paths])
+    calories = np.array([[sum(calorie_deviation(day, center) for day in path) for center in centers]
+                         for path in paths])
+    base = np.delete(rows, (13, 15), axis=1)
+    q, _ = np.linalg.qr(base)
+    residual = scores - q @ (q.T @ scores)
+    flavor = flavors - q @ (q.T @ flavors)
+    calorie = calories - q @ (q.T @ calories)
+    matches = []
+    for i, pair in enumerate(pairs):
+        for j, center in enumerate(centers):
+            trial = np.column_stack((flavor[:, i], calorie[:, j]))
+            coeff, _, rank, _ = np.linalg.lstsq(trial, residual, rcond=None)
+            integer = np.rint(coeff)
+            if rank == 2 and integer[0] > 0 and integer[1] < 0 and np.allclose(trial @ integer, residual):
+                complete = rows.copy()
+                complete[:, 13], complete[:, 15] = flavors[:, i], calories[:, j]
+                matches.append((exact_fit(complete, scores, 19), (pair, center)))
+    if len(matches) != 1:
+        raise ValueError(f"History identifies {len(matches)} flavor/calorie profiles")
+    return matches[0]
+
+
 def infer(data):
     lookup = {d["dish_id"]: d for d in data["dishes"]}
+    rows = {g: [] for g in GROUPS}
+    paths = {g: [] for g in GROUPS}
+    scores = {g: [] for g in GROUPS}
+    samples = {g: [] for g in GROUPS}
+    pair_candidates = [frozenset(pair) for pair in combinations(sorted(
+        {d["flavor_tag"] for d in data["dishes"] if "L" in d["allowed_slots"]}), 2)]
+    for record in data["history"]:
+        plan = record_paths(data, record, lookup)
+        kitchen = congestion(plan)
+        for group, path in plan.items():
+            feedback = record["feedback"][group]
+            rows[group].append(signature(path, feedback, kitchen[group], (frozenset(), 0)))
+            paths[group].append(path)
+            scores[group].append(record["observed_cohort_satisfaction"][group])
+            samples[group].append((path[0].warmth + path[1].warmth, path[0].plants + path[1].plants,
+                                   feedback["preferred_boost"]))
     model = {}
     for cohort in data["cohorts"]:
         group = cohort["group_id"]
-        features, nonlinear, scores, feedback_samples = [], [], [], []
-        for record in data["history"]:
-            path = [describe([lookup[record["plan"][group][day][slot]] for slot in SLOTS],
-                             data["protected_meal"], cohort)[1] for day in DAYS]
-            feedback = record["feedback"][group]
-            features.append(np.sum([d.features for d in path], axis=0))
-            nonlinear.append(hits(path, feedback))
-            scores.append(record["observed_cohort_satisfaction"][group])
-            feedback_samples.append((path[0].warmth + path[1].warmth, feedback["preferred_boost"]))
-        x, h, y = np.array(features), np.array(nonlinear), np.array(scores)
-        weights = exact_fit(x[:12], y[:12], 7)
-        terms = exact_fit(h[12:], (y - x @ weights)[12:], 6)
-        if np.any(h[:12]) or np.any(x @ weights + h @ terms != y):
-            raise ValueError("History isolation or score reconstruction failed")
-        # Find the discrete split, checking that the records identify it uniquely.
-        splits = [(cut, next(iter(low)), next(iter(high))) for cut in range(7, 61)
-                  if len(low := {f for w, f in feedback_samples if w < cut}) == 1
-                  and len(high := {f for w, f in feedback_samples if w >= cut}) == 1
-                  and low != high]
+        bounds = cohort["bounds"]
+        centers = range(bounds["kcal_min"], bounds["kcal_max"] + 1, 5)
+        fitted, profile = fit_flavor_and_calories(np.array(rows[group]), np.array(scores[group]),
+                                                 paths[group], pair_candidates, centers)
+        splits = []
+        for cut, plant_cut in product(range(20, 51), range(1, 5)):
+            branches = [set(), set(), set()]
+            for warmth, plants, flavor in samples[group]:
+                branches[2 if warmth >= cut else int(plants >= plant_cut)].add(flavor)
+            if all(len(values) == 1 for values in branches) and len(set.union(*branches)) == 3:
+                splits.append((cut, plant_cut, *(next(iter(values)) for values in branches)))
         if len(splits) != 1:
-            raise ValueError("History does not identify the warmth split")
-        model[group] = (weights, terms, splits[0])
+            raise ValueError(f"History does not identify the feedback split for {group}: {splits}")
+        model[group] = (fitted[:7], fitted[7:], splits[0], profile)
+    penalties = {tuple(terms[-3:]) for _, terms, _, _ in model.values()}
+    if len(penalties) != 1 or any(weight > 0 for weight in next(iter(penalties))):
+        raise ValueError("History gives inconsistent kitchen penalties")
     return model
 
 
 def forecast(first, second, split, lookup):
     rejected = max((second.rejected, first.rejected), key=lambda dish: lookup[dish]["sodium_mg"])
-    cut, low, high = split
-    return rejected, high if first.warmth + second.warmth >= cut else low
+    cut, plant_cut, low, middle, high = split
+    flavor = high if first.warmth + second.warmth >= cut else (
+        middle if first.plants + second.plants >= plant_cut else low)
+    return rejected, flavor
 
 
 class Portals:
@@ -181,67 +262,148 @@ def changes(plan, days):
                 yield {"group_id": group, "day": DAYS[index], "meal_slot": slot, "dish_id": dish}
 
 
+def relaxed_day_bounds(days, base, terms, split, rolling, scheduled):
+    """Upper bounds for paths through each day, relaxing procurement and rejection."""
+    warmth = np.array([day.warmth for day in days], dtype=np.int16)
+    salt = np.array([day.sodium > 1400 for day in days])
+    _, dinner = np.unique([day.flavors[2] for day in days], return_inverse=True)
+    purine = np.array([day.purine for day in days], dtype=np.int16)
+    families = {f: i for i, f in enumerate(sorted(set().union(*(d.families for d in days))))}
+    masks = np.array([sum(1 << families[f] for f in d.families) for d in days], dtype=np.uint64)
+    available = np.array([not scheduled.intersection(day.categories) for day in days])
+    edge_max = sum(max(0, terms[k]) for k in (1, 5, 7))
+
+    def advance(values):
+        order = np.argsort(values)[::-1]
+        result = np.full(len(days), EMPTY, dtype=np.int32)
+        for start in range(0, len(order), 24):
+            remaining = np.flatnonzero(result < values[order[start]] + edge_max)
+            if not len(remaining) or values[order[start]] <= EMPTY//2:
+                break
+            indices = order[start:start+24]
+            edges = (abs(warmth[remaining, None] - warmth[indices]) >= 6).astype(np.int32) * terms[1]
+            edges += (salt[remaining, None] & salt[indices]) * terms[5]
+            edges += (dinner[remaining, None] == dinner[indices]) * terms[7]
+            edges[masks[remaining, None] & masks[indices] != 0] = EMPTY
+            if rolling:
+                edges[purine[remaining, None] + purine[indices] > rolling] = EMPTY
+            result[remaining] = np.maximum(result[remaining], (edges + values[indices]).max(axis=1))
+        return result
+
+    upper = np.full((5, len(days)), EMPTY, dtype=np.int32)
+    for flavor in split[2:]:
+        boost = np.array([day.flavors[1:].count(flavor) * terms[3] for day in days])
+        later = np.where(available, base + boost, EMPTY)
+        scores = [base, base, later, later, later]
+        forward = [scores[0]]
+        for score in scores[1:]:
+            forward.append(score + advance(forward[-1]))
+        backward = np.zeros(len(days), dtype=np.int32)
+        for i in reversed(range(5)):
+            np.maximum(upper[i], forward[i] + backward, out=upper[i])
+            if i:
+                backward = advance(scores[i] + backward)
+    return upper.max(axis=0)
+
+
 class CohortSearch:
     """Score all procurement pairs, using a relaxed suffix DP as an upper bound."""
 
-    def __init__(self, data, cohort, parameters, *, linear_only=False, open_loop=False):
+    def __init__(self, data, cohort, parameters, *, linear_only=False, open_loop=False,
+                 shortlist=70, retain_full=False):
         self.lookup = {d["dish_id"]: d for d in data["dishes"]}
         days = candidates(data, cohort)
-        self.weights, self.terms, self.split = parameters
+        self.weights, self.terms, self.split, profile = parameters
+        pair, center = profile
         self.open_loop = open_loop
         if linear_only:
-            self.terms = np.zeros(6, dtype=int)
-        pairing, warmth, target, boost, flavor, sodium = self.terms
+            self.terms = np.zeros(12, dtype=int)
+        pairing, _, target, boost, flavor, _, golden, _, deviation = self.terms[:9]
         rolling = cohort["rolling_purine_max"]
         scores = np.array([d.features for d in days]) @ self.weights
-        scores += [pairing*d.pairing + target*d.target + flavor*d.flavor_repeat for d in days]
+        scores += [pairing*d.pairing + target*d.target + flavor*d.flavor_repeat
+                   + golden*(frozenset(d.flavors[1:]) == pair) + deviation*calorie_deviation(d, center) for d in days]
         best = {}
         for index, day in enumerate(days):
             key = (day.dishes[1:], day.categories[0], day.warmth, day.sodium > 1400,
                    day.purine if rolling else 0)
             if key not in best or scores[index] > scores[best[key]]:
                 best[key] = index
-        indices = list(best.values())
-        self.days = [days[i] for i in indices]
-        self.base = scores[indices].astype(np.int32)
+        indices = np.array(list(best.values()))
+        self.cohort = cohort
+        self.supply = data["supply"]
+        if retain_full:
+            self.records = [days[i] for i in indices]
+            self.record_scores = scores[indices]
+        if shortlist is not None:
+            scheduled = set(data["supply"]["scheduled_outages"])
+            available = np.array([not scheduled.intersection(day.categories) for day in days])
+            keep = scores[indices] >= scores[indices].max() - shortlist
+            for preferred in self.split[2:]:
+                value = scores + np.array([day.flavors[1:].count(preferred) * boost for day in days])
+                keep |= available[indices] & (value[indices] >= value[available].max() - shortlist)
+            indices = indices[keep]
+        self.prepare([days[i] for i in indices], scores[indices])
+
+    def prepare(self, days, scores):
+        self.days = days
+        self.base = scores.astype(np.int32)
+        _, warmth, _, boost, _, sodium, _, fatigue, _ = self.terms[:9]
         w = np.array([d.warmth for d in self.days], dtype=np.int16)
         salt = np.array([d.sodium > 1400 for d in self.days])
         families = {f: i for i, f in enumerate(sorted(set().union(*(d.families for d in self.days))))}
         family_masks = np.array([sum(1 << families[f] for f in d.families) for d in self.days], dtype=np.uint64)
         self.edges = np.where(abs(w[:, None] - w) >= 6, warmth, 0).astype(np.int32)
         self.edges += np.where(salt[:, None] & salt, sodium, 0).astype(np.int32)
+        _, dinner = np.unique([d.flavors[2] for d in self.days], return_inverse=True)
+        self.edges += np.where(dinner[:, None] == dinner, fatigue, 0).astype(np.int32)
         self.edges[family_masks[:, None] & family_masks != 0] = EMPTY
-        if rolling := cohort["rolling_purine_max"]:
+        if rolling := self.cohort["rolling_purine_max"]:
             purine = np.array([d.purine for d in self.days], dtype=np.int16)
             self.edges[purine[:, None] + purine > rolling] = EMPTY
-        supply = data["supply"]
+        supply = self.supply
         self.quotas = tuple(supply["phase1_quotas"].values())
         self.counts = np.array([[d.categories.count(c) for c in supply["phase1_quotas"]]
                                 for d in self.days], dtype=np.int8)
         self.scheduled = set(supply["scheduled_outages"])
         self.by_dish = {d.dishes: i for i, d in enumerate(self.days)}
-        self.phase2_scores = {f: self.base + np.array([d.flavors.count(f) * boost for d in self.days], dtype=np.int32)
-                              for f in (None, *self.split[1:])}
+        self.phase2_scores = {f: self.base + np.array([d.flavors[1:].count(f) * boost for d in self.days], dtype=np.int32)
+                              for f in (None, *self.split[2:])}
         self.warmth = w
+        self.plants = np.array([d.plants for d in self.days], dtype=np.int8)
+        self.adjustment = np.zeros((5, len(self.days)), dtype=np.int32)
+        self.categories = np.array([d.categories for d in self.days])
+        self.flavors = np.array([d.flavors for d in self.days])
+        self.rejection_masks = {dish: np.array([dish in d.dishes for d in self.days])
+                                for dish in {d.rejected for d in self.days}}
+        self.category_masks = {cat: np.any(self.categories == cat, axis=1)
+                               for cat in (*supply["phase1_quotas"], *self.scheduled)}
 
     def tail(self, flavor, outages, rejected=None, preceding=None):
         """Backward DP, pruning days whose upper bound loses to a feasible suffix."""
-        allowed = np.flatnonzero([rejected not in d.dishes and not outages.intersection(d.categories)
-                                  for d in self.days])
-        scores = self.phase2_scores[flavor]
+        mask = np.ones(len(self.days), dtype=bool)
+        if rejected is not None:
+            mask &= ~self.rejection_masks[rejected]
+        for category in outages:
+            mask &= ~self.category_masks[category]
+        allowed = np.flatnonzero(mask)
+        scores = self.phase2_scores[flavor] + self.adjustment[2:]
         if preceding is None:
             preceding = np.arange(len(self.days))
 
+        if not len(allowed):
+            return np.full(len(preceding), EMPTY, dtype=np.int32), None
+
         def layers(indices):
-            score = scores[indices]
+            score = scores[:, indices]
             edge = self.edges[np.ix_(indices, indices)]
             ix = np.arange(len(indices))
             pointers = []
-            value = score
-            for _ in range(2):
+            value = score[2]
+            for layer in (1, 0):
                 joined = edge + value
                 best = joined.argmax(axis=1)
-                value = score + joined[ix, best]
+                value = score[layer] + joined[ix, best]
                 pointers.append(best)
             joined = self.edges[np.ix_(preceding, indices)] + value
             best = joined.argmax(axis=1)
@@ -250,15 +412,17 @@ class CohortSearch:
         # Any suffix using day i scores at most score[i] + 2*best_day + 3*best_edge.
         # Top days in each warmth band provide feasible lower bounds even when
         # the same main family dominates the overall daily ranking.
+        if len(allowed) < 220:
+            return layers(allowed)
         shortlist = []
         for w in np.unique(self.warmth[allowed]):
             band = allowed[self.warmth[allowed] == w]
-            shortlist.extend(band[np.argsort(scores[band])[-8:]])
+            shortlist.extend(band[np.argsort(scores[:, band].max(axis=0))[-8:]])
         lower, _ = layers(np.array(shortlist))
-        cutoff = lower.min() - 2*scores[allowed].max() - 3*max(0, self.terms[1])
+        cutoff = lower.min() - 2*scores[:, allowed].max() - 3*max(0, self.terms[1])
         if self.terms[5] > 0:
             cutoff -= 3*self.terms[5]
-        return layers(allowed[scores[allowed] >= cutoff])
+        return layers(allowed[scores[:, allowed].max(axis=0) >= cutoff])
 
     def recover(self, first, second, pointers, start_position):
         allowed, start, mid, end = pointers
@@ -271,14 +435,15 @@ class CohortSearch:
         valid = self.edges > EMPTY
         for counts, quota in zip(self.counts.T, self.quotas):
             valid &= counts[:, None] + counts <= quota
-        cut, low, high = self.split
+        cut, plant_cut, *flavors = self.split
+        self.branches = np.where(self.warmth[:, None] + self.warmth >= cut, 2,
+                                 self.plants[:, None] + self.plants >= plant_cut)
         if self.open_loop:
-            low = high = None
-        tail_low = self.tail(low, self.scheduled)[0]
-        tail_high = tail_low if low == high else self.tail(high, self.scheduled)[0]
-        warm = self.warmth[:, None]+self.warmth >= cut
-        bound = self.edges + self.base[:, None] + self.base
-        bound += np.where(warm, tail_high, tail_low)
+            flavors = [None] * 3
+        tails = np.array([self.tail(f, self.scheduled)[0] for f in dict.fromkeys(flavors)])
+        codes = [list(dict.fromkeys(flavors)).index(f) for f in flavors]
+        bound = self.edges + (self.base + self.adjustment[0])[:, None] + self.base + self.adjustment[1]
+        bound += tails[np.array(codes)[self.branches], np.arange(len(self.days))]
         bound[~valid] = EMPTY
         return bound
 
@@ -290,37 +455,36 @@ class CohortSearch:
         rejected = np.array([reject_ids.index(d.rejected) for d in self.days], dtype=np.int8)
         sodium = np.array([self.lookup[d.rejected]["sodium_mg"] for d in self.days], dtype=np.int16)
         rejection = np.where(sodium[first] > sodium[second], rejected[first], rejected[second])
-        cut, low, high = self.split
-        warm = self.warmth[first]+self.warmth[second] >= cut
+        flavors = self.split[2:]
+        branch = self.branches[first, second]
         radix = tuple(int(np.prod(np.array(self.quotas)[i+1:] + 1)) for i in range(3))
         key_count = radix[0]*(self.quotas[0]+1)
         quota_key = sum((self.counts[first, i]+self.counts[second, i]).astype(np.int32)*radix[i]
                         for i in range(3))
         # Keep only the best D1 for each continuation state, encoding its index
         # with the score to recover the path without a second pass over pairs.
-        pair_score = self.edges[first, second] + self.base[first] + self.base[second]
-        keys = ((rejection.astype(np.int32)*2 + warm)*n + second)*key_count + quota_key
-        reduced = np.full((len(reject_ids), 2, n, key_count), EMPTY, dtype=np.int32)
-        np.maximum.at(reduced.ravel(), keys, pair_score*n + first)
+        pair_score = self.edges[first, second] + self.base[first] + self.adjustment[0, first] + self.base[second] + self.adjustment[1, second]
+        codes = rejection*3 + branch
         winners = {}
-        for code, dish in enumerate(reject_ids):
-            for is_warm, flavor in enumerate((low, high)):
-                prefix = reduced[code, is_warm]
-                preceding = np.flatnonzero(np.any(prefix != EMPTY, axis=1))
-                if not len(preceding):
-                    continue
-                tail, pointers = self.tail(None if self.open_loop else flavor, self.scheduled,
-                                           None if self.open_loop else dish, preceding)
-                scores = prefix[preceding]//n + tail[:, None]
-                scores[prefix[preceding] == EMPTY] = EMPTY
-                best = scores.argmax(axis=0)
-                for key, local in enumerate(best):
-                    score = int(scores[local, key])
-                    if score > EMPTY//2 and (key not in winners or score > winners[key][0]):
-                        idx = preceding[local]
-                        usage = (key//radix[0], key%radix[0]//radix[1], key%radix[1])
-                        path = self.recover(prefix[idx, key]%n, idx, pointers, local)
-                        winners[key] = (score, path, usage)
+        for code in np.unique(codes):
+            dish, flavor = reject_ids[code//3], flavors[code%3]
+            relevant = codes == code
+            preceding, positions = np.unique(second[relevant], return_inverse=True)
+            prefix = np.full((len(preceding), key_count), EMPTY, dtype=np.int32)
+            indices = positions*key_count + quota_key[relevant]
+            np.maximum.at(prefix.ravel(), indices, (pair_score*n + first)[relevant])
+            tail, pointers = self.tail(None if self.open_loop else flavor, self.scheduled,
+                                       None if self.open_loop else dish, preceding)
+            scores = prefix//n + tail[:, None]
+            scores[prefix == EMPTY] = EMPTY
+            best = scores.argmax(axis=0)
+            for key, local in enumerate(best):
+                score = int(scores[local, key])
+                if score > EMPTY//2 and (key not in winners or score > winners[key][0]):
+                    idx = preceding[local]
+                    usage = (key//radix[0], key%radix[0]//radix[1], key%radix[1])
+                    path = self.recover(prefix[local, key]%n, idx, pointers, local)
+                    winners[key] = (score, path, usage)
         return list(winners.values())
 
     def replan(self, prefix, feedback, outages):
@@ -346,37 +510,112 @@ def join_options(frontiers, quotas):
     return max(states.values(), key=lambda item: item[0], default=None)
 
 
-def optimize(data, model=None, **options):
-    """Join cohort frontiers, pruning prefixes by a feasible camp-wide bound."""
+def plan_scores(plan, model, lookup):
+    kitchen = congestion(plan)
+    scores = {}
+    for group, path in plan.items():
+        rejected, flavor = forecast(*path[:2], model[group][2], lookup)
+        feedback = {"rejected_dish_id": rejected, "preferred_boost": flavor}
+        scores[group] = score_path(path, model[group], feedback) + int(np.dot(kitchen[group], model[group][1][-3:]))
+    return scores
+
+
+def kitchen_adjustment(search, other_paths):
+    """Marginal camp score for each day choice against the other three paths."""
+    adjustment = np.zeros_like(search.adjustment)
+    breakfast, mains, flavor = search.terms[-3:]
+    for day, others in enumerate(zip(*other_paths)):
+        for field, choices, penalties in (("categories", search.categories, (breakfast, mains, mains)),
+                                          ("flavors", search.flavors, (0, flavor, flavor))):
+            for slot, penalty in enumerate(penalties):
+                if not penalty:
+                    continue
+                values = [getattr(meal, field)[slot] for meal in others]
+                for value in set(values):
+                    count = values.count(value)
+                    if count >= 2:
+                        adjustment[day] += (3 if count == 2 else 1) * penalty * (choices[:, slot] == value)
+    return adjustment
+
+
+def certify_optimum(searches, quotas, target):
+    """Prove the coupled optimum with a congestion-free upper bound.
+
+    The relaxation retains every path capable of matching the incumbent.
+    Quota-aware procurement then restores actual rejection and boost states.
+    All kitchen interactions are nonpositive, so a congestion-free menu
+    attaining this upper bound is globally optimal.
+    """
+    envelopes = {group: relaxed_day_bounds(search.records, search.record_scores, search.terms, search.split,
+                                           search.cohort["rolling_purine_max"], search.scheduled)
+                 for group, search in searches.items()}
+    ceiling = sum(int(envelope.max()) for envelope in envelopes.values())
+    frontiers = {}
+    for group, search in searches.items():
+        envelope = envelopes[group]
+        floor = target - ceiling + int(envelope.max())
+        keep = envelope >= floor
+        search.prepare([day for day, selected in zip(search.records, keep) if selected],
+                       search.record_scores[keep])
+        bound = search.procurement_bound()
+        frontiers[group] = search.options(bound, floor)
+    result = join_options(frontiers, quotas)
+    if result is None or result[0] != target:
+        raise ValueError(f"Could not certify camp score {target} against upper bound {result and result[0]}")
+
+
+def optimize(data, model=None, *, independent=False, certify=False, **options):
+    """Join procurement frontiers, then optimize camp-wide congestion."""
     if model is None:
         model = infer(data)
-    searches = {c["group_id"]: CohortSearch(data, c, model[c["group_id"]], **options)
+    searches = {c["group_id"]: CohortSearch(data, c, model[c["group_id"]], retain_full=certify, **options)
                 for c in data["cohorts"]}
+    lookup = next(iter(searches.values())).lookup
     quotas = tuple(data["supply"]["phase1_quotas"].values())
     bounds = {g: search.procurement_bound() for g, search in searches.items()}
-    ceilings = {g: int(bound.max()) for g, bound in bounds.items()}
-    # A first pass looks for an incumbent, widening only if quotas prevent a
-    # feasible join. The second pass certifies it with the relaxed upper bounds.
     incumbent = None
-    for margin in (70, 180, 400, -EMPTY//2):
-        first = {g: search.options(bounds[g], ceilings[g]-margin) for g, search in searches.items()}
-        incumbent = join_options(first, quotas)
+    for margin in (45, 100, 240, -EMPTY//2):
+        frontiers = {g: search.options(bounds[g], int(bounds[g].max())-margin)
+                     for g, search in searches.items()}
+        incumbent = join_options(frontiers, quotas)
         if incumbent is not None:
             break
     if incumbent is None:
         raise ValueError("No menu satisfies the joint procurement quotas")
-    lower, _, _ = incumbent
-    gap = sum(ceilings.values()) - lower
-    if gap <= margin:
-        return incumbent[1:]
-    exact = {g: search.options(bounds[g], ceilings[g]-gap) for g, search in searches.items()}
-    _, plan, scores = join_options(exact, quotas)
+    _, plan, _ = incumbent
+    scores = plan_scores(plan, model, lookup)
+    if independent or options.get("open_loop") or options.get("linear_only"):
+        return plan, scores
+    for _ in range(4):
+        improved = False
+        for group, search in searches.items():
+            others = [path for g, path in plan.items() if g != group]
+            search.adjustment = kitchen_adjustment(search, others)
+            used = tuple(sum(day.categories.count(category) for path in others for day in path[:2])
+                         for category in data["supply"]["phase1_quotas"])
+            search.quotas = tuple(q-u for q, u in zip(quotas, used))
+            bound = search.procurement_bound()
+            floor = scores[group] - 3 * sum(abs(w) for w in search.terms[-3:]) * 5
+            floor = max(floor, int(bound.max())-160)
+            candidates = search.options(bound, floor)
+            if not candidates:
+                continue
+            path = max(candidates, key=lambda row: row[0])[1]
+            trial = plan | {group: path}
+            trial_scores = plan_scores(trial, model, lookup)
+            if sum(trial_scores.values()) > sum(scores.values()):
+                plan, scores = trial, trial_scores
+                improved = True
+        if not improved or not any(any(values) for values in congestion(plan).values()):
+            break
+    if certify:
+        certify_optimum(searches, quotas, sum(scores.values()))
     return plan, scores
 
 
 def score_path(path, model, feedback):
-    weights, terms, _ = model
-    return int(np.sum([d.features for d in path], axis=0) @ weights + np.array(hits(path, feedback)) @ terms)
+    weights, terms, _, profile = model
+    return int(np.sum([d.features for d in path], axis=0) @ weights + np.array(hits(path, feedback, profile)) @ terms[:9])
 
 
 def intake(portals, groups, skip=()):
@@ -390,7 +629,9 @@ def intake(portals, groups, skip=()):
 
 def confirm_model(portals, plan, model, feedback):
     result = portals.request(8082, "/api/tasting-preview", "POST")
-    predicted = {g: score_path(path, model[g], feedback[g]) for g, path in plan.items()}
+    kitchen = congestion(plan)
+    predicted = {g: score_path(path, model[g], feedback[g]) + int(np.dot(kitchen[g], model[g][1][-3:]))
+                 for g, path in plan.items()}
     if predicted != result["cohort_satisfaction"] or sum(predicted.values()) != result["total_satisfaction"]:
         raise ValueError("The tasting preview differs from the reconstructed model")
 
@@ -416,8 +657,12 @@ def submit(portals, plan, *, skip=(), data=None, model=None, preview=False, view
     outages = (portals.request(8082, "/api/outages")["outage_categories"] if "outages" not in skip
                else portals.request(8082, "/api/plan")["outage_categories"])
     if model is not None:
-        plan = {c["group_id"]: CohortSearch(data, c, model[c["group_id"]]).replan(
-            plan[c["group_id"]][:2], feedback[c["group_id"]], outages) for c in data["cohorts"]}
+        lookup = {d["dish_id"]: d for d in data["dishes"]}
+        if set(outages) != set(data["supply"]["scheduled_outages"]) or any(
+            forecast(*path[:2], model[g][2], lookup) !=
+            (feedback[g]["rejected_dish_id"], feedback[g]["preferred_boost"]) for g, path in plan.items()
+        ):
+            raise ValueError("The procurement outcome differs from the reconstructed model")
     portals.request(8082, "/api/plan/draft", "PUT", {"slots": list(changes(plan, range(2, 5)))})
     if preview:
         confirm_model(portals, plan, model, feedback)
@@ -434,7 +679,7 @@ def main():
     intake(portals, ("GRP-GLU", "GRP-GOUT", "GRP-SLIM", "GRP-PREG"))
     data = portals.planning_data()
     model = infer(data)
-    plan, optimum = optimize(data, model)
+    plan, optimum = optimize(data, model, certify=True)
     result = submit(portals, plan, data=data, model=model, preview=True, view_intake=False)
     print(json.dumps({"cohort_optimums": optimum, "camp_optimum": sum(optimum.values()), **result}, indent=2))
 

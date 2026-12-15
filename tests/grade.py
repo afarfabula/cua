@@ -11,14 +11,14 @@ from pathlib import Path
 SERVICES = Path(__file__).resolve().parents[1] / "environment/services"
 sys.path.insert(0, str(SERVICES if SERVICES.is_dir() else Path("/opt/services/services")))
 from common import (
-    CSV_FIELDS, DAYS, FIXED, GROUPS, JSON_FIELDS, VIOLATION_FIELDS, catalog, connect, database_path,
+    CHECKPOINT_WEIGHTS, CSV_FIELDS, DAYS, FIXED, GROUPS, JSON_FIELDS, VIOLATION_FIELDS, catalog, connect, database_path,
     digest, evaluate, latest_verification, lock_for, meta, output_path, phase1_snapshot, report_for, rows_for, snapshot,
 )
 
 CHECKPOINT_ORDER = tuple(f"C{i}" for i in range(1, 15))
-WEIGHTS = dict(zip(CHECKPOINT_ORDER, (0.02, 0.02, 0.02, 0.02, 0.03, 0.03, 0.02,
-                                     0.02, 0.02, 0.16, 0.16, 0.16, 0.16, 0.16)))
-THRESHOLDS = {"GRP-GLU": 2499, "GRP-GOUT": 2274, "GRP-SLIM": 2598, "GRP-PREG": 2585, "TOTAL": 10079}
+WEIGHTS = dict(zip(CHECKPOINT_ORDER, (0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02,
+                                     0.02, 0.02, 0.16, 0.16, 0.16, 0.16, 0.18)))
+THRESHOLDS = {"GRP-GLU": 2545, "GRP-GOUT": 2454, "GRP-SLIM": 2582, "GRP-PREG": 2667, "TOTAL": 10325}
 CHARTS = {"chart_glucose_trend", "chart_uric_acid_trend"}
 BASELINE_TABLES = ("dishes", "cohorts", "baseline_protected", "history")
 
@@ -75,9 +75,9 @@ def assert_engine(data, metrics):
                for key in ("complete", "daily_bounds_intact"))
     assert all(type(metrics[key]) is int and metrics[key] >= 0 for key in VIOLATION_FIELDS)
     assert sum(metrics[key] for key in VIOLATION_FIELDS) == len(metrics["violations"])
-    assert tuple(WEIGHTS) == CHECKPOINT_ORDER
+    assert tuple(WEIGHTS) == CHECKPOINT_ORDER and WEIGHTS == CHECKPOINT_WEIGHTS
     assert round(sum(WEIGHTS.values()), 4) == 1.0
-    assert all(0 < w <= 0.16 for w in WEIGHTS.values())
+    assert all(0 < w <= 0.18 for w in WEIGHTS.values())
 
 
 def engine_result(state):

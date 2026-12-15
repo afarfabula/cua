@@ -6,7 +6,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from common import (
-    CSV_FIELDS, JSON_FIELDS, LIMITS, SCORE_FIELDS, audit, catalog, channel, connect, digest, docs_path,
+    CHECKPOINT_WEIGHTS, CSV_FIELDS, JSON_FIELDS, LIMITS, SCORE_FIELDS, audit, catalog, channel, connect, digest, docs_path,
     evaluate, latest_verification, lock_for, meta, new_app, output_path, page, report_for, rows_for,
     rule_document, safety_metrics, snapshot, supply_document, write_deliverables,
 )
@@ -19,14 +19,14 @@ def standards():
     data = catalog()
     return {
         "cohorts": data["cohorts"], "total_satisfaction_threshold": data["total_satisfaction_threshold"],
-        "operational_limits": LIMITS, "supply": data["supply"], "markdown": rule_document(),
+        "operational_limits": LIMITS, "checkpoint_weights": CHECKPOINT_WEIGHTS, "supply": data["supply"], "markdown": rule_document(),
     }
 
 
 @app.get("/api/schema")
 def schema():
     return {"csv_headers": CSV_FIELDS, "json_fields": JSON_FIELDS,
-            "markdown": (docs_path() / "output-schema.md").read_text()}
+            "markdown": (docs_path() / "output-schema.md").read_text(encoding="utf-8")}
 
 
 def status(db, state):

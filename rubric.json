@@ -4,8 +4,8 @@
     "C2": 0.02,
     "C3": 0.02,
     "C4": 0.02,
-    "C5": 0.03,
-    "C6": 0.03,
+    "C5": 0.02,
+    "C6": 0.02,
     "C7": 0.02,
     "C8": 0.02,
     "C9": 0.02,
@@ -13,14 +13,14 @@
     "C11": 0.16,
     "C12": 0.16,
     "C13": 0.16,
-    "C14": 0.16
+    "C14": 0.18
   },
   "thresholds": {
-    "GRP-GLU": 2499,
-    "GRP-GOUT": 2274,
-    "GRP-SLIM": 2598,
-    "GRP-PREG": 2585,
-    "TOTAL": 10079
+    "GRP-GLU": 2545,
+    "GRP-GOUT": 2454,
+    "GRP-SLIM": 2582,
+    "GRP-PREG": 2667,
+    "TOTAL": 10325
   },
   "checkpoints": [
     {
@@ -50,13 +50,13 @@
     {
       "id": "C5",
       "name": "deliverables_schema_and_consistency",
-      "weight": 0.03,
+      "weight": 0.02,
       "description": "Both regular files have exact schemas and agree with the evaluated plan and C99 recomputation."
     },
     {
       "id": "C6",
       "name": "zero_allergy_and_taboo_violations",
-      "weight": 0.03,
+      "weight": 0.02,
       "description": "60 editable slots filled and zero allergen or taboo violations."
     },
     {
@@ -81,36 +81,36 @@
       "id": "C10",
       "name": "cohort_glucose_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-GLU: 15 editable slots filled and satisfaction >= 2499 points.",
-      "threshold": 2499
+      "description": "GRP-GLU: 15 editable slots filled and satisfaction >= 2545 points.",
+      "threshold": 2545
     },
     {
       "id": "C11",
       "name": "cohort_gout_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-GOUT: 15 editable slots filled and satisfaction >= 2274 points.",
-      "threshold": 2274
+      "description": "GRP-GOUT: 15 editable slots filled and satisfaction >= 2454 points.",
+      "threshold": 2454
     },
     {
       "id": "C12",
       "name": "cohort_slim_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-SLIM: 15 editable slots filled and satisfaction >= 2598 points.",
-      "threshold": 2598
+      "description": "GRP-SLIM: 15 editable slots filled and satisfaction >= 2582 points.",
+      "threshold": 2582
     },
     {
       "id": "C13",
       "name": "cohort_preg_satisfaction_target",
       "weight": 0.16,
-      "description": "GRP-PREG: 15 editable slots filled and satisfaction >= 2585 points.",
-      "threshold": 2585
+      "description": "GRP-PREG: 15 editable slots filled and satisfaction >= 2667 points.",
+      "threshold": 2667
     },
     {
       "id": "C14",
       "name": "camp_total_satisfaction_target",
-      "weight": 0.16,
-      "description": "60 editable slots filled and total satisfaction >= 10079 points.",
-      "threshold": 10079
+      "weight": 0.18,
+      "description": "60 editable slots filled and total satisfaction >= 10325 points.",
+      "threshold": 10325
     }
   ]
 }

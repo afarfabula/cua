@@ -44,14 +44,20 @@ COPY supervisord.conf entrypoint.sh reset.sh /opt/services/
 COPY workspace_init/ /opt/services/clean_state/workspace/
 
 RUN chmod 0755 /opt/services/entrypoint.sh /opt/services/reset.sh \
-    && chown root:service /opt/services/engine/meal_engine && chmod 0750 /opt/services/engine/meal_engine \
+    && chown root:service /opt/services && chmod 0750 /opt/services \
+    && chown -R root:service /opt/services/services /opt/services/engine \
+    && chmod 0750 /opt/services/services /opt/services/engine /opt/services/services/static \
+    && chmod 0640 /opt/services/services/*.py /opt/services/services/static/* \
+    && chmod 0750 /opt/services/engine/meal_engine \
     && mkdir -p /opt/services/clean_state/db /var/lib/health-camp /workspace \
     && python3 /opt/services/seed/init_db.py \
        --db /opt/services/clean_state/db/health_camp.db \
        --baseline /opt/services/baseline.db \
        --engine /opt/services/engine/meal_engine \
     && chown root:root /opt/services/baseline.db && chmod 0400 /opt/services/baseline.db \
-    && chmod 0700 /opt/services/clean_state \
+    && chown -R root:root /opt/services/seed /opt/services/clean_state \
+    && chmod 0700 /opt/services/seed /opt/services/clean_state \
+    && chmod 0600 /opt/services/seed/* /opt/services/supervisord.conf \
     && /opt/services/reset.sh
 
 WORKDIR /workspace

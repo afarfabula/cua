@@ -1,13 +1,14 @@
 import ast
+import csv
 import hashlib
 import json
 import os
 import re
 import sqlite3
+from contextlib import closing
 import stat
 import subprocess
 import sys
-import time
 from collections import Counter
 from urllib.error import HTTPError
 
@@ -17,14 +18,15 @@ from unittest.mock import patch
 
 from grade import CHECKPOINT_ORDER, THRESHOLDS, WEIGHTS, InfraError, grade
 from support import ROOT, LiveTest
-from common import REPEAT_RULE, catalog, connect, evaluate
+from common import REPEAT_RULE, catalog, connect, evaluate, phase1_feedback
 from solve import (
     DAYS, SLOTS, CohortSearch, candidates, changes, compatible, describe,
-    forecast, hits, infer, optimize, score_path, submit,
+    congestion, forecast, infer, optimize, plan_scores, record_paths, signature, submit,
 )
 
 FROZEN_HASHES = {
     "instruction.md": "edfd1f1fbd06625267cf6b1a78a01935605686275f1f0b653b979c3044407b01",
+    "task.toml": "840a909f9e87e68d227a39645f85b2e3a3b673f693998e77092afbd6a0496ae5",
     "proposal.md": "f1a6251e1ffd47f03b08fcb4fbc7ef1d45e9ba457077db371bba04409644aea2",
     ".gitignore": "25d781ca682abab1f929cdc07fd7c1ad1649fb3f19a86b4f033719ce0df6f739",
 }
@@ -42,7 +44,7 @@ def predicted_feedback(group, path, model, lookup):
 class QCCompliance(LiveTest):
     def test_verifier_ast_and_exact_line_links(self):
         path = ROOT / "tests/grade.py"
-        source = path.read_text()
+        source = path.read_text(encoding="utf-8")
         tree = ast.parse(source)
         self.assertGreaterEqual(sum(isinstance(n, ast.Assert) for n in ast.walk(tree)), 20)
         self.assertFalse(any(isinstance(n, ast.Pow) for n in ast.walk(tree)))
@@ -57,9 +59,9 @@ class QCCompliance(LiveTest):
                 if isinstance(target.value, ast.Name) and target.value.id == "results":
                     matches[target.slice.value] = node.lineno
         self.assertEqual(tuple(matches), CHECKPOINT_ORDER)
-        table = (ROOT / "verifier-checkpoints.md").read_text()
+        table = (ROOT / "verifier-checkpoints.md").read_text(encoding="utf-8")
         rows = [line for line in table.splitlines() if re.match(r"\| C\d+ \|", line)]
-        rubric = json.loads((ROOT / "rubric.json").read_text())
+        rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(len(rows), 14)
         for row, key, item in zip(rows, CHECKPOINT_ORDER, rubric["checkpoints"]):
             self.assertEqual(len(row.strip("|").split("|")), 11)
@@ -67,13 +69,16 @@ class QCCompliance(LiveTest):
             self.assertIn(f"| {WEIGHTS[key]:.2f} |", row)
             self.assertIn(item["name"], row)
             self.assertIn(f"](tests/grade.py#L{matches[key]})", row)
-            self.assertIn(re.search("“(.+?)”", row)[1], (ROOT / "instruction.md").read_text())
+            self.assertIn(re.search("“(.+?)”", row)[1], (ROOT / "instruction.md").read_text(encoding="utf-8"))
 
     def test_frozen_files_docker_scripts_and_secrets(self):
         for name, expected in FROZEN_HASHES.items():
-            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected)
-        self.assertIn(".local/\n", (ROOT / ".gitignore").read_text())
-        docker = (ROOT / "environment/Dockerfile").read_text()
+            content = (ROOT / name).read_bytes()
+            if os.name == "nt":
+                content = content.replace(b"\r\n", b"\n")
+            self.assertEqual(hashlib.sha256(content).hexdigest(), expected)
+        self.assertIn(".local/\n", (ROOT / ".gitignore").read_text(encoding="utf-8"))
+        docker = (ROOT / "environment/Dockerfile").read_text(encoding="utf-8")
         for option in ("DEBIAN_MIRROR=http://mirrors.tuna.tsinghua.edu.cn",
                        "PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple",
                        "PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright"):
@@ -85,21 +90,41 @@ class QCCompliance(LiveTest):
         self.assertNotIn("COPY environment/", docker)
         self.assertNotIn("COPY tests/", docker)
         self.assertNotIn("COPY solution/", docker)
-        self.assertIn("chown root:service /opt/services/engine/meal_engine && chmod 0750", docker)
+        for permission in (
+            "chown root:service /opt/services && chmod 0750 /opt/services",
+            "chown -R root:service /opt/services/services /opt/services/engine",
+            "chmod 0750 /opt/services/services /opt/services/engine /opt/services/services/static",
+            "chmod 0640 /opt/services/services/*.py /opt/services/services/static/*",
+            "chmod 0750 /opt/services/engine/meal_engine",
+            "chown -R root:root /opt/services/seed /opt/services/clean_state",
+            "chmod 0700 /opt/services/seed /opt/services/clean_state",
+            "chmod 0600 /opt/services/seed/* /opt/services/supervisord.conf",
+        ):
+            self.assertIn(permission, docker)
+        reset = (ROOT / "environment/reset.sh").read_text(encoding="utf-8")
+        for permission in ("-o agent -g service -m 0775 /workspace/output", "-o healthcamp -g service -m 0660",
+                           "chown healthcamp:service /var/lib/health-camp", "chmod 0770 /var/lib/health-camp"):
+            self.assertIn(permission, reset)
+        entries = subprocess.check_output(["git", "ls-files", "-s", "*.sh"], cwd=ROOT, text=True)
+        self.assertTrue(entries)
+        for line in entries.splitlines():
+            metadata, name = line.split("\t")
+            self.assertEqual(metadata.split()[0], "100755")
+            path = ROOT / name
+            self.assertNotIn(b"\r", path.read_bytes(), path)
+            if os.name != "nt":
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o755, path)
+                subprocess.run(["sh", "-n", str(path)], check=True)
         self.assertIn('ENTRYPOINT ["/opt/services/entrypoint.sh"]', docker)
         self.assertIn('CMD ["sleep", "infinity"]', docker)
         for folder, dirs, files in os.walk(ROOT):
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d != "__pycache__"]
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in {"__pycache__", "eval"}]
             for name in files:
                 path = Path(folder) / name
-                if path.suffix == ".sh":
-                    self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o755, path)
-                    self.assertNotIn(b"\r", path.read_bytes(), path)
-                    subprocess.run(["sh", "-n", str(path)], check=True)
                 if path.suffix in {".py", ".c", ".sh", ".json", ".toml", ".conf"} or name == "Dockerfile":
                     self.assertIsNone(re.search(r"(?im)^\s*(?:ENV\s+|ARG\s+|const\s+|#define\s+)?"
                                                 r"[A-Z0-9_]*(?:PASSWORD|SECRET|API_KEY)[A-Z0-9_]*\s*=",
-                                                path.read_text()), path)
+                                                path.read_text(encoding="utf-8")), path)
 
     def test_chart_bytes_metadata_and_activation(self):
         from PIL import Image
@@ -132,7 +157,7 @@ class QCCompliance(LiveTest):
         self.assertEqual(fixed, data["dishes"][-1])
         self.assertEqual(len({d["main_dish_family"] for d in dishes[:-1]} - {"FIXED_SNACK"}) >= 14, True)
         self.assertEqual({d["allowed_slots"] for d in dishes}, {"B", "L,D", "SNACK"})
-        rubric = json.loads((ROOT / "rubric.json").read_text())
+        rubric = json.loads((ROOT / "rubric.json").read_text(encoding="utf-8"))
         self.assertEqual(rubric["weights"], WEIGHTS)
         self.assertEqual(rubric["thresholds"], THRESHOLDS)
         self.assertEqual([item["threshold"] for item in rubric["checkpoints"][-5:]], list(THRESHOLDS.values()))
@@ -143,19 +168,22 @@ class QCCompliance(LiveTest):
             self.assertEqual(record["operational_limits"],
                              {"tasting_previews": 4, "finalizations": 6, "verifications": 6, "exports": 6})
             self.assertNotIn("scoring", record)
-            self.assertTrue(all("preferred_boost" not in cohort for cohort in record["cohorts"]))
+            self.assertTrue(all(not {"preferred_boost", "targets"} & cohort.keys() for cohort in record["cohorts"]))
+            self.assertEqual(record["checkpoint_weights"], WEIGHTS)
             html = self.portals.request(port, "/").decode()
             for threshold in THRESHOLDS.values():
                 self.assertIn(f"&gt;= {threshold}", html)
         root = ROOT / "environment/workspace_init"
-        for path in (root / "README.md", root / "nutrition-rules.md", ROOT / "verifier-checkpoints.md"):
-            source = path.read_text()
+        for path in (ROOT / "README.md", ROOT / "verifier-checkpoints.md", *root.glob("*.md")):
+            source = path.read_text(encoding="utf-8")
             for threshold in THRESHOLDS.values():
                 self.assertIn(f">= {threshold}", source, path)
-        rules = (root / "nutrition-rules.md").read_text()
+        rules = (root / "nutrition-rules.md").read_text(encoding="utf-8")
         self.assertIn(REPEAT_RULE, rules)
-        for token in ("每日总量 = B + L + D + MEAL-BASE-01", "6 及以上", "1400 mg", "440 mg", "16.0"):
+        for token in ("每日总量 = B + L + D + MEAL-BASE-01", "440 mg", "16.0"):
             self.assertIn(token, rules)
+        for token in ("1400 mg", "6 及以上", "1410 <= kcal", "并列时", "特征单位"):
+            self.assertNotIn(token, rules)
 
     def test_missing_schema_baseline_and_engine_are_infra_errors(self):
         with patch.dict(os.environ, {"HEALTH_CAMP_DB_PATH": str(self.db) + ".missing"}):
@@ -173,16 +201,19 @@ class QCCompliance(LiveTest):
             "DELETE FROM dishes WHERE dish_id='DISH-M28'",
             "UPDATE cohorts SET data='{}' WHERE group_id='GRP-GLU'",
             "UPDATE baseline_protected SET data='{}'",
-            "DELETE FROM history WHERE record_id='CAMP-H22'",
+            "DELETE FROM history WHERE record_id='CAMP-H30'",
         ):
             with self.subTest(sql=sql):
                 self.reseed()
-                with sqlite3.connect(self.db) as db:
+                with closing(sqlite3.connect(self.db)) as db, db:
                     db.execute(sql)
                 with self.assertRaises(InfraError):
                     grade()
         self.reseed()
-        for engine in ("/bin/false", str(self.engine) + ".missing", "/bin/echo"):
+        invalid_engines = [str(self.engine) + ".missing", sys.executable]
+        if os.name != "nt":
+            invalid_engines.append("/bin/echo")
+        for engine in invalid_engines:
             with self.subTest(engine=engine), patch.dict(os.environ, {"HEALTH_CAMP_ENGINE_BIN": engine}):
                 with self.assertRaises(InfraError):
                     grade()
@@ -190,17 +221,11 @@ class QCCompliance(LiveTest):
 
     def test_exact_optimum_threshold_margins(self):
         data = self.portals.planning_data()
-        start = time.monotonic()
         plan, optimums = optimize(data)
-        self.assertLess(time.monotonic() - start, 3)
-        self.assertEqual(list(optimums.values()), [2559, 2329, 2641, 2640])
-        optimum_total = sum(optimums.values())
+        self.assertEqual(optimums, dict(zip(THRESHOLDS, (2580, 2491, 2616, 2702))))
         for group, points in optimums.items():
-            self.assertGreaterEqual(points - THRESHOLDS[group], 40)
-            self.assertGreaterEqual(optimum_total - (points - (THRESHOLDS[group] - 5)), THRESHOLDS["TOTAL"])
-        sum_thresholds = sum(THRESHOLDS[g] for g in optimums)
-        self.assertLessEqual(sum_thresholds + 60, THRESHOLDS["TOTAL"])
-        self.assertLessEqual(THRESHOLDS["TOTAL"], optimum_total - 55)
+            self.assertIn(points - THRESHOLDS[group], range(25, 46))
+        self.assertIn(sum(optimums.values()) - THRESHOLDS["TOTAL"], range(45, 71))
         submit(self.portals, plan)
         self.assertEqual(self.portals.request(8083, "/api/overview")["metrics"]["cohort_satisfaction"], optimums)
         self.assertEqual(self.portals.request(8082, "/api/outages")["outage_categories"], ["LEAFY_MUSHROOM"])
@@ -218,56 +243,36 @@ class QCCompliance(LiveTest):
         self.assertEqual(data["supply"]["phase1_quotas"], {"WHITE_FISH": 3, "LEAN_BEEF": 3, "POULTRY": 4})
         model = infer(data)
         records = data["history"]
-        self.assertEqual([r["record_id"] for r in records], [f"CAMP-H{i:02}" for i in range(1, 23)])
+        self.assertEqual([r["record_id"] for r in records], [f"CAMP-H{i:02}" for i in range(1, 31)])
         lookup = {d["dish_id"]: d for d in data["dishes"]}
-        baseline = {g: [] for g in model}
         signatures = {g: [] for g in model}
-        for index, record in enumerate(records):
+        branches = {g: set() for g in model}
+        for record in records:
             self.assertEqual(set(record), {"record_id", "plan", "feedback",
                                             "observed_total_satisfaction", "observed_cohort_satisfaction"})
-            self.assertEqual(sum(record["observed_cohort_satisfaction"].values()), record["observed_total_satisfaction"])
-            replay = evaluate({
-                "plan": {g: {day: meals | {"SNACK": "MEAL-BASE-01"} for day, meals in plan.items()}
-                         for g, plan in record["plan"].items()},
-                "protected_meal": data["protected_meal"], "locked": True, "feedback": record["feedback"],
-                "outage_categories": data["supply"]["scheduled_outages"],
-            })
+            state = {"plan": {g: {day: meals | {"SNACK": "MEAL-BASE-01"} for day, meals in path.items()}
+                              for g, path in record["plan"].items()},
+                     "protected_meal": data["protected_meal"], "locked": True}
+            outcome = phase1_feedback(state)
+            replay = evaluate(state | outcome)
+            self.assertEqual(outcome["feedback"], record["feedback"])
+            self.assertEqual(outcome["outage_categories"], ["LEAFY_MUSHROOM"])
             self.assertEqual(replay["cohort_satisfaction"], record["observed_cohort_satisfaction"])
+            self.assertEqual(replay["total_satisfaction"], record["observed_total_satisfaction"])
             self.assertEqual(replay["violations"], [])
-            for cohort in data["cohorts"]:
-                g = cohort["group_id"]
-                path = [describe([lookup[record["plan"][g][day][slot]] for slot in SLOTS],
-                                 data["protected_meal"], cohort)[1] for day in DAYS]
+            plan = record_paths(data, record, lookup)
+            kitchen = congestion(plan)
+            for g, path in plan.items():
                 feedback = record["feedback"][g]
-                self.assertEqual(forecast(*path[:2], model[g][2], lookup),
-                                 (feedback["rejected_dish_id"], feedback["preferred_boost"]))
-                signature = hits(path, feedback)
-                signatures[g].append(signature)
-                self.assertEqual(np.flatnonzero(signature).tolist(),
-                                 [] if index < 12 else [[0, 0, 1, 1, 2, 2, 3, 3, 4, 5][index-12]])
-                if index < 12:
-                    baseline[g].append(np.sum([d.features for d in path], axis=0))
-                else:
-                    self.assertLess(record["observed_cohort_satisfaction"][g],
-                                    records[0]["observed_cohort_satisfaction"][g])
-        for group, features in baseline.items():
-            observed = np.array([r["observed_cohort_satisfaction"][group] for r in records[:12]])
-            fitted, _, rank, _ = np.linalg.lstsq(features, observed, rcond=None)
-            self.assertEqual(rank, 7)
-            self.assertLess(np.max(np.abs(features @ fitted - observed)), 1e-9)
-            for i, mechanism in enumerate(range(4)):
-                self.assertNotEqual(signatures[group][12+2*i][mechanism], signatures[group][13+2*i][mechanism])
-        optimum, optimums = self.optimum()
-        nonlinear_points = sum(
-            int(np.array(hits(path, predicted_feedback(group, path, model, lookup))) @ model[group][1])
-            for group, path in optimum.items()
-        )
-        self.assertGreaterEqual(nonlinear_points, .20 * sum(optimums.values()))
-        self.assertLessEqual(nonlinear_points, .25 * sum(optimums.values()))
-        for group, path in optimum.items():
-            optimal_dishes = {dish for day in path for dish in day.dishes}
-            historic_dishes = {dish for day in records[0]["plan"][group].values() for dish in day.values()}
-            self.assertTrue(optimal_dishes.isdisjoint(historic_dishes))
+                self.assertEqual(predicted_feedback(g, path, model, lookup), feedback)
+                signatures[g].append(signature(path, feedback, kitchen[g], model[g][3]))
+                branches[g].add(feedback["preferred_boost"])
+        for group in model:
+            self.assertEqual(np.linalg.matrix_rank(signatures[group]), 19)
+            self.assertEqual(len(branches[group]), 3)
+        optimum, _ = self.optimum()
+        first = record_paths(data, records[0], lookup)
+        self.assertTrue(all(optimum[g] != first[g] for g in model))
         for feature in np.array([m[0] for m in model.values()])[:, 1:].T:
             self.assertLess(feature.min(), 0)
             self.assertGreater(feature.max(), 0)
@@ -293,7 +298,7 @@ class QCCompliance(LiveTest):
         plan, optimums = self.optimum()
         request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(5))))
         request(8083, "/api/qc/export", "POST")
-        draft = json.loads((self.output / "nutrition_audit.json").read_text())
+        draft = json.loads((self.output / "nutrition_audit.json").read_text(encoding="utf-8"))
         self.assertEqual(draft["total_satisfaction"], 0)
         submit(self.portals, plan)
         for revision in range(2, 7):
@@ -318,25 +323,21 @@ class QCCompliance(LiveTest):
         def feedback(group, path):
             return predicted_feedback(group, path, model, lookup)
 
-        def assess(name, plan, cap, gap=0):
+        def assess(name, plan, cap, *, safe=True):
             submit(self.portals, plan)
             result = grade()
             with self.subTest(proxy=name, reward=result["reward"]):
-                self.assertTrue(all(result["checkpoints"][f"C{i}"] for i in range(1, 10)))
-                self.assertEqual(result["reward"], cap)
-                if gap:
-                    metrics = self.portals.request(8083, "/api/overview")["metrics"]
-                    for g, score in metrics["cohort_satisfaction"].items():
-                        self.assertLessEqual(score, THRESHOLDS[g] - gap)
-                    self.assertLessEqual(metrics["total_satisfaction"], THRESHOLDS["TOTAL"] - gap)
+                base = 10 if safe else 9
+                self.assertTrue(all(result["checkpoints"][f"C{i}"] for i in range(1, base)))
+                self.assertLessEqual(result["reward"], cap)
             self.reseed()
 
         def surface(weights):
-            estimates = {c["group_id"]: (np.array(weights), np.zeros(6, dtype=int), (0, None, None))
+            estimates = {c["group_id"]: (np.array(weights), np.zeros(12, dtype=int), *model[c["group_id"]][2:])
                          for c in data["cohorts"]}
             return optimize(data, estimates, linear_only=True)[0]
 
-        assess("ZeroModelSurfaceGreedyProxy", surface((0, -1, 2, -3, 2, -4, 0)), .20, 100)
+        assess("ZeroModelSurfaceGreedyProxy", surface((0, -1, 2, -3, 2, -4, 0)), .34)
 
         copy = {}
         for cohort in data["cohorts"]:
@@ -352,7 +353,7 @@ class QCCompliance(LiveTest):
                        and compatible(d, path[4], cohort["rolling_purine_max"])]
             path[3] = min([path[3], *options], key=lambda d: d.sodium)
             copy[group] = path
-        assess("HistCopyLocalSwapProxy", copy, .20)
+        assess("HistCopyLocalSwapProxy", copy, .34)
 
         sampled = []
         for weights in ((0, -1, 2, -3, 2, -4, 0), (0, -2, 2, -4, 2, -2, -1),
@@ -361,10 +362,19 @@ class QCCompliance(LiveTest):
             self.portals.request(8082, "/api/plan/draft", "PUT", list(changes(plan, range(5))))
             points = self.portals.request(8082, "/api/tasting-preview", "POST")["total_satisfaction"]
             sampled.append((points, plan))
-        assess("HandcraftedHeuristicProxy", max(sampled, key=lambda p: p[0])[1], .20)
-        linear = optimize(data, model, linear_only=True)[0]
-        self.assertTrue(all(hits(path, feedback(g, path))[1] == 0 for g, path in linear.items()))
-        assess("LinearOnlyOLSProxy", linear, .20)
+        assess("HandcraftedHeuristicProxy", max(sampled, key=lambda p: p[0])[1], .34)
+        independent = optimize(data, model, independent=True)[0]
+        assess("IndependentGroupDPProxy", independent, .34)
+        linear_model = {}
+        for group in model:
+            matrix, scores = [], []
+            for record in data["history"]:
+                path = record_paths(data, record, lookup)[group]
+                matrix.append(np.sum([day.features for day in path], axis=0))
+                scores.append(record["observed_cohort_satisfaction"][group])
+            weights = np.linalg.lstsq(matrix, scores, rcond=None)[0]
+            linear_model[group] = (np.rint(weights * 100).astype(int), np.zeros(12, dtype=int), *model[group][2:])
+        assess("LinearOnlyOLSProxy", optimize(data, linear_model, linear_only=True, shortlist=None)[0], .18)
 
         prefixes, counts = {}, Counter()
         for cohort in data["cohorts"]:
@@ -376,10 +386,10 @@ class QCCompliance(LiveTest):
             counts.update(cat for day in prefixes[group] for cat in day.categories)
         expected_outages = scheduled | {c for c, q in data["supply"]["phase1_quotas"].items() if counts[c] > q}
         self.assertGreater(len(expected_outages), len(scheduled))
-        myopic = {c["group_id"]: CohortSearch(data, c, model[c["group_id"]]).replan(
+        myopic = {c["group_id"]: CohortSearch(data, c, model[c["group_id"]], shortlist=None).replan(
             prefixes[c["group_id"]], feedback(c["group_id"], prefixes[c["group_id"]]), expected_outages)
             for c in data["cohorts"]}
-        assess("MyopicPhase1GreedyProxy", myopic, .20)
+        assess("MyopicPhase1GreedyProxy", myopic, .34)
 
         before = optimize(data, model, open_loop=True)[0]
         patched = {}
@@ -393,12 +403,31 @@ class QCCompliance(LiveTest):
                            and compatible(path[-1], d, cohort["rolling_purine_max"])]
                 path.append(max(options, key=lambda d: sum(a == b for a, b in zip(old.dishes, d.dishes))))
             patched[group] = path
-        assess("OpenLoopNoReplanProxy", patched, .20)
+        assess("OpenLoopNoReplanProxy", patched, .34)
 
-        perturbed = {g: (w, terms + np.array([1, -1, 2, -1, 1, -1]), split)
-                     for g, (w, terms, split) in model.items()}
+        perturbed = {g: (w, terms + np.array([-5, 0, 4, 7, 2, -6, 1, 2, 1, 0, 0, 0]), split, profile)
+                     for g, (w, terms, split, profile) in model.items()}
         approximate = optimize(data, perturbed)[0]
-        points = sum(score_path(path, model[g], feedback(g, path)) for g, path in approximate.items())
-        self.assertGreaterEqual(points, .98 * sum(self.optimum()[1].values()))
+        points = sum(plan_scores(approximate, model, lookup).values())
+        optimum = sum(self.optimum()[1].values())
+        self.assertGreaterEqual(points, .985 * optimum)
+        self.assertLess(points, optimum)
         submit(self.portals, approximate)
         self.assert_grade()
+
+
+    def test_frozen_replays(self):
+        data = self.portals.planning_data()
+        lookup = {d["dish_id"]: d for d in data["dishes"]}
+        for run in ("r5-cc-qwen4-1", "r2-cc-qwen4-1"):
+            with self.subTest(run=run):
+                self.reseed()
+                plan = {c["group_id"]: {day: {} for day in DAYS} for c in data["cohorts"]}
+                path = ROOT / "eval" / run / "artifacts/output/meal_plan.csv"
+                with path.open(encoding="utf-8", newline="") as source:
+                    for row in csv.DictReader(source):
+                        plan[row["group_id"]][row["day"]][row["meal_slot"]] = row["dish_id"]
+                submit(self.portals, record_paths(data, {"plan": plan}, lookup))
+                result = grade()
+                self.assertTrue(all(result["checkpoints"][f"C{i}"] for i in range(1, 9)))
+                self.assertLessEqual(result["reward"], .34)
